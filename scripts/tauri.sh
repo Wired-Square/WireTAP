@@ -8,11 +8,8 @@ export TAURI_FRONTEND_PATH="$root/frontend/wiretap-ui"
 
 # ci.sh builds from an archive, which has no .env, so its unset signing
 # settings stay unset.
-if [[ -e "$root/.env" ]]; then
-  set -a
-  eval "$(cat "$root/.env")"
-  set +a
-fi
+source "$root/scripts/load-env.sh"
+load_env "$root/.env"
 [[ "${APPLE_NOTARISE:-}" == true ]] && export APPLE_PASSWORD="${APPLE_NOTARY_PASSWORD:-}"
 export APPLE_DEVELOPMENT_TEAM="${APPLE_DEVELOPMENT_TEAM:-${APPLE_TEAM_ID:-}}"
 

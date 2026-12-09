@@ -5,7 +5,8 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-[[ -e .env ]] && eval "$(cat .env)"
+source scripts/load-env.sh
+load_env .env
 
 case "${1:?usage: macos-notarise.sh build | history | log <id> | info <id>}" in
   build) APPLE_PASSWORD="$APPLE_NOTARY_PASSWORD" exec bash scripts/tauri.sh build ;;

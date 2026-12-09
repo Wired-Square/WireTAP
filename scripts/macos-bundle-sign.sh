@@ -23,7 +23,8 @@ if [[ "$(uname)" != "Darwin" ]]; then
 fi
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-[[ -e "$script_dir/../.env" ]] && eval "$(cat "$script_dir/../.env")"
+source "$script_dir/load-env.sh"
+load_env "$script_dir/../.env"
 
 if [[ -n "${APPLE_SIGNING_IDENTITY:-}" ]]; then
   exit 0
