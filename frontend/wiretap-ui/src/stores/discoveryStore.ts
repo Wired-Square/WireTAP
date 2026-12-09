@@ -407,6 +407,15 @@ export function useDiscoveryStore<T>(selector: (state: CombinedDiscoveryState) =
         return;
       }
 
+      // A live session analyses its most recent history; a stopped capture, all of it.
+      const newest = captureMode.enabled ? undefined : uiStore.maxBuffer;
+
+      if (toolbox.activeView === 'uds-conversations') {
+        // Not awaited: the result tab shows its own loading state.
+        if (sessionCaptureId) void toolboxStore.runUdsConversations({ captureId: sessionCaptureId, newest });
+        return;
+      }
+
       // When the Filtered tab is active, analyse filtered-out IDs instead of selected ones
       const { framesViewActiveTab } = useDiscoveryUIStore.getState();
       const targetKeys = framesViewActiveTab === 'filtered'
@@ -419,8 +428,6 @@ export function useDiscoveryStore<T>(selector: (state: CombinedDiscoveryState) =
       // Empty means "nothing selected" here and "every frame" to the backend.
       if (!captureId || (!isSerialMode && selection.length === 0)) return;
 
-      // A live session analyses its most recent history; a stopped capture, all of it.
-      const newest = captureMode.enabled ? undefined : uiStore.maxBuffer;
       switch (toolbox.activeView) {
         case 'checksum-discovery':
           await toolboxStore.runChecksumDiscoveryAnalysis({ captureId, selection });

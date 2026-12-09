@@ -277,6 +277,10 @@
         "label": "⟦Checksum Discovery⟧",
         "description": "⟦Detect checksum algorithms and CRC parameters per frame ID⟧"
       },
+      "udsConversations": {
+        "label": "⟦UDS Conversations⟧",
+        "description": "⟦Find the diagnostic testers and ECUs talking in the capture, and what they said⟧"
+      },
       "serialFraming": {
         "label": "⟦Serial Framing Analysis⟧",
         "description": "⟦Detect framing protocol (SLIP, Modbus RTU, delimiters)⟧"
@@ -314,7 +318,8 @@
       "framesAvailable_one": "⟦{{count}} frame available for analysis⟧",
       "framesAvailable_other": "⟦{{count}} frames available for analysis⟧",
       "framesFilteredAvailable_one": "⟦{{count}} filtered frame available for analysis⟧",
-      "framesFilteredAvailable_other": "⟦{{count}} filtered frames available for analysis⟧"
+      "framesFilteredAvailable_other": "⟦{{count}} filtered frames available for analysis⟧",
+      "wholeCapture": "⟦Reads every CAN frame in the capture, or the newest while live. Nothing is sent.⟧"
     },
     "running": "⟦Running…⟧",
     "runAnalysis": "⟦Run Analysis⟧",

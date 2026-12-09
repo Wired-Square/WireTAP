@@ -1,8 +1,8 @@
 // ui/crates/wiretap-app/src/byte_roles.rs
 //
 // The Tauri command surface for Discovery's capture analyses: Payload Changes,
-// Frame Order and serial structure. The classifiers are `wiretap_analysis`'s;
-// what stays here is reading the capture they need.
+// Frame Order, serial structure and UDS conversations. The classifiers are
+// `wiretap_analysis`'s; what stays here is reading the capture they need.
 
 use std::collections::{BTreeMap, HashSet};
 
@@ -12,6 +12,7 @@ use wiretap_analysis::{
     SerialStructure, TimedPayload, DEFAULT_MIRROR_WINDOW_US,
 };
 
+use wiretap_analysis::diagnostics::{uds_traffic, UdsTraffic};
 use wiretap_analysis::source::{
     byte_profiles, orders_of, timed_by_protocol, FrameByteProfile, FrameSelection, FrameSource,
     OrderStart, PayloadSource, ProtocolFrames, ProtocolOrder, ScanFilter,
@@ -176,6 +177,19 @@ pub async fn frame_order_cmd(
     Ok(Drafted { result, draft })
 }
 
+/// The UDS conversations in a capture's newest `newest` frames, or all of them;
+/// shared with MCP `get_uds_conversations`.
+pub async fn uds_conversations(capture_id: &str, newest: Option<usize>) -> Result<UdsTraffic, String> {
+    capture_db::analyse(capture_id, async move |c| uds_traffic(c, newest).await)
+        .await?
+        .map_err(capture_db::source_error)
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn uds_conversations_cmd(capture_id: String, newest: Option<usize>) -> Result<UdsTraffic, String> {
+    uds_conversations(&capture_id, newest).await
+}
+
 /// The Payload Changes report on what `payload_changes_cmd` last returned for this window.
 #[tauri::command(rename_all = "snake_case")]
 pub fn payload_changes_report_cmd(
@@ -242,6 +256,8 @@ mod tests {
 
         let error = payload_changes_cmd("c1".into(), vec![], None, None).await.unwrap_err();
 
+        assert!(error.starts_with("Failed to read the capture: no such table"), "{error}");
+        let error = uds_conversations_cmd("c1".into(), None).await.unwrap_err();
         assert!(error.starts_with("Failed to read the capture: no such table"), "{error}");
     }
 

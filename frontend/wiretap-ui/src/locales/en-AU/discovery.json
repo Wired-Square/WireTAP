@@ -26,6 +26,7 @@
     "serialFraming": "Serial Framing",
     "serialPayload": "Serial Payload",
     "functionCodes": "Function Codes",
+    "udsConversations": "UDS",
     "analysis": "Analysis"
   },
   "contextMenu": {
@@ -262,6 +263,68 @@
       "text": "Text byte[{{start}}:{{end}}]{{sample}}"
     },
     "rolloverCorrelation": " (rollover correlation)"
+  },
+  "udsConversations": {
+    "title": "UDS Conversations",
+    "wholeCapture": "Whole capture",
+    "newestFrames_one": "Newest {{count}} frame",
+    "newestFrames_other": "Newest {{count}} frames",
+    "refresh": "Read the capture again",
+    "close": "Close",
+    "loading": "Reading UDS conversations…",
+    "failed": "Could not read UDS conversations",
+    "retry": "Try again",
+    "empty": "No UDS in this capture",
+    "emptyDescription": "No two CAN ids exchanged diagnostic requests and answers in the frames read.",
+    "conversations": "Conversations",
+    "noneSettled": "No tester and ECU could be paired.",
+    "bus": "Bus",
+    "tester": "Tester",
+    "ecu": "ECU",
+    "id": "ID",
+    "exchanges": "Exchanges",
+    "negative": "Negative",
+    "pending": "Pending",
+    "flowControlled": "Flow-controlled",
+    "flowControlledCounts": "{{requests}} / {{responses}}",
+    "withAddressByte": "{{id}} (address byte 0x{{byte}})",
+    "unsettled": "Unsettled ids: possibilities, not findings",
+    "unsettledDescription": "These ids exchanged UDS, but no one partner was settled: too few answered requests, or more than one partner. The partners listed are possible, most exchanges first.",
+    "role": "Role",
+    "possiblePartners": "Possible partners",
+    "side": {
+      "tester": "Tester",
+      "ecu": "ECU"
+    },
+    "transcript": "Transcript",
+    "time": "Time",
+    "request": "Request",
+    "service": "Service",
+    "unnamed": "Unknown service",
+    "safety": "Safety",
+    "safetyClass": {
+      "readOnly": "Read-only",
+      "stateChanging": "State-changing",
+      "destructive": "Destructive"
+    },
+    "outcomeHeading": "Outcome",
+    "outcome": {
+      "positive": "Positive",
+      "negative": "Negative: {{code}}",
+      "malformed": "Malformed answer",
+      "suppressed": "No answer asked for",
+      "superseded": "Superseded by the next request",
+      "timedOut": "Timed out",
+      "unfinished": "Capture ended first"
+    },
+    "pendingResponses_one": "after {{count}} pending answer",
+    "pendingResponses_other": "after {{count}} pending answers",
+    "response": "Response",
+    "latency": "Latency",
+    "unsolicited_one": "{{count}} ECU message answering no request",
+    "unsolicited_other": "{{count}} ECU messages answering no request",
+    "notices_one": "{{count}} ISO-TP notice",
+    "notices_other": "{{count}} ISO-TP notices"
   },
   "checksumDiscovery": {
     "byte": "byte {{position}}",

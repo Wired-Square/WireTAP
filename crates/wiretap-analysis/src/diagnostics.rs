@@ -5,23 +5,26 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use wslib_isotp::{IndistinctSides, IsoTpTap, Side, TapEvent, TapNotice, TimedFrame};
 use wslib_uds::{
-    identify, orient, Observed, Safety, Sender, Timing, Tracker, Transaction, Unsettled,
+    answers, identify, orient, Answer, Observed, Outcome, Safety, Sender, Timing, Tracker,
+    Transaction, Unsettled,
 };
 
 use crate::source::{FrameSelection, FrameSource};
 
 /// One request, what it asks for, and how it ended.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "UdsExchange"))]
 #[serde(rename_all = "camelCase")]
 pub struct Exchange {
     pub name: String,
     pub safety: Safety,
+    /// The final answer's negative response code and its name, when it refused.
+    pub negative: Option<String>,
     pub transaction: Transaction,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "UdsTranscript"))]
 #[serde(rename_all = "camelCase")]
 pub struct Transcript {
     pub exchanges: Vec<Exchange>,
@@ -32,7 +35,7 @@ pub struct Transcript {
 
 /// A tester and its ECU on one bus, and what they said.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "UdsBusConversation"))]
 #[serde(rename_all = "camelCase")]
 pub struct Conversation {
     pub bus: u8,
@@ -42,7 +45,7 @@ pub struct Conversation {
 
 /// An id on one bus that exchanged UDS with no one partner settled.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "UdsUnsettledId"))]
 #[serde(rename_all = "camelCase")]
 pub struct UnsettledId {
     pub bus: u8,
@@ -133,10 +136,21 @@ impl Transcript {
                     .map(|identity| identity.to_string())
                     .unwrap_or_default(),
                 safety: Safety::of(&transaction.request),
+                negative: refusal(&transaction),
                 transaction,
             }),
             Observed::Unsolicited { response, .. } => self.unsolicited.push(response),
         }
+    }
+}
+
+fn refusal(transaction: &Transaction) -> Option<String> {
+    let Outcome::Answered { response, .. } = &transaction.outcome else {
+        return None;
+    };
+    match answers(&transaction.request, response)? {
+        Answer::Negative { code } => Some(code.to_string()),
+        Answer::Positive => None,
     }
 }
 
@@ -149,7 +163,7 @@ mod tests {
     use wslib_isotp::Framing;
     use wslib_uds::Endpoint;
     use wslib_uds::testing::{Did, Ecu};
-    use wslib_uds::{sid, Outcome};
+    use wslib_uds::sid;
 
     const TESTER: u32 = 0x7E0;
     const ECU: u32 = 0x7E8;
@@ -273,6 +287,15 @@ mod tests {
         );
         assert!(transcript.unsolicited.is_empty());
         assert!(transcript.notices.is_empty());
+        let negatives: Vec<Option<&str>> = transcript
+            .exchanges
+            .iter()
+            .map(|exchange| exchange.negative.as_deref())
+            .collect();
+        assert_eq!(
+            negatives,
+            [None, None, None, Some("requestOutOfRange (0x31)"), None]
+        );
     }
 
     #[test]

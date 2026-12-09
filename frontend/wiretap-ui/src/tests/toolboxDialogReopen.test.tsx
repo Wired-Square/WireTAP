@@ -22,4 +22,14 @@ describe("the Discovery tools dialog", () => {
     expect(options().filter((o) => o.getAttribute("aria-selected") === "true")).toHaveLength(1);
     act(() => root.unmount());
   });
+
+  it("runs UDS Conversations over the whole capture with nothing selected", async () => {
+    useDiscoveryToolboxStore.getState().setActiveView("uds-conversations");
+    const root = createRoot(document.body.appendChild(document.createElement("div")));
+    await act(async () => root.render(<ToolboxDialog onClose={() => {}} selectedCount={0} frameCount={10} />));
+    const run = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("toolbox.runAnalysis"));
+    expect(run?.disabled).toBe(false);
+    expect(document.body.textContent).toContain("toolbox.selection.wholeCapture");
+    act(() => root.unmount());
+  });
 });

@@ -18,6 +18,7 @@ import type { TimelineMarkers } from "../../../components/TimelineScrubber";
 import { PlaybackControls, type PlaybackState } from "../../../components/PlaybackControls";
 import type { PlaybackSpeed } from "../../../components/TimeController";
 import ChangesResultView from "./tools/ChangesResultView";
+import UdsConversationsResultView from "./tools/UdsConversationsResultView";
 import MessageOrderResultView from "./tools/MessageOrderResultView";
 import ChecksumDiscoveryResultView from "./tools/ChecksumDiscoveryResultView";
 import ModbusScanResultView from "./tools/ModbusScanResultView";
@@ -499,6 +500,16 @@ function DiscoveryFramesView({
     if (toolboxResults.checksumDiscoveryResults) {
       result.push({ id: TOOL_TAB_CONFIG['checksum-discovery'].tabId, label: t(TOOL_TAB_CONFIG['checksum-discovery'].labelKey), closeable: true });
     }
+    const uds = toolboxResults.udsConversationsResults;
+    if (uds) {
+      result.push({
+        id: TOOL_TAB_CONFIG['uds-conversations'].tabId,
+        label: t(TOOL_TAB_CONFIG['uds-conversations'].labelKey),
+        count: uds.state === 'ready' ? uds.traffic.conversations.length : undefined,
+        countTone: "purple" as const,
+        closeable: true,
+      });
+    }
     // Scan tabs count what the sweep found, which the progress payload reports —
     // the frames themselves live in the scan session's capture, not here.
     for (const key of ['modbus-register-scan', 'modbus-unit-scan'] as const) {
@@ -525,7 +536,7 @@ function DiscoveryFramesView({
       });
     }
     return result;
-  }, [hasFramesTab, hasModbusTab, tableProtocols, frameCount, modbusCount, filteredOutCount, t, toolboxResults.messageOrderResults, toolboxResults.changesResults, toolboxResults.checksumDiscoveryResults, toolboxResults.modbusRegisterScanResults, toolboxResults.modbusUnitIdScanResults, toolboxResults.modbusFcProbeResults]);
+  }, [hasFramesTab, hasModbusTab, tableProtocols, frameCount, modbusCount, filteredOutCount, t, toolboxResults.messageOrderResults, toolboxResults.changesResults, toolboxResults.checksumDiscoveryResults, toolboxResults.udsConversationsResults, toolboxResults.modbusRegisterScanResults, toolboxResults.modbusUnitIdScanResults, toolboxResults.modbusFcProbeResults]);
 
   // Handle closing a tool output tab
   const clearToolResult = useDiscoveryToolboxStore((s) => s.clearToolResult);
@@ -1106,6 +1117,14 @@ function DiscoveryFramesView({
         <div className={`flex-1 min-h-0 overflow-auto overscroll-none ${bgDataView} p-4`}>
           <ChecksumDiscoveryResultView onClose={() => handleTabClose(TOOL_TAB_CONFIG['checksum-discovery'].tabId)} />
         </div>
+      )}
+
+      {activeTab === TOOL_TAB_CONFIG['uds-conversations'].tabId && toolboxResults.udsConversationsResults && (
+        <UdsConversationsResultView
+          result={toolboxResults.udsConversationsResults}
+          useLocalTimezone={useLocalTimezone}
+          onClose={() => handleTabClose(TOOL_TAB_CONFIG['uds-conversations'].tabId)}
+        />
       )}
 
       {activeTab === TOOL_TAB_CONFIG['modbus-register-scan'].tabId && toolboxResults.modbusRegisterScanResults && (

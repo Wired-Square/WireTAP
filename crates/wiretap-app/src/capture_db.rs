@@ -767,10 +767,7 @@ mod tests {
             .collect();
         insert_frames("c1", &frames).await.unwrap();
 
-        let traffic = analyse("c1", async |c| wiretap_analysis::diagnostics::uds_traffic(c, None).await)
-            .await
-            .unwrap()
-            .unwrap();
+        let traffic = crate::byte_roles::uds_conversations("c1", None).await.unwrap();
 
         let [conversation] = &traffic.conversations[..] else {
             panic!("one conversation, got {traffic:?}");
