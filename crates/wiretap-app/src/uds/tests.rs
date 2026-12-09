@@ -297,12 +297,9 @@ async fn what_the_tester_said_is_read_back_out_of_the_capture() {
     let capture_id = capture_store::get_session_frame_capture_id(session_id).unwrap();
     let deadline = tokio::time::Instant::now() + PATIENCE;
     let names = loop {
-        let traffic = crate::capture_db::analyse(&capture_id, async |c| {
-            wiretap_analysis::diagnostics::uds_traffic(c, None).await
-        })
-        .await
-        .unwrap()
-        .unwrap();
+        let traffic = crate::byte_roles::uds_conversations(&capture_id, None)
+            .await
+            .unwrap();
         if let [conversation] = &traffic.conversations[..] {
             let parties = &conversation.parties;
             assert_eq!((parties.tester.id, parties.ecu.id), (TESTER, ECU));

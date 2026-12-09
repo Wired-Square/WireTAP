@@ -297,6 +297,7 @@ pub fn run() {
             byte_roles::frame_order_cmd,
             byte_roles::payload_changes_report_cmd,
             byte_roles::frame_order_report_cmd,
+            byte_roles::uds_conversations_cmd,
             drafting::draft_preview_cmd,
             drafting::draft_catalog_cmd,
             drafting::export_frames_catalog_cmd,

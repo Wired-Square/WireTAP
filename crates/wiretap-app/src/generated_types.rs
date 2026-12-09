@@ -212,6 +212,7 @@ fn render() -> BTreeMap<PathBuf, String> {
     r.visit::<crate::decode_views::MaskMatch>();
     r.visit::<crate::byte_roles::PayloadChanges>();
     r.visit::<wiretap_analysis::SerialStructure>();
+    r.visit::<wiretap_analysis::diagnostics::UdsTraffic>();
     r.visit::<crate::adhoc::SignalRef>();
     r.visit::<crate::adhoc::RankRequest>();
     r.visit::<crate::adhoc::RankedHypotheses>();
@@ -723,6 +724,73 @@ fn analysis_results_serialise_as_declared() {
         } else {
             assert_declared::<ByteNote>(&note);
         }
+    }
+}
+
+#[test]
+fn uds_traffic_serialises_as_declared() {
+    use wiretap_analysis::diagnostics::*;
+    use wslib_uds::{Endpoint, Outcome, Safety, Sender, Transaction, Unsettled};
+
+    let endpoint = |id, address_byte| Endpoint { id, address_byte };
+    let outcomes = [
+        Outcome::Answered { response: vec![0x7F, 0x22, 0x31], latency_us: 900 },
+        Outcome::Malformed { response: vec![0x62], latency_us: 900 },
+        Outcome::Suppressed,
+        Outcome::Superseded,
+        Outcome::TimedOut,
+        Outcome::Unfinished,
+    ];
+    let exchanges = outcomes
+        .into_iter()
+        .map(|outcome| Exchange {
+            name: "ReadDataByIdentifier DID 0xBEEF".into(),
+            safety: Safety::ReadOnly,
+            negative: matches!(outcome, Outcome::Answered { .. }).then(|| "requestOutOfRange (0x31)".into()),
+            transaction: Transaction { request: vec![0x22, 0xBE, 0xEF], requested_at_us: 1, pending_responses: 0, outcome },
+        })
+        .collect();
+    let traffic = UdsTraffic {
+        conversations: vec![Conversation {
+            bus: 0,
+            parties: wslib_uds::Conversation {
+                extended: false,
+                tester: endpoint(0x7E0, None),
+                ecu: endpoint(0x7E8, Some(0xF1)),
+                exchanges: 6,
+                negative: 1,
+                pending: 0,
+                flow_controlled_requests: 0,
+                flow_controlled_responses: 0,
+            },
+            transcript: Transcript { exchanges, unsolicited: vec![vec![0x7E, 0x00]], notices: vec![] },
+        }],
+        unsettled: vec![UnsettledId {
+            bus: 1,
+            unsettled: Unsettled {
+                extended: false,
+                endpoint: endpoint(0x700, None),
+                side: Sender::Tester,
+                candidates: vec![endpoint(0x708, None)],
+            },
+        }],
+    };
+
+    let json = serde_json::to_value(&traffic).unwrap();
+    assert_declared::<UdsTraffic>(&json);
+    for conversation in each(&json, "conversations") {
+        assert_declared::<Conversation>(conversation);
+        assert_declared::<wslib_uds::Conversation>(&conversation["parties"]);
+        assert_declared::<Transcript>(&conversation["transcript"]);
+        for exchange in each(&conversation["transcript"], "exchanges") {
+            assert_declared::<Exchange>(exchange);
+            assert_declared::<Transaction>(&exchange["transaction"]);
+            assert_declared::<Outcome>(&exchange["transaction"]["outcome"]);
+        }
+    }
+    for unsettled in each(&json, "unsettled") {
+        assert_declared::<UnsettledId>(unsettled);
+        assert_declared::<Unsettled>(&unsettled["unsettled"]);
     }
 }
 

@@ -188,7 +188,8 @@ each an `id` and an `addressByte` where the frames lead with one, `extended`, an
 the evidence: `exchanges`, `negative`, `pending`, `flowControlledRequests`,
 `flowControlledResponses`) and a `transcript`: `exchanges` in the order asked, each
 with a `name` (the service and its data identifier or routine), a `safety` class
-(`readOnly`, `stateChanging`, `destructive`) and the `transaction` (request bytes,
+(`readOnly`, `stateChanging`, `destructive`), `negative` (the negative response code
+and its name, when the final answer refused) and the `transaction` (request bytes,
 `requestedAtUs`, `pendingResponses`, and an `outcome` of `answered`, `malformed`,
 `suppressed`, `superseded`, `timedOut` or `unfinished`); `unsolicited` ECU messages;
 and the ISO-TP `notices` (sequence breaks, timeouts).

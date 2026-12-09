@@ -1,6 +1,6 @@
 // ui/src/dialogs/ToolboxDialog.tsx
 
-import { ListOrdered, GitCompare, Play, Loader2, Radio, Binary, ShieldCheck, Radar, Network, ScanSearch } from "lucide-react";
+import { ListOrdered, GitCompare, Play, Loader2, Radio, Binary, ShieldCheck, Radar, Network, ScanSearch, Stethoscope } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -36,12 +36,15 @@ type ToolConfig = {
   serialRequires?: 'bytes' | 'frames';
   /** For modbus tools: requires a modbus_tcp profile */
   modbusRequires?: boolean;
+  /** Reads the whole capture, whatever is selected */
+  wholeCapture?: boolean;
 };
 
 const tools: ToolConfig[] = [
   { id: "message-order", i18nKey: "messageOrder", icon: ListOrdered },
   { id: "changes", i18nKey: "changes", icon: GitCompare },
   { id: "checksum-discovery", i18nKey: "checksumDiscovery", icon: ShieldCheck },
+  { id: "uds-conversations", i18nKey: "udsConversations", icon: Stethoscope, wholeCapture: true },
   { id: "serial-framing", i18nKey: "serialFraming", icon: Binary, serialRequires: 'bytes' },
   { id: "serial-payload", i18nKey: "serialPayload", icon: Radio, serialRequires: 'frames' },
   { id: "modbus-function-codes", i18nKey: "modbusFunctionCodes", icon: ScanSearch, modbusRequires: true },
@@ -164,7 +167,7 @@ export default function ToolboxDialog({
       case 'modbus': return 0;
       case 'serial-bytes': return serialBytesCount;
       case 'serial-frames': return serialFrameCount;
-      case 'frames': return selectedCount;
+      case 'frames': return selectedTool.wholeCapture ? frameCount : selectedCount;
     }
   };
 
@@ -249,7 +252,7 @@ export default function ToolboxDialog({
         </Listbox>
 
         {/* Tool-specific options panel */}
-        {effectiveTool && (
+        {effectiveTool && !selectedTool?.wholeCapture && (
           <div className={`border-t ${borderDefault} pt-3`}>
             {effectiveTool === "message-order" && <MessageOrderToolPanel />}
             {effectiveTool === "changes" && <ChangesToolPanel />}
@@ -272,7 +275,9 @@ export default function ToolboxDialog({
         {effectiveTool && !isActiveModbusScan && (
           <div className={`border-t ${borderDefault} pt-3 ${spaceYSmall}`}>
             <div className={`text-sm ${textSecondary}`}>
-              {getSelectionText(t, effectiveTool, effectiveSelectedCount, isSerialMode, isFilteredView)}
+              {selectedTool?.wholeCapture
+                ? t("toolbox.selection.wholeCapture")
+                : getSelectionText(t, effectiveTool, effectiveSelectedCount, isSerialMode, isFilteredView)}
             </div>
             <Button
               onClick={handleRunAnalysis}

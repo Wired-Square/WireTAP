@@ -19,6 +19,7 @@ import type {
   ChecksumScanResult,
 } from '../api/checksums';
 import type { Draft } from '../api/drafting';
+import type { UdsTraffic } from '../api/uds';
 import type { FcProbeEntry, Protocol } from '../api/io';
 import { MODBUS_BLANK_CONNECTION, type ModbusConnection } from '../utils/modbusProfiles';
 import type { ProtocolFrames } from '../utils/frameKey';
@@ -26,7 +27,7 @@ import { useDiscoveryUIStore } from './discoveryUIStore';
 import { ANALYSIS_YIELD_MS } from '../constants';
 
 // Toolbox types
-export type ToolboxView = 'frames' | 'message-order' | 'changes' | 'serial-framing' | 'serial-payload' | 'checksum-discovery' | 'modbus-register-scan' | 'modbus-unit-scan' | 'modbus-function-codes';
+export type ToolboxView = 'frames' | 'message-order' | 'changes' | 'serial-framing' | 'serial-payload' | 'checksum-discovery' | 'modbus-register-scan' | 'modbus-unit-scan' | 'modbus-function-codes' | 'uds-conversations';
 
 /**
  * Where a checksum scan reads its payloads: a capture Rust can read itself, or
@@ -43,6 +44,9 @@ export type AnalysisWindow = CaptureSelection & { newest?: number };
 /** Frame Order's window, with the frame its cycles were walked from. */
 export type OrderWindow = AnalysisWindow & { start: OrderStart | null };
 
+/** What UDS Conversations read: a whole capture, its newest `newest` frames when live. */
+export type CaptureWindow = { captureId: string; newest?: number };
+
 /** The `ToolboxState` slot each tool writes its output into. */
 export type ToolResultKey =
   | 'messageOrderResults'
@@ -50,6 +54,7 @@ export type ToolResultKey =
   | 'serialFramingResults'
   | 'serialPayloadResults'
   | 'checksumDiscoveryResults'
+  | 'udsConversationsResults'
   | 'modbusRegisterScanResults'
   | 'modbusUnitIdScanResults'
   | 'modbusFcProbeResults';
@@ -79,6 +84,7 @@ export const TOOL_TAB_CONFIG: Record<
   'message-order':        { tabId: 'tool:message-order',        labelKey: 'tabs.frameOrder',      resultKey: 'messageOrderResults' },
   'changes':              { tabId: 'tool:changes',              labelKey: 'tabs.payloadChanges',  resultKey: 'changesResults' },
   'checksum-discovery':   { tabId: 'tool:checksum-discovery',   labelKey: 'tabs.checksums',       resultKey: 'checksumDiscoveryResults' },
+  'uds-conversations':    { tabId: 'tool:uds-conversations',    labelKey: 'tabs.udsConversations', resultKey: 'udsConversationsResults' },
   'serial-framing':       { tabId: 'tool:serial-framing',       labelKey: 'tabs.serialFraming',   resultKey: 'serialFramingResults' },
   'serial-payload':       { tabId: 'tool:serial-payload',       labelKey: 'tabs.serialPayload',   resultKey: 'serialPayloadResults' },
   'modbus-register-scan': { tabId: 'tool:modbus-register-scan', labelKey: 'tabs.modbusScan',      resultKey: 'modbusRegisterScanResults', ownsData: true, protocol: 'modbus' },
@@ -129,6 +135,13 @@ export type ChangesResult = {
   frames: ChangesFrame[];
   mirrors: ProtocolMirrors[];
 };
+
+/** Shown in its tab from the moment it is asked for, so a refresh keeps the tab. */
+export type UdsConversationsResult = { window: CaptureWindow } & (
+  | { state: 'loading' }
+  | { state: 'ready'; traffic: UdsTraffic }
+  | { state: 'failed'; error: string }
+);
 
 export type SerialFramingResult = {
   tool: 'serial-framing';
@@ -229,6 +242,7 @@ export type ToolboxState = {
   serialFramingResults: SerialFramingResult | null;
   serialPayloadResults: SerialPayloadResult | null;
   checksumDiscoveryResults: ChecksumScanResult | null;
+  udsConversationsResults: UdsConversationsResult | null;
   modbusRegisterScanResults: ModbusScanResults | null;
   modbusUnitIdScanResults: ModbusScanResults | null;
   modbusFcProbeResults: ModbusFcProbeResults | null;
@@ -292,6 +306,8 @@ interface DiscoveryToolboxState {
   runChecksumDiscoveryAnalysis: (
     source: ChecksumScanSource
   ) => Promise<ChecksumScanResult | null>;
+
+  runUdsConversations: (window: CaptureWindow) => Promise<void>;
 }
 
 /**
@@ -342,6 +358,7 @@ export const useDiscoveryToolboxStore = create<DiscoveryToolboxState>((set, get)
     serialFramingResults: null,
     serialPayloadResults: null,
     checksumDiscoveryResults: null,
+    udsConversationsResults: null,
     modbusRegisterScanResults: null,
     modbusUnitIdScanResults: null,
     modbusFcProbeResults: null,
@@ -683,5 +700,26 @@ export const useDiscoveryToolboxStore = create<DiscoveryToolboxState>((set, get)
     useDiscoveryUIStore.getState().setFramesViewActiveTab(TOOL_TAB_CONFIG['checksum-discovery'].tabId);
 
     return checksumDiscoveryResults;
+  },
+
+  runUdsConversations: async (window) => {
+    const asked: UdsConversationsResult = { window, state: 'loading' };
+    const settle = (result: UdsConversationsResult) =>
+      set((state) =>
+        // A newer run, or a closed tab, owns the slot now.
+        state.toolbox.udsConversationsResults === asked
+          ? { toolbox: { ...state.toolbox, udsConversationsResults: result } }
+          : state
+      );
+    set((state) => ({ toolbox: { ...state.toolbox, udsConversationsResults: asked } }));
+    useDiscoveryUIStore.getState().setFramesViewActiveTab(TOOL_TAB_CONFIG['uds-conversations'].tabId);
+
+    const { udsConversations } = await import('../api/uds');
+    try {
+      settle({ window, state: 'ready', traffic: await udsConversations(window.captureId, window.newest) });
+    } catch (e) {
+      tlog.info(`[discoveryToolboxStore] UDS conversations failed: ${e}`);
+      settle({ window, state: 'failed', error: String(e) });
+    }
   },
 }));
