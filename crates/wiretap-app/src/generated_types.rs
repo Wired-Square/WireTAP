@@ -212,6 +212,7 @@ fn render() -> BTreeMap<PathBuf, String> {
     r.visit::<crate::decode_views::MaskMatch>();
     r.visit::<crate::byte_roles::PayloadChanges>();
     r.visit::<wiretap_analysis::SerialStructure>();
+    r.visit::<crate::framing_detect::FramingDetectionResult>();
     r.visit::<wiretap_analysis::diagnostics::UdsTraffic>();
     r.visit::<crate::adhoc::SignalRef>();
     r.visit::<crate::adhoc::RankRequest>();

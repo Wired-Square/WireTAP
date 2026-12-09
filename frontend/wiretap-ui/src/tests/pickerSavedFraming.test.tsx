@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { IOProfile } from "../hooks/useSettings";
-import { servedTable } from "./fixtures/profileTraits";
+import { SERVED_KINDS, servedTable } from "./fixtures/profileTraits";
 
 const invoke = vi.fn(async (cmd: string) => {
   switch (cmd) {
@@ -14,7 +14,7 @@ const invoke = vi.fn(async (cmd: string) => {
     case "get_supported_protocols":
       return {};
     case "list_profile_traits":
-      return servedTable();
+      return servedTable({ serial_slip: { ...SERVED_KINDS.find((k) => k.kind === "serial")!, framing: "slip" } });
     default:
       return null;
   }

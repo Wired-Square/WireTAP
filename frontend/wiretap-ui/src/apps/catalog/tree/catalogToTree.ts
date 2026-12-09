@@ -59,8 +59,8 @@ function checksumNode(checksum: FrameChecksum, index: number, framePath: string[
   };
 }
 
-function frameNode(frame: Frame): TomlNode {
-  const framePath = ["frame", frame.protocol, frame.key];
+function frameNode(frame: Frame, protocol: ProtocolType): TomlNode {
+  const framePath = ["frame", protocol, frame.key];
   const children: TomlNode[] = [];
   if (frame.mux) children.push(muxNode(frame.mux, framePath, [], !!frame.inheritedFields?.includes("mux")));
   frame.signals.forEach((s, i) => children.push(signalNode(s, i, framePath, [], false)));
@@ -68,7 +68,7 @@ function frameNode(frame: Frame): TomlNode {
   children.sort(byStartBit);
   return {
     key: frame.key,
-    type: FRAME_NODE_TYPE[frame.protocol],
+    type: FRAME_NODE_TYPE[protocol],
     path: framePath,
     children: children.length > 0 ? children : undefined,
     metadata: { frame },
@@ -91,7 +91,7 @@ export function catalogToTree(catalog: Catalog): TomlNode[] {
   const tree: TomlNode[] = [{ key: "meta", type: "meta", path: ["meta"] }];
   const sections = PROTOCOLS.flatMap((protocol): TomlNode[] => {
     const frames = catalog.frames.filter((f) => f.protocol === protocol);
-    return frames.length === 0 ? [] : [{ key: protocol, type: "section", path: ["frame", protocol], children: frames.map(frameNode) }];
+    return frames.length === 0 ? [] : [{ key: protocol, type: "section", path: ["frame", protocol], children: frames.map((f) => frameNode(f, protocol)) }];
   });
   if (sections.length > 0) tree.push({ key: "frame", type: "section", path: ["frame"], children: sections });
   if (catalog.nodes?.length) tree.push(nodeSection(catalog.nodes));

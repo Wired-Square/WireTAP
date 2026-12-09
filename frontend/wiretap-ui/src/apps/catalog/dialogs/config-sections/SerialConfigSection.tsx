@@ -179,10 +179,10 @@ export default function SerialConfigSection({
   const handleAddChecksum = () => {
     setChecksum({
       algorithm: "sum8" as ChecksumAlgorithm,
-      start_byte: -1,
-      byte_length: 1,
-      calc_start_byte: 0,
-      calc_end_byte: -1,
+      startByte: -1,
+      byteLength: 1,
+      calcStartByte: 0,
+      calcEndByte: -1,
     });
   };
 
@@ -521,8 +521,8 @@ export default function SerialConfigSection({
                     </label>
                     <Input
                       type="number"
-                      value={checksum.start_byte}
-                      onChange={(e) => handleUpdateChecksum({ start_byte: parseInt(e.target.value) || 0 })}
+                      value={checksum.startByte}
+                      onChange={(e) => handleUpdateChecksum({ startByte: parseInt(e.target.value) || 0 })}
                       title={t("configSections.serial.checksumStartTooltip")}
                     />
                     <p className={`mt-0.5 ${caption}`}>
@@ -534,8 +534,8 @@ export default function SerialConfigSection({
                       {t("checksumDialog.byteLength")}
                     </label>
                     <Select
-                      value={checksum.byte_length}
-                      onChange={(e) => handleUpdateChecksum({ byte_length: parseInt(e.target.value) })}
+                      value={checksum.byteLength}
+                      onChange={(e) => handleUpdateChecksum({ byteLength: parseInt(e.target.value) })}
                     >
                       <option value={1}>{t("configSections.serial.byteCount", { count: 1 })}</option>
                       <option value={2}>{t("configSections.serial.byteCount", { count: 2 })}</option>
@@ -550,8 +550,8 @@ export default function SerialConfigSection({
                     </label>
                     <Input
                       type="number"
-                      value={checksum.calc_start_byte}
-                      onChange={(e) => handleUpdateChecksum({ calc_start_byte: parseInt(e.target.value) || 0 })}
+                      value={checksum.calcStartByte}
+                      onChange={(e) => handleUpdateChecksum({ calcStartByte: parseInt(e.target.value) || 0 })}
                       title={t("configSections.serial.calcStartTooltip")}
                     />
                   </div>
@@ -561,8 +561,8 @@ export default function SerialConfigSection({
                     </label>
                     <Input
                       type="number"
-                      value={checksum.calc_end_byte ?? ""}
-                      onChange={(e) => handleUpdateChecksum({ calc_end_byte: parseInt(e.target.value) || 0 })}
+                      value={checksum.calcEndByte ?? ""}
+                      onChange={(e) => handleUpdateChecksum({ calcEndByte: parseInt(e.target.value) || 0 })}
                       title={t("configSections.serial.calcEndTooltip")}
                     />
                     <p className={`mt-0.5 ${caption}`}>
@@ -571,7 +571,7 @@ export default function SerialConfigSection({
                   </div>
                 </div>
 
-                {checksum.byte_length === 2 && (
+                {checksum.byteLength === 2 && (
                   <div className={flexRowGap2}>
                     <Checkbox
                       id="checksum-big-endian"

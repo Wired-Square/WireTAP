@@ -18,7 +18,7 @@ describe("Discovery framing on the wire", () => {
 
   it("sends SLIP and Modbus RTU under their own names", () => {
     expect(wireFor({ mode: "slip" }).mode).toBe("slip");
-    expect(wireFor({ mode: "modbus_rtu", validateCrc: true }).mode).toBe("modbus_rtu");
+    expect(wireFor({ mode: "modbusRtu", validateCrc: true }).mode).toBe("modbusRtu");
   });
 
   it("sends no minimum length for 0, and the extraction configs in the wire's shape", () => {

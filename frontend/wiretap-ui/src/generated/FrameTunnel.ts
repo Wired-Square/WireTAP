@@ -1,14 +1,17 @@
 // Generated from the Rust serde types by `npm run gen:types`. Do not edit.
+import type { IsoTpTunnelAddressing } from "./IsoTpTunnelAddressing";
+import type { IsoTpTunnelPayload } from "./IsoTpTunnelPayload";
 import type { TunnelProtocol } from "./TunnelProtocol";
 
 /**
  * A frame that carries a tunnelled protocol rather than a fixed bit layout
  * (`[frame.can.<key>.tunnel]`).
  *
- * The payloads of consecutive frames with this id concatenate into one byte
- * stream — both directions land on the same id — so decoding needs state
- * across frames, which [`crate::decode`] deliberately does not have. See
- * [`wslib_modbus::ModbusRtuStream`] for the decoder.
+ * A Modbus RTU tunnel's payloads concatenate into one byte stream on this id,
+ * both directions together, which [`wslib_modbus::ModbusRtuStream`] frames.
+ * An ISO-TP tunnel pairs this id with its `peer`, which
+ * [`Catalogue::isotp_tap`] reassembles. Either needs state across frames,
+ * which [`crate::decode`] deliberately does not have.
  */
 export type FrameTunnel = { protocol: TunnelProtocol, 
 /**
@@ -26,6 +29,34 @@ vendorFunctions?: Array<number>,
  * Whether this line's master broadcasts to address 0.
  */
 allowBroadcast?: boolean, 
+/**
+ * ISO-TP: the id that answers, with responses and the flow control for requests.
+ */
+peer?: number | null, 
+/**
+ * ISO-TP: normal when absent.
+ */
+addressing?: IsoTpTunnelAddressing | null, 
+/**
+ * ISO-TP: the address byte the requests carry, for extended or mixed addressing.
+ */
+address?: number | null, 
+/**
+ * ISO-TP: the address byte the peer's frames carry; `address` when absent.
+ */
+peerAddress?: number | null, 
+/**
+ * ISO-TP: a functional request id this ECU also answers.
+ */
+functional?: number | null, 
+/**
+ * ISO-TP: raw when absent.
+ */
+carries?: IsoTpTunnelPayload | null, 
+/**
+ * ISO-TP: the `[node.<name>]` whose UDS data decodes these messages.
+ */
+node?: string | null, 
 /**
  * Free-text notes on the tunnel declaration.
  */

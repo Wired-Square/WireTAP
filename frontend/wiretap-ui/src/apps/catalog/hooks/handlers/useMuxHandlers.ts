@@ -70,8 +70,8 @@ export function useMuxHandlers({
     setIsEditingExistingMux(true);
     setMuxFields({
       name: mux.name ?? "",
-      start_bit: mux.startBit,
-      bit_length: mux.bitLength,
+      startBit: mux.startBit,
+      bitLength: mux.bitLength,
       notes: mux.notes?.join("\n"),
     });
     setEditingMux(true);

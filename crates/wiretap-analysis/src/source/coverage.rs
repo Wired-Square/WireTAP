@@ -377,8 +377,7 @@ pub async fn catalog_coverage<S: PayloadSource>(
     };
     let mut rtu = rtu_reads(source, &inventory, catalog, profile_limit, bus).await?;
     let catalog_ids: HashSet<(bool, u32)> = catalog
-        .frames
-        .iter()
+        .bus_frames()
         .map(|f| (f.protocol == Protocol::Modbus, f.frame_id))
         .collect();
     let catalogued = |registers: bool, id: u32| catalog_ids.contains(&(registers, id));
@@ -403,7 +402,7 @@ pub async fn catalog_coverage<S: PayloadSource>(
     let mut present = Vec::new();
     let mut missing = Vec::new();
 
-    for frame in &catalog.frames {
+    for frame in catalog.bus_frames() {
         let sigs = frame.own_signals();
         for s in &sigs {
             confidence.add(s.confidence.into());
@@ -524,7 +523,7 @@ pub async fn catalog_coverage<S: PayloadSource>(
 
     Ok(CoverageReport {
         catalog: catalog_name.to_owned(),
-        catalog_frames: catalog.frames.len(),
+        catalog_frames: catalog.bus_frames().count(),
         data_frames: data_frames - polled_and_read.len(),
         present,
         missing,

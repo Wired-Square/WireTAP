@@ -7,15 +7,19 @@ import type { SerialChecksumFields } from "./SerialChecksumFields";
 /**
  * `[meta.serial]`, for [`super::EditOp::SetSerialConfig`].
  */
-export type SerialConfigFields = { encoding?: string | null, byte_order?: Endianness | null, frame_id_mask?: Mask | null, 
+export type SerialConfigFields = { 
+/**
+ * A [`crate::FramingMode`] in either spelling is written as `Display` spells it.
+ */
+encoding?: string | null, byteOrder?: Endianness | null, frameIdMask?: Mask | null, 
 /**
  * Not written when 0.
  */
-header_length?: number | null, 
+headerLength?: number | null, 
 /**
  * Not written when 0.
  */
-min_frame_length?: number | null, checksum?: SerialChecksumFields | null, 
+minFrameLength?: number | null, checksum?: SerialChecksumFields | null, 
 /**
  * A blank name, or a field with no mask or position, drops the field.
  */

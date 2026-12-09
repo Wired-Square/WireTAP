@@ -10,6 +10,6 @@ describe("a catalogue's serial raw encoding is unframed", () => {
 
   it("a serial frame edit carries no delimiter", () => {
     const frame = { protocol: "serial", key: "status", length: 4, delimiter: [0x0d, 0x0a] } as unknown as Frame;
-    expect(frameFieldsOf(frameEditFieldsFor(frame, null))).not.toHaveProperty("delimiter");
+    expect(frameFieldsOf(frameEditFieldsFor(frame, null)!)).not.toHaveProperty("delimiter");
   });
 });

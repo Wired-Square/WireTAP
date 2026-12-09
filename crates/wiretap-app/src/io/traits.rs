@@ -9,7 +9,7 @@ use serde::Serialize;
 use super::bus_mapping::BusMapping;
 use super::device_kinds;
 use crate::io::profile::canonical_kind;
-use super::{InterfaceTraits, Protocol, TemporalMode};
+use super::{FramingMode, InterfaceTraits, Protocol, TemporalMode};
 use crate::settings::IOProfile;
 
 /// Result of validating multiple interface traits for a session
@@ -220,6 +220,8 @@ pub struct ProfileTraits {
     pub bus_protocol: Protocol,
     pub multi_bus: bool,
     pub tx_blocked: Option<TxBlock>,
+    /// A serial profile's saved framing, whichever spelling the file holds.
+    pub framing: Option<FramingMode>,
 }
 
 /// A kind's traits as a profile with nothing configured has them.
@@ -272,6 +274,7 @@ pub fn profile_traits(profile: &IOProfile) -> ProfileTraits {
         // reports it so, and the picker keys its config maps off this answer.
         multi_bus: matches!(kind, "gvret_tcp" | "gvret_usb") || buses.len() > 1,
         tx_blocked,
+        framing: (kind == "serial").then(|| profile.conn_framing()),
     }
 }
 
@@ -590,6 +593,21 @@ mod tests {
         let t = profile_traits(&blank("serial")).session;
         assert!(t.tx_bytes && !t.tx_frames);
         assert_eq!(t.protocols, vec![Protocol::Serial]);
+    }
+
+    #[test]
+    fn a_saved_modbus_rtu_framing_is_served_in_the_generated_spelling() {
+        let p = profile(
+            "io_rtu",
+            "serial",
+            serde_json::json!({ "framing_encoding": "modbus_rtu" }),
+        );
+        let served = serde_json::to_value(profile_traits(&p)).unwrap();
+        assert_eq!(served["framing"], "modbusRtu");
+        assert_eq!(
+            serde_json::to_value(profile_traits(&blank("slcan"))).unwrap()["framing"],
+            serde_json::Value::Null
+        );
     }
 
     #[test]

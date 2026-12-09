@@ -186,7 +186,7 @@ pub fn head_ops(
             ops.push(EditOp::SetSerialConfig { config });
             findings = found;
         }
-        Protocol::Modbus => {}
+        Protocol::Modbus | Protocol::Uds => {}
     }
     (ops, findings)
 }

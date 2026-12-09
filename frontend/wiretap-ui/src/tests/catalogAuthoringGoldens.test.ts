@@ -96,7 +96,7 @@ async function saveUnchanged(catalog: Catalog, keys?: string[]) {
 const opCases: Case[] = [
   {
     name: "A new frame is AddFrame; an edit is SetFrame, naming the old key only on a rename",
-    input: { frame: { length: 2, register_type: "input" } },
+    input: { frame: { length: 2, registerType: "input" } },
     run: async (p) => [
       await sentBy(() => ops.saveFrameToml(TOML, "modbus", "5000", p.frame, null)),
       await sentBy(() => ops.saveFrameToml(TOML, "modbus", "5000", p.frame, "5000")),
@@ -110,7 +110,7 @@ const opCases: Case[] = [
   },
   {
     name: "Signal at a full signal path inside a mux case: index from the path",
-    input: { path: ["frame", "can", "0x100", "mux", "1", "signals", "3"], index: null, signal: { name: "T", start_bit: 16, bit_length: 16, factor: 0.1, offset: -40, unit: "C", signed: true, byte_order: "big", min: -40, max: 125, format: "number", confidence: "high", enum: { "0": "Off" }, notes: "two\nlines" } },
+    input: { path: ["frame", "can", "0x100", "mux", "1", "signals", "3"], index: null, signal: { name: "T", startBit: 16, bitLength: 16, factor: 0.1, offset: -40, unit: "C", signed: true, byteOrder: "big", min: -40, max: 125, format: "number", confidence: "high", enum: { "0": "Off" }, notes: "two\nlines" } },
     run: (p) => sentBy(() => ops.upsertSignalToml(TOML, p.path, p.signal, p.index)),
   },
   {
@@ -120,7 +120,7 @@ const opCases: Case[] = [
   },
   {
     name: "Mux upsert and delete",
-    input: { owner: ["frame", "can", "0x100"], mux: { name: "", start_bit: 0, bit_length: 8, notes: "page" } },
+    input: { owner: ["frame", "can", "0x100"], mux: { name: "", startBit: 0, bitLength: 8, notes: "page" } },
     run: async (p) => [await sentBy(() => ops.upsertMuxToml(TOML, p.owner, p.mux)), await sentBy(() => ops.deleteMuxToml(TOML, [...p.owner, "mux"]))],
   },
   {
@@ -163,10 +163,10 @@ const frameFields = (protocol: ProtocolType, config: object, base: object, modbu
 const handlerCases: Case[] = [
   ...(
     [
-      ["holding, two registers", "5000", { register_type: "holding" }, 2],
-      ["input, length 0", "13021", { register_type: "input" }, 0],
-      ["coil, four coils", "100", { register_type: "coil" }, 4],
-      ["a key of spaces", "  ", { register_type: "holding" }, 1],
+      ["holding, two registers", "5000", { registerType: "holding" }, 2],
+      ["input, length 0", "13021", { registerType: "input" }, 0],
+      ["coil, four coils", "100", { registerType: "coil" }, 4],
+      ["a key of spaces", "  ", { registerType: "holding" }, 1],
     ] as const
   ).map(([label, key, config, length]): Case => ({
     name: `New Modbus frame, the crate seeding its signal: ${label}`,
@@ -238,7 +238,7 @@ const handlerCases: Case[] = [
     name: "Saving the configuration: masks go to the crate as typed, disabled protocols deleted",
     input: {
       forms: {
-        meta: { name: "N", version: 4, default_frame: "can" },
+        meta: { name: "N", version: 4, defaultFrame: "can" },
         canDefaultEndianness: "big",
         canDefaultInterval: 100,
         canDefaultExtended: true,
@@ -269,7 +269,7 @@ const handlerCases: Case[] = [
           { name: "id", mask: 0xff00, endianness: "big", format: "hex" },
           { name: " ", mask: 0xff, endianness: "big", format: "decimal" },
         ],
-        serialChecksum: { algorithm: "sum8", start_byte: -1, byte_length: 1, calc_start_byte: 0 },
+        serialChecksum: { algorithm: "sum8", startByte: -1, byteLength: 1, calcStartByte: 0 },
         modbusRegisterBase: 1,
         modbusDefaultInterval: 1000,
         modbusDefaultByteOrder: undefined,
@@ -338,9 +338,9 @@ const muxCases: Case[] = [
   {
     name: "Saving a mux: an existing mux's path loses its trailing mux",
     input: [
-      { path: ["frame", "can", "0x100", "mux"], existing: true, fields: { name: "Page", start_bit: 0, bit_length: 8 } },
-      { path: ["frame", "can", "0x100"], existing: false, fields: { name: "", start_bit: 0, bit_length: 8 } },
-      { path: ["frame", "can", "0x100", "mux", "4"], existing: false, fields: { name: "", start_bit: 8, bit_length: 4 } },
+      { path: ["frame", "can", "0x100", "mux"], existing: true, fields: { name: "Page", startBit: 0, bitLength: 8 } },
+      { path: ["frame", "can", "0x100"], existing: false, fields: { name: "", startBit: 0, bitLength: 8 } },
+      { path: ["frame", "can", "0x100", "mux", "4"], existing: false, fields: { name: "", startBit: 8, bitLength: 4 } },
     ],
     run: async (calls: { path: string[]; existing: boolean; fields: MuxFields }[]) => {
       setEditor({});

@@ -5,9 +5,9 @@ import { tlog } from '../api/settings';
 import { emit } from '@tauri-apps/api/event';
 import { WINDOW_EVENTS } from '../events/registry';
 import type { CatalogSavedPayload } from '../events/registry';
-import type { EditMode, MetaFields, TomlNode, ValidationError, HeaderFieldFormat, ProtocolType, SlaveOption } from '../apps/catalog/types';
+import type { EditMode, TomlNode, ValidationError, HeaderFieldFormat, ProtocolType, SlaveOption } from '../apps/catalog/types';
 import type { Catalog, Endianness, FrameChecksum } from '../types/catalogModel';
-import type { SerialChecksumFields } from '../types/catalogEdit';
+import type { MetaFields, SerialChecksumFields } from '../types/catalogEdit';
 import type { FramingMode } from '../generated/FramingMode';
 import type { CatalogViewMode } from '../apps/catalog/tree/frameGroups';
 import { openCatalog } from '../api/catalog';
@@ -309,13 +309,13 @@ function serialChecksumFieldsOf(served: FrameChecksum): SerialChecksumFields {
   const { startByte, byteLength, calcStartByte, calcEndByte, xorOut, reflectIn, reflectOut, ...sameNamed } = served;
   return {
     ...sameNamed,
-    start_byte: startByte,
-    byte_length: byteLength,
-    calc_start_byte: calcStartByte,
-    calc_end_byte: calcEndByte,
-    xor_out: xorOut,
-    reflect_in: reflectIn,
-    reflect_out: reflectOut,
+    startByte: startByte,
+    byteLength: byteLength,
+    calcStartByte: calcStartByte,
+    calcEndByte: calcEndByte,
+    xorOut: xorOut,
+    reflectIn: reflectIn,
+    reflectOut: reflectOut,
   };
 }
 

@@ -3,4 +3,4 @@
 /**
  * Which wire protocol a frame/catalogue uses.
  */
-export type Protocol = "can" | "serial" | "modbus";
+export type Protocol = "can" | "serial" | "modbus" | "uds";

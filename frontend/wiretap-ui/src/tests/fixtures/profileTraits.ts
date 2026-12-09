@@ -12,6 +12,7 @@ export function traits(overrides: Partial<ProfileTraits> = {}): ProfileTraits {
     bus_protocol: "can",
     multi_bus: false,
     tx_blocked: null,
+    framing: null,
     ...overrides,
   };
 }
@@ -27,7 +28,7 @@ export const SERVED_KINDS: KindTraits[] = [
   kind("modbus_tcp", { protocols: ["modbus"], bus_protocol: "modbus", tx_frames: false }),
   kind("mqtt", { tx_frames: false, multi_source: false }),
   kind("wiretap", { temporal_mode: "recorded", tx_frames: false, multi_source: false }),
-  kind("serial", { protocols: ["serial"], bus_protocol: "serial", tx_frames: false, tx_bytes: true }),
+  kind("serial", { protocols: ["serial"], bus_protocol: "serial", tx_frames: false, tx_bytes: true, framing: "raw" }),
   kind("slcan", { tx_blocked: "silent_mode" }),
   kind("virtual"),
 ];

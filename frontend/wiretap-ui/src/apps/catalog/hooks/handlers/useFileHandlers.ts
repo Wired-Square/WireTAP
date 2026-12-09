@@ -81,17 +81,17 @@ export function useFileHandlers({ settings, saveFrameIdFormat }: UseFileHandlers
       const configOp =
         selectedProtocol === "can"
           ? canConfigOp({
-              default_byte_order: canDefaultEndianness,
-              default_interval: canDefaultInterval,
-              default_extended: canDefaultExtended,
-              default_fd: canDefaultFd,
+              defaultByteOrder: canDefaultEndianness,
+              defaultInterval: canDefaultInterval,
+              defaultExtended: canDefaultExtended,
+              defaultFd: canDefaultFd,
             })
           : selectedProtocol === "modbus"
             ? modbusConfigOp({
-                register_base: modbusRegisterBase,
-                default_interval: modbusDefaultInterval,
-                default_byte_order: modbusDefaultByteOrder,
-                default_word_order: modbusDefaultWordOrder,
+                registerBase: modbusRegisterBase,
+                defaultInterval: modbusDefaultInterval,
+                defaultByteOrder: modbusDefaultByteOrder,
+                defaultWordOrder: modbusDefaultWordOrder,
               })
             : serialConfigOp({ encoding: serialEncoding });
       let content = await editCatalogOps("", [metaOp(metaFields), configOp]);

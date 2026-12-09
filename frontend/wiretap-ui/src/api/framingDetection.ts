@@ -9,37 +9,10 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type { ModbusRtuOptions } from "./capture";
+import type { FramingDetectionResult } from "../generated/FramingDetectionResult";
 
-/** One framing mode that could explain the stream, with a 0-100 score. */
-export interface FramingCandidate {
-  mode: "slip" | "modbus_rtu" | "delimiter";
-  confidence: number;
-  notes: string[];
-  /** Delimiter mode only. */
-  delimiter?: number[];
-  delimiterHex?: string;
-  estimatedFrameCount: number;
-  avgFrameLength: number;
-  minFrameLength: number;
-  maxFrameLength: number;
-}
-
-export interface FramingDetectionResult {
-  byteCount: number;
-  candidates: FramingCandidate[];
-  bestCandidate: FramingCandidate | null;
-  notes: string[];
-  /**
-   * Function codes the Modbus arm could not frame, commonest first. Declaring
-   * these as vendor codes in the framing options is what makes such a line
-   * readable — otherwise you would have to know them already.
-   */
-  unframedFunctions: number[];
-  /** Address-0 messages it could not frame because broadcast was not allowed. */
-  unframedBroadcasts: number;
-  /** Declared function codes whose length rules rejected every message. */
-  rejectedFunctions: number[];
-}
+export type { FramingCandidate } from "../generated/FramingCandidate";
+export type { FramingDetectionResult } from "../generated/FramingDetectionResult";
 
 /**
  * Detect the framing of a byte capture.

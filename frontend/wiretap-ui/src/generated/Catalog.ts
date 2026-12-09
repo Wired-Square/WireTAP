@@ -7,6 +7,7 @@ import type { ModbusConfig } from "./ModbusConfig";
 import type { NodeDef } from "./NodeDef";
 import type { Protocol } from "./Protocol";
 import type { SerialConfig } from "./SerialConfig";
+import type { UdsConfig } from "./UdsConfig";
 
 /**
  * A fully parsed, resolved catalogue.
@@ -16,7 +17,12 @@ export type Catalog = { meta: Meta,
  * The catalogue's dominant protocol (from `meta.default_frame`, else
  * inferred from which frame sections are present).
  */
-protocol: Protocol, can?: CanConfig | null, serial?: SerialConfig | null, modbus?: ModbusConfig | null, frames: Array<Frame>, 
+protocol: Protocol, can?: CanConfig | null, serial?: SerialConfig | null, modbus?: ModbusConfig | null, uds?: UdsConfig | null, 
+/**
+ * Every frame, UDS ones too, whose `frame_id` is no bus id: see
+ * [`Catalogue::bus_frames`].
+ */
+frames: Array<Frame>, 
 /**
  * Network nodes/peers from the `[node]` table, in key order.
  */

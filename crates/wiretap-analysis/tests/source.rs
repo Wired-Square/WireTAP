@@ -430,6 +430,37 @@ fn coverage_is_snake_case_and_says_unset_for_none_and_absent_alike() {
     );
 }
 
+const UDS: &str = include_str!("../../../frontend/wiretap-ui/src/tests/fixtures/catalog/uds.toml");
+
+/// A UDS frame's id is its packed request bytes, so it is neither present,
+/// missing nor counted: 0x22F190 here is the CAN frame of that id alone.
+#[test]
+fn coverage_leaves_a_catalogues_uds_frames_out() {
+    let catalog = Catalogue::parse(UDS).unwrap();
+    let mut source = MemorySource::default();
+    source.push("can", 0x100, false, vec![1]);
+    source.push(
+        "can",
+        0x7E0,
+        false,
+        vec![0x03, 0x22, 0xF1, 0x90, 0, 0, 0, 0],
+    );
+
+    let report = block_on(catalog_coverage(
+        &source, "uds", &catalog, false, 10, None, None, None,
+    ))
+    .unwrap();
+
+    assert_eq!(report.catalog_frames, 3);
+    let present: Vec<u32> = report.present.iter().map(|f| f.frame_id).collect();
+    let missing: Vec<u32> = report.missing.iter().map(|f| f.frame_id).collect();
+    assert_eq!((present, missing), (vec![0x100, 0x7E0], vec![0x22F190]));
+    assert_eq!(
+        report.confidence.unset, 2,
+        "Alive and Bus_Value, not the UDS signals"
+    );
+}
+
 #[test]
 fn a_byte_roles_payload_read_failure_fails_the_report_rather_than_profiling_no_samples() {
     let catalog = Catalogue::parse(COVERED).unwrap();

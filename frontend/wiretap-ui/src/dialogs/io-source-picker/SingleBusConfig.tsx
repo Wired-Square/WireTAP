@@ -14,13 +14,7 @@ import { Checkbox, Input, Select } from "../../components/forms";
 
 export type { InterfaceFramingConfig } from "../../api/io";
 
-/** Framing mode keys for dropdown */
-const FRAMING_KEYS: { value: FramingMode; key: string }[] = [
-  { value: "raw", key: "raw" },
-  { value: "delimiter", key: "delimiter" },
-  { value: "slip", key: "slip" },
-  { value: "modbus_rtu", key: "modbus_rtu" },
-];
+const FRAMING_MODES: FramingMode[] = ["raw", "delimiter", "slip", "modbusRtu"];
 
 interface SingleBusConfigProps {
   /** Probe result (null while loading or before probe) */
@@ -112,7 +106,7 @@ export default function SingleBusConfig({
 
   // Success state - show status and bus selector
   const showDelimiterOptions = isSerial && effectiveFraming === "delimiter";
-  const showModbusOptions = isSerial && effectiveFraming === "modbus_rtu";
+  const showModbusOptions = isSerial && effectiveFraming === "modbusRtu";
   const showRawBytesOption = isSerial && effectiveFraming !== "raw";
   const controlSize = compact ? "xs" : "md";
   const patchFraming = (patch: Partial<InterfaceFramingConfig>) =>
@@ -142,9 +136,9 @@ export default function SingleBusConfig({
       size={controlSize}
       className="w-auto"
     >
-      {FRAMING_KEYS.map((opt) => (
-        <option key={opt.value} value={opt.value}>
-          {t(`ioSourcePicker.singleBusConfig.framingOptions.${opt.key}`)}
+      {FRAMING_MODES.map((mode) => (
+        <option key={mode} value={mode}>
+          {t(`ioSourcePicker.singleBusConfig.framingOptions.${mode}`)}
         </option>
       ))}
     </Select>

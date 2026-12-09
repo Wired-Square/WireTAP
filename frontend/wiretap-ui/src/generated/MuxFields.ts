@@ -7,4 +7,4 @@ export type MuxFields = {
 /**
  * Blank is named by [`mux_name`].
  */
-name?: string, start_bit?: number, bit_length?: number, notes?: string | Array<string> | null, };
+name?: string, startBit?: number, bitLength?: number, notes?: string | Array<string> | null, };

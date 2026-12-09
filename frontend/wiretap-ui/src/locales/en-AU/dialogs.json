@@ -529,7 +529,7 @@
         "raw": "None (Raw)",
         "delimiter": "Delimiter",
         "slip": "SLIP",
-        "modbus_rtu": "Modbus RTU"
+        "modbusRtu": "Modbus RTU"
       },
       "configLockedHint": "Configuration locked — this source is in use by multiple sessions.",
       "configureSerial": "Configure bus number and framing for this serial device.",

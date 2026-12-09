@@ -36,7 +36,7 @@ describe("editing a signal", () => {
     expect(vi.mocked(editCatalogOps).mock.calls[0][1]).toMatchObject([
       {
         op: "UpsertSignal",
-        owner_path: ["frame", "can", "0x100", "mux", "1"],
+        ownerPath: ["frame", "can", "0x100", "mux", "1"],
         index: 0,
         signal: {
           name: "Boost",

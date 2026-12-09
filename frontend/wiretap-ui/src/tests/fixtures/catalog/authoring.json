@@ -5,7 +5,7 @@
       "input": {
         "frame": {
           "length": 2,
-          "register_type": "input"
+          "registerType": "input"
         }
       },
       "expected": [
@@ -17,7 +17,7 @@
               "key": "5000",
               "frame": {
                 "length": 2,
-                "register_type": "input"
+                "registerType": "input"
               }
             }
           ]
@@ -30,7 +30,7 @@
               "key": "5000",
               "frame": {
                 "length": 2,
-                "register_type": "input"
+                "registerType": "input"
               }
             }
           ]
@@ -41,10 +41,10 @@
               "op": "SetFrame",
               "protocol": "modbus",
               "key": "5001",
-              "rename_from": "5000",
+              "renameFrom": "5000",
               "frame": {
                 "length": 2,
-                "register_type": "input"
+                "registerType": "input"
               }
             }
           ]
@@ -62,8 +62,8 @@
         "index": null,
         "signal": {
           "name": "S",
-          "start_bit": 0,
-          "bit_length": 8,
+          "startBit": 0,
+          "bitLength": 8,
           "factor": 1,
           "offset": 0,
           "unit": "",
@@ -76,15 +76,15 @@
         "ops": [
           {
             "op": "UpsertSignal",
-            "owner_path": [
+            "ownerPath": [
               "frame",
               "can",
               "0x100"
             ],
             "signal": {
               "name": "S",
-              "start_bit": 0,
-              "bit_length": 8,
+              "startBit": 0,
+              "bitLength": 8,
               "factor": 1,
               "offset": 0,
               "unit": "",
@@ -111,13 +111,13 @@
         "index": null,
         "signal": {
           "name": "T",
-          "start_bit": 16,
-          "bit_length": 16,
+          "startBit": 16,
+          "bitLength": 16,
           "factor": 0.1,
           "offset": -40,
           "unit": "C",
           "signed": true,
-          "byte_order": "big",
+          "byteOrder": "big",
           "min": -40,
           "max": 125,
           "format": "number",
@@ -132,7 +132,7 @@
         "ops": [
           {
             "op": "UpsertSignal",
-            "owner_path": [
+            "ownerPath": [
               "frame",
               "can",
               "0x100",
@@ -142,13 +142,13 @@
             "index": 3,
             "signal": {
               "name": "T",
-              "start_bit": 16,
-              "bit_length": 16,
+              "startBit": 16,
+              "bitLength": 16,
               "factor": 0.1,
               "offset": -40,
               "unit": "C",
               "signed": true,
-              "byte_order": "big",
+              "byteOrder": "big",
               "min": -40,
               "max": 125,
               "format": "number",
@@ -178,7 +178,7 @@
         "ops": [
           {
             "op": "RemoveArrayItem",
-            "array_path": [
+            "arrayPath": [
               "frame",
               "can",
               "0x100",
@@ -187,7 +187,7 @@
               "signals"
             ],
             "index": 2,
-            "remove_if_empty": false
+            "removeIfEmpty": false
           }
         ]
       }
@@ -202,8 +202,8 @@
         ],
         "mux": {
           "name": "",
-          "start_bit": 0,
-          "bit_length": 8,
+          "startBit": 0,
+          "bitLength": 8,
           "notes": "page"
         }
       },
@@ -212,15 +212,15 @@
           "ops": [
             {
               "op": "SetMux",
-              "owner_path": [
+              "ownerPath": [
                 "frame",
                 "can",
                 "0x100"
               ],
               "mux": {
                 "name": "",
-                "start_bit": 0,
-                "bit_length": 8,
+                "startBit": 0,
+                "bitLength": 8,
                 "notes": "page"
               }
             }
@@ -266,10 +266,10 @@
               "value": {
                 "notes": "first"
               },
-              "managed_keys": [
+              "managedKeys": [
                 "notes"
               ],
-              "error_if_exists": true
+              "errorIfExists": true
             }
           ],
           "returned": {
@@ -289,10 +289,10 @@
                 "2"
               ],
               "value": {},
-              "managed_keys": [
+              "managedKeys": [
                 "notes"
               ],
-              "error_if_exists": true
+              "errorIfExists": true
             }
           ],
           "returned": {
@@ -304,7 +304,7 @@
           "ops": [
             {
               "op": "RenameKey",
-              "parent_path": [
+              "parentPath": [
                 "frame",
                 "can",
                 "0x100",
@@ -312,11 +312,11 @@
               ],
               "old": "1",
               "new": "0-3",
-              "set_value": {},
-              "managed_keys": [
+              "setValue": {},
+              "managedKeys": [
                 "notes"
               ],
-              "error_if_exists": true
+              "errorIfExists": true
             }
           ],
           "returned": {
@@ -356,12 +356,12 @@
                 "device_address": 3,
                 "notes": "Battery"
               },
-              "managed_keys": [
+              "managedKeys": [
                 "device_address",
                 "notes"
               ],
-              "sort_parent_numeric": true,
-              "skip_if_exists": true
+              "sortParentNumeric": true,
+              "skipIfExists": true
             }
           ]
         },
@@ -374,12 +374,12 @@
                 "Charger"
               ],
               "value": {},
-              "managed_keys": [
+              "managedKeys": [
                 "device_address",
                 "notes"
               ],
-              "sort_parent_numeric": true,
-              "skip_if_exists": true
+              "sortParentNumeric": true,
+              "skipIfExists": true
             }
           ]
         },
@@ -387,21 +387,21 @@
           "ops": [
             {
               "op": "RenameKey",
-              "parent_path": [
+              "parentPath": [
                 "node"
               ],
               "old": "BMS",
               "new": "Pack",
-              "set_value": {
+              "setValue": {
                 "device_address": 0
               },
-              "managed_keys": [
+              "managedKeys": [
                 "device_address",
                 "notes"
               ],
-              "sort_numeric": true,
-              "update_transmitter_refs": true,
-              "error_if_exists": true
+              "sortNumeric": true,
+              "updateTransmitterRefs": true,
+              "errorIfExists": true
             }
           ],
           "returned": {
@@ -451,7 +451,7 @@
           "ops": [
             {
               "op": "UpsertArrayItem",
-              "array_path": [
+              "arrayPath": [
                 "frame",
                 "can",
                 "0x100",
@@ -465,7 +465,7 @@
                 "calc_start_byte": 0,
                 "calc_end_byte": 7
               },
-              "sort_keys": [
+              "sortKeys": [
                 "start_byte",
                 "name"
               ]
@@ -476,7 +476,7 @@
           "ops": [
             {
               "op": "UpsertArrayItem",
-              "array_path": [
+              "arrayPath": [
                 "frame",
                 "serial",
                 "0x10",
@@ -493,7 +493,7 @@
                 "notes": "Modbus"
               },
               "index": 0,
-              "sort_keys": [
+              "sortKeys": [
                 "start_byte",
                 "name"
               ]
@@ -504,14 +504,14 @@
           "ops": [
             {
               "op": "RemoveArrayItem",
-              "array_path": [
+              "arrayPath": [
                 "frame",
                 "can",
                 "0x100",
                 "checksum"
               ],
               "index": 0,
-              "remove_if_empty": true
+              "removeIfEmpty": true
             }
           ]
         }
@@ -523,7 +523,7 @@
         "modbusFrameKey": "5000",
         "config": {
           "protocol": "modbus",
-          "register_type": "holding"
+          "registerType": "holding"
         },
         "length": 2
       },
@@ -534,8 +534,7 @@
             "protocol": "modbus",
             "key": "5000",
             "frame": {
-              "length": 2,
-              "register_type": "holding"
+              "length": 2
             }
           }
         ],
@@ -548,7 +547,7 @@
         "modbusFrameKey": "13021",
         "config": {
           "protocol": "modbus",
-          "register_type": "input"
+          "registerType": "input"
         },
         "length": 0
       },
@@ -559,8 +558,7 @@
             "protocol": "modbus",
             "key": "13021",
             "frame": {
-              "length": 0,
-              "register_type": "input"
+              "length": 0
             }
           }
         ],
@@ -573,7 +571,7 @@
         "modbusFrameKey": "100",
         "config": {
           "protocol": "modbus",
-          "register_type": "coil"
+          "registerType": "coil"
         },
         "length": 4
       },
@@ -584,8 +582,7 @@
             "protocol": "modbus",
             "key": "100",
             "frame": {
-              "length": 4,
-              "register_type": "coil"
+              "length": 4
             }
           }
         ],
@@ -598,7 +595,7 @@
         "modbusFrameKey": "  ",
         "config": {
           "protocol": "modbus",
-          "register_type": "holding"
+          "registerType": "holding"
         },
         "length": 1
       },
@@ -686,13 +683,13 @@
               "frame": {
                 "length": 8,
                 "transmitter": "BMS",
-                "interval_ms": 10000,
+                "intervalMs": 10000,
                 "notes": [
                   "Only transmitted on INIT"
                 ],
                 "extended": false,
                 "fd": false,
-                "mirror_of": "0x70a"
+                "mirrorOf": "0x70a"
               }
             }
           ]
@@ -752,7 +749,7 @@
                 "transmitter": "BMS",
                 "extended": false,
                 "fd": false,
-                "mirror_of": "0x701"
+                "mirrorOf": "0x701"
               }
             }
           ]
@@ -781,7 +778,7 @@
               "frame": {
                 "length": 8,
                 "transmitter": "BMS",
-                "interval_ms": 10000,
+                "intervalMs": 10000,
                 "extended": false,
                 "fd": false
               }
@@ -819,9 +816,9 @@
               "key": "0x32F9",
               "frame": {
                 "length": 1,
-                "register_number": 13049,
-                "node_address": 7,
-                "register_type": "holding"
+                "registerNumber": 13049,
+                "nodeAddress": 7,
+                "registerType": "holding"
               }
             }
           ]
@@ -848,8 +845,8 @@
               "key": "100",
               "frame": {
                 "length": 4,
-                "register_number": 100,
-                "register_type": "coil"
+                "registerNumber": 100,
+                "registerType": "coil"
               }
             }
           ]
@@ -885,9 +882,9 @@
                   "Running state",
                   "Read every second"
                 ],
-                "register_number": 5000,
-                "node_address": 3,
-                "register_type": "input"
+                "registerNumber": 5000,
+                "nodeAddress": 3,
+                "registerType": "input"
               }
             }
           ]
@@ -916,9 +913,9 @@
               "frame": {
                 "length": 1,
                 "transmitter": "Inverter",
-                "interval_ms": 500,
-                "register_number": 13021,
-                "register_type": "input"
+                "intervalMs": 500,
+                "registerNumber": 13021,
+                "registerType": "input"
               }
             }
           ]
@@ -956,7 +953,7 @@
               "frame": {
                 "length": 12,
                 "transmitter": "Controller",
-                "interval_ms": 250,
+                "intervalMs": 250,
                 "notes": [
                   "Status broadcast"
                 ]
@@ -1089,7 +1086,7 @@
           "meta": {
             "name": "N",
             "version": 4,
-            "default_frame": "can"
+            "defaultFrame": "can"
           },
           "canDefaultEndianness": "big",
           "canDefaultInterval": 100,
@@ -1127,16 +1124,16 @@
             "meta": {
               "name": "N",
               "version": 4,
-              "default_frame": "can"
+              "defaultFrame": "can"
             }
           },
           {
             "op": "SetCanConfig",
             "config": {
-              "default_byte_order": "big",
-              "default_interval": 100,
-              "default_extended": true,
-              "frame_id_mask": " 0x1FFFFF00 ",
+              "defaultByteOrder": "big",
+              "defaultInterval": 100,
+              "defaultExtended": true,
+              "frameIdMask": " 0x1FFFFF00 ",
               "fields": {
                 " source ": {
                   "mask": "0xFF",
@@ -1197,9 +1194,9 @@
           ],
           "serialChecksum": {
             "algorithm": "sum8",
-            "start_byte": -1,
-            "byte_length": 1,
-            "calc_start_byte": 0
+            "startByte": -1,
+            "byteLength": 1,
+            "calcStartByte": 0
           },
           "modbusRegisterBase": 1,
           "modbusDefaultInterval": 1000,
@@ -1244,36 +1241,36 @@
             "op": "SetSerialConfig",
             "config": {
               "encoding": "raw",
-              "header_length": 3,
-              "frame_id_mask": 65280,
-              "min_frame_length": 4,
+              "headerLength": 3,
+              "frameIdMask": 65280,
+              "minFrameLength": 4,
               "fields": {
                 "id": {
                   "mask": 65280,
-                  "byte_order": "big",
+                  "byteOrder": "big",
                   "format": "hex"
                 },
                 " ": {
                   "mask": 255,
-                  "byte_order": "big",
+                  "byteOrder": "big",
                   "format": "decimal"
                 }
               },
               "checksum": {
                 "algorithm": "sum8",
-                "start_byte": -1,
-                "byte_length": 1,
-                "calc_start_byte": 0
+                "startByte": -1,
+                "byteLength": 1,
+                "calcStartByte": 0
               }
             }
           },
           {
             "op": "SetModbusConfig",
             "config": {
-              "device_address": 9,
-              "register_base": 1,
-              "default_interval": 1000,
-              "default_word_order": "little"
+              "deviceAddress": 9,
+              "registerBase": 1,
+              "defaultInterval": 1000,
+              "defaultWordOrder": "little"
             }
           }
         ]
@@ -1349,9 +1346,9 @@
           "serialHeaderFields": [],
           "serialChecksum": {
             "algorithm": "xor",
-            "start_byte": -1,
-            "byte_length": 1,
-            "calc_start_byte": 0
+            "startByte": -1,
+            "byteLength": 1,
+            "calcStartByte": 0
           },
           "modbusDeviceAddress": 1,
           "modbusRegisterBase": 0
@@ -1394,12 +1391,12 @@
                 "device_address": 3,
                 "notes": "Battery"
               },
-              "managed_keys": [
+              "managedKeys": [
                 "device_address",
                 "notes"
               ],
-              "sort_parent_numeric": true,
-              "skip_if_exists": true
+              "sortParentNumeric": true,
+              "skipIfExists": true
             }
           ]
         },
@@ -1407,19 +1404,19 @@
           "ops": [
             {
               "op": "RenameKey",
-              "parent_path": [
+              "parentPath": [
                 "node"
               ],
               "old": "BMS",
               "new": "Pack",
-              "set_value": {},
-              "managed_keys": [
+              "setValue": {},
+              "managedKeys": [
                 "device_address",
                 "notes"
               ],
-              "sort_numeric": true,
-              "update_transmitter_refs": true,
-              "error_if_exists": true
+              "sortNumeric": true,
+              "updateTransmitterRefs": true,
+              "errorIfExists": true
             }
           ]
         }
@@ -1456,8 +1453,8 @@
           "nested": false,
           "fields": {
             "name": "",
-            "start_bit": 0,
-            "bit_length": 8
+            "startBit": 0,
+            "bitLength": 8
           }
         },
         {
@@ -1469,8 +1466,8 @@
           "nested": false,
           "fields": {
             "name": "",
-            "start_bit": 0,
-            "bit_length": 8
+            "startBit": 0,
+            "bitLength": 8
           }
         },
         {
@@ -1484,8 +1481,8 @@
           "nested": true,
           "fields": {
             "name": "",
-            "start_bit": 0,
-            "bit_length": 8
+            "startBit": 0,
+            "bitLength": 8
           }
         }
       ]
@@ -1502,13 +1499,13 @@
       "expected": [
         {
           "name": "mux_1807_0_8",
-          "start_bit": 0,
-          "bit_length": 8
+          "startBit": 0,
+          "bitLength": 8
         },
         {
           "name": "mux_1823_0_8",
-          "start_bit": 0,
-          "bit_length": 8
+          "startBit": 0,
+          "bitLength": 8
         }
       ]
     },
@@ -1525,8 +1522,8 @@
           "existing": true,
           "fields": {
             "name": "Page",
-            "start_bit": 0,
-            "bit_length": 8
+            "startBit": 0,
+            "bitLength": 8
           }
         },
         {
@@ -1538,8 +1535,8 @@
           "existing": false,
           "fields": {
             "name": "",
-            "start_bit": 0,
-            "bit_length": 8
+            "startBit": 0,
+            "bitLength": 8
           }
         },
         {
@@ -1553,8 +1550,8 @@
           "existing": false,
           "fields": {
             "name": "",
-            "start_bit": 8,
-            "bit_length": 4
+            "startBit": 8,
+            "bitLength": 4
           }
         }
       ],
@@ -1563,15 +1560,15 @@
           "ops": [
             {
               "op": "SetMux",
-              "owner_path": [
+              "ownerPath": [
                 "frame",
                 "can",
                 "0x100"
               ],
               "mux": {
                 "name": "Page",
-                "start_bit": 0,
-                "bit_length": 8
+                "startBit": 0,
+                "bitLength": 8
               }
             }
           ]
@@ -1580,15 +1577,15 @@
           "ops": [
             {
               "op": "SetMux",
-              "owner_path": [
+              "ownerPath": [
                 "frame",
                 "can",
                 "0x100"
               ],
               "mux": {
                 "name": "",
-                "start_bit": 0,
-                "bit_length": 8
+                "startBit": 0,
+                "bitLength": 8
               }
             }
           ]
@@ -1597,7 +1594,7 @@
           "ops": [
             {
               "op": "SetMux",
-              "owner_path": [
+              "ownerPath": [
                 "frame",
                 "can",
                 "0x100",
@@ -1606,8 +1603,8 @@
               ],
               "mux": {
                 "name": "",
-                "start_bit": 8,
-                "bit_length": 4
+                "startBit": 8,
+                "bitLength": 4
               }
             }
           ]
@@ -1647,10 +1644,10 @@
               "value": {
                 "notes": "five"
               },
-              "managed_keys": [
+              "managedKeys": [
                 "notes"
               ],
-              "error_if_exists": true
+              "errorIfExists": true
             }
           ]
         },
@@ -1658,7 +1655,7 @@
           "ops": [
             {
               "op": "RenameKey",
-              "parent_path": [
+              "parentPath": [
                 "frame",
                 "can",
                 "0x100",
@@ -1666,11 +1663,11 @@
               ],
               "old": "5",
               "new": "5-6",
-              "set_value": {},
-              "managed_keys": [
+              "setValue": {},
+              "managedKeys": [
                 "notes"
               ],
-              "error_if_exists": true
+              "errorIfExists": true
             }
           ]
         }
@@ -1685,8 +1682,8 @@
       "expected": [
         {
           "name": "Daily_Yield",
-          "start_bit": 0,
-          "bit_length": 32,
+          "startBit": 0,
+          "bitLength": 32,
           "factor": 0.1,
           "unit": "kWh",
           "signed": false,
@@ -1709,8 +1706,8 @@
       "expected": {
         "fields": {
           "name": "",
-          "start_bit": 0,
-          "bit_length": 8,
+          "startBit": 0,
+          "bitLength": 8,
           "factor": 1,
           "offset": 0,
           "unit": "",
@@ -1719,7 +1716,7 @@
         "ops": [
           {
             "op": "UpsertSignal",
-            "owner_path": [
+            "ownerPath": [
               "frame",
               "can",
               "0x100",
@@ -1728,8 +1725,8 @@
             ],
             "signal": {
               "name": "S",
-              "start_bit": 0,
-              "bit_length": 8,
+              "startBit": 0,
+              "bitLength": 8,
               "factor": 1,
               "offset": 0,
               "unit": "",

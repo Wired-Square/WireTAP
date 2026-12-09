@@ -189,7 +189,7 @@ export default function FramingOptionsPanel({
         newConfig.delimiterHex = delimiterHex;
         newConfig.maxFrameLength = maxLength;
       }
-      if (mode === "modbus_rtu") {
+      if (mode === "modbusRtu") {
         newConfig.validateCrc = validateCrc;
       }
       onChange(newConfig);
@@ -222,10 +222,10 @@ export default function FramingOptionsPanel({
   /// Patch one Modbus setting, keeping the rest — replacing the config wholesale
   /// is how the CRC tick used to drop everything set beside it.
   const patchModbus = (patch: Partial<FramingPanelConfig>) => {
-    if (currentMode !== "modbus_rtu") return;
+    if (currentMode !== "modbusRtu") return;
     onChange({
       ...config,
-      mode: "modbus_rtu",
+      mode: "modbusRtu",
       ...patch,
     });
   };
@@ -283,8 +283,8 @@ export default function FramingOptionsPanel({
           </div>
         )}
 
-        {modeCard("modbus_rtu", t("framingOptions.modbusRtuTitle"), t("framingOptions.modbusRtuDescription"))}
-        {currentMode === "modbus_rtu" && (
+        {modeCard("modbusRtu", t("framingOptions.modbusRtuTitle"), t("framingOptions.modbusRtuDescription"))}
+        {currentMode === "modbusRtu" && (
           <div className="ml-4 pl-4 border-l-2 border-accent-primary py-2">{modbusFields}</div>
         )}
       </div>
@@ -332,11 +332,11 @@ export default function FramingOptionsPanel({
           </Button>
           <Button
             disabled={disabled}
-            onClick={() => handleModeChange("modbus_rtu")}
+            onClick={() => handleModeChange("modbusRtu")}
             variant="outline"
             tone="primary"
             size="sm"
-            pressed={currentMode === "modbus_rtu"}
+            pressed={currentMode === "modbusRtu"}
           >
             {t("framingOptions.modeModbusRtu")}
           </Button>
@@ -378,7 +378,7 @@ export default function FramingOptionsPanel({
       )}
 
       {/* Modbus RTU options */}
-      {currentMode === "modbus_rtu" && (
+      {currentMode === "modbusRtu" && (
         <div className="pl-2 border-l-2 border-accent-primary">
           {modbusFields}
         </div>

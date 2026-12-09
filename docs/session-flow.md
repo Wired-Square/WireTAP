@@ -1364,7 +1364,8 @@ allow_broadcast = true                # optional; lets address 0 start a message
 
 Reassembly is `wslib_modbus::ModbusRtuStream`, held in
 `ws/dispatch.rs` as `TUNNEL_DECODERS` beside `MIRROR_TRACKERS` and built at
-`catalog.attach`.
+`catalog.attach`. Only a Modbus RTU tunnel gets one: an ISO-TP tunnel
+(`protocol = "iso_tp"`) is ignored here, and its frames decode as plain CAN.
 
 **It is also the serial port's framer.** There used to be a second, weaker RTU
 implementation in `io/serial/framer.rs`: it tried every length from 4 upwards and
@@ -1457,7 +1458,7 @@ Interpretation is `ws/tunnel_signals.rs`. Each message yields:
   otherwise the same lookup) and resolves `register_base`. Uncatalogued registers
   fall back to `Modbus_{Request,Response}_Value_N`, so a tunnel is readable
   before anyone has mapped it.
-- **A transaction record** (`tunnel[]` on the entry) — direction, function,
+- **A transaction record** (`tunnel[]` on the entry, `protocol: "modbusRtu"`) — direction, function,
   register, values, CRC verdict, the reassembled bytes — which drives the
   Decoder's **Modbus** tab. `applyDecodedBatch` also keeps the last complete
   message *per direction* on the decoded frame (`tunnelBytes`), because **Show
@@ -1467,7 +1468,7 @@ Interpretation is `ws/tunnel_signals.rs`. Each message yields:
   those two messages instead, labelled by direction and uncoloured: the
   signal-to-byte colour map is index-aligned to the CAN payload and means
   nothing over a reassembled message. That tab exists because the catalogue declares a
-  tunnel, not because messages have arrived, so it is there on a quiet bus and
+  Modbus RTU tunnel, not because messages have arrived, so it is there on a quiet bus and
   survives *Clear decoded*.
 
 Request and response share one id, so the synthesised signals carry the

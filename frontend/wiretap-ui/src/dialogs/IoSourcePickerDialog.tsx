@@ -12,6 +12,7 @@ import {
   profileBusMappings,
   isMultiBusProfile,
   isRealtimeProfile,
+  useProfileTraits,
 } from "../stores/profileBusStore";
 import { validateSourceSelection } from "../api/deviceKinds";
 import { isCaptureSession, useSessionStore } from "../stores/sessionStore";
@@ -100,11 +101,6 @@ export interface LoadOptions {
 
 // Stable empty array to avoid re-renders when selectedIds is not provided
 const EMPTY_SELECTED_IDS: string[] = [];
-
-function savedFraming(profile: IOProfile | undefined): InterfaceFramingConfig | undefined {
-  const encoding = profile?.kind === "serial" ? profile.connection.framing_encoding : undefined;
-  return encoding ? { encoding: encoding as FramingMode } : undefined;
-}
 
 type Props = {
   /** Dialog mode: "streaming" shows Connect/Load, "connect" shows just Connect */
@@ -233,6 +229,7 @@ export default function IoSourcePickerDialog({
 }: Props) {
   const { t } = useTranslation("dialogs");
   const { settings } = useSettings();
+  const traitsOf = useProfileTraits();
   // Use stable empty array when selectedIds is not provided (avoids re-renders)
   const selectedIds = selectedIdsProp ?? EMPTY_SELECTED_IDS;
 
@@ -1364,7 +1361,8 @@ export default function IoSourcePickerDialog({
             const profileForKind = ioProfiles.find((p) => p.id === profileId);
             const profileKind = profileForKind?.kind;
             // Kept out of the map: the session already frames by the profile, so no override is sent.
-            const interfaceFraming = framingConfigMap.get(profileId) ?? savedFraming(profileForKind);
+            const savedFraming = profileForKind && traitsOf(profileForKind)?.framing;
+            const interfaceFraming = framingConfigMap.get(profileId) ?? (savedFraming ? { encoding: savedFraming } : undefined);
             return (
               <SingleBusConfig
                 probeResult={probeResult}

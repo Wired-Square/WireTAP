@@ -942,6 +942,7 @@ mod tests {
             ("sbrxxx.toml", "catalog/sbrxxx.catalog.json"),
             ("catalog/modbus.toml", "catalog/modbus.catalog.json"),
             ("catalog/serial.toml", "catalog/serial.catalog.json"),
+            ("catalog/uds.toml", "catalog/uds.catalog.json"),
         ] {
             assert_serves(toml, served_json);
         }

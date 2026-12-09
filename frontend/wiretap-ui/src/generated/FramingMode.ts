@@ -5,4 +5,4 @@
  * the port, a live framing change and re-framing a capture. `Raw` is no
  * framing, the bytes as read.
  */
-export type FramingMode = "raw" | "slip" | "delimiter" | "modbus_rtu";
+export type FramingMode = "raw" | "slip" | "delimiter" | "modbusRtu";

@@ -5,6 +5,7 @@ import type { Mux } from "./Mux";
 import type { Protocol } from "./Protocol";
 import type { RegisterType } from "./RegisterType";
 import type { Signal } from "./Signal";
+import type { UdsSide } from "./UdsSide";
 
 /**
  * A resolved frame: one CAN message / serial frame / Modbus register read,
@@ -21,6 +22,8 @@ key: string,
 /**
  * Numeric identifier: CAN arbitration ID, serial frame id, or Modbus
  * register number. [`NAME_KEYED_FRAME_ID`] for a serial frame keyed by a name.
+ * A UDS frame's identifying bytes packed big-endian, which orders a list
+ * but is no identity; [`NAME_KEYED_FRAME_ID`] past four bytes.
  */
 frameId: number, protocol: Protocol, 
 /**
@@ -54,6 +57,32 @@ modbusNode?: string | null,
  * node, the legacy `[meta.modbus].device_address`, else `1`.
  */
 modbusDeviceAddress?: number | null, 
+/**
+ * UDS-specific: the request bytes that identify the frame, those its
+ * answer echoes; a parameter after them leaves it matching no response.
+ */
+udsRequest?: Array<number> | null, 
+/**
+ * UDS-specific: which message the layout describes.
+ */
+udsSide?: UdsSide | null, 
+/**
+ * UDS-specific: the ECU it belongs to; every ECU in the file when absent.
+ */
+udsNode?: string | null, 
+/**
+ * UDS-specific: a vendor service's response prefix, where it is not the
+ * one [`Frame::uds_response_prefix`] derives.
+ */
+udsResponse?: Array<number> | null, 
+/**
+ * UDS-specific: the sessions it needs.
+ */
+udsSessions?: Array<number>, 
+/**
+ * UDS-specific: the security level it needs.
+ */
+udsSecurity?: number | null, 
 /**
  * Serial-specific: explicit frame delimiter bytes (raw encoding).
  */

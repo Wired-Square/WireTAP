@@ -46,10 +46,10 @@ export default function MuxEditDialog({
       <BitPreview
         numBytes={layout.byteLength}
         ranges={previewRanges(layout, true)}
-        currentStartBit={fields.start_bit}
-        currentBitLength={fields.bit_length}
+        currentStartBit={fields.startBit}
+        currentBitLength={fields.bitLength}
         interactive
-        onRangeSelect={(startBit, bitLength) => setFields({ ...fields, start_bit: startBit, bit_length: bitLength })}
+        onRangeSelect={(startBit, bitLength) => setFields({ ...fields, startBit: startBit, bitLength: bitLength })}
       />
     </div>
   );
@@ -71,8 +71,8 @@ export default function MuxEditDialog({
             <Input
               size="lg"
               type="number"
-              value={fields.start_bit}
-              onChange={(e) => setFields({ ...fields, start_bit: parseInt(e.target.value) || 0 })}
+              value={fields.startBit}
+              onChange={(e) => setFields({ ...fields, startBit: parseInt(e.target.value) || 0 })}
               min={0}
             />
           </FormField>
@@ -80,8 +80,8 @@ export default function MuxEditDialog({
             <Input
               size="lg"
               type="number"
-              value={fields.bit_length}
-              onChange={(e) => setFields({ ...fields, bit_length: parseInt(e.target.value) || 1 })}
+              value={fields.bitLength}
+              onChange={(e) => setFields({ ...fields, bitLength: parseInt(e.target.value) || 1 })}
               min={1}
             />
           </FormField>
@@ -101,7 +101,7 @@ export default function MuxEditDialog({
       </DialogBody>
       <DialogFooter>
         <SecondaryButton onClick={onCancel}>{t("common:actions.cancel")}</SecondaryButton>
-        <PrimaryButton onClick={onSave} disabled={(fields.bit_length ?? 0) < 1}>
+        <PrimaryButton onClick={onSave} disabled={(fields.bitLength ?? 0) < 1}>
           {t("common:actions.ok")}
         </PrimaryButton>
       </DialogFooter>

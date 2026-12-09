@@ -430,7 +430,7 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
       // Whether the Modbus tab exists is a property of the catalogue, not of
       // what has arrived: a tunnel on a quiet bus still gets its (empty) tab,
       // and clearing decoded values does not make the tab vanish underfoot.
-      const hasTunnel = catalog.frames.some((f) => f.tunnel);
+      const hasTunnel = catalog.frames.some((f) => f.tunnel?.protocol === "modbusRtu");
       const serialConfig = catalog.serial ? serialFrameConfigOf(catalog.serial) : null;
 
       // Preserve existing frame selection when reloading catalog

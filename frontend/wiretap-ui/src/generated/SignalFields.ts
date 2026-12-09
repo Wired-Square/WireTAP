@@ -6,7 +6,7 @@ import type { Endianness } from "./Endianness";
 /**
  * One signal, for [`super::EditOp::UpsertSignal`].
  */
-export type SignalFields = { name?: string, start_bit?: number, bit_length?: number, 
+export type SignalFields = { name?: string, startBit?: number, bitLength?: number, 
 /**
  * Not written when 1.
  */
@@ -18,4 +18,4 @@ offset?: number | null, unit?: string | null,
 /**
  * Not written when false.
  */
-signed?: boolean | null, byte_order?: Endianness | "" | null, min?: number | null, max?: number | null, format?: string | null, confidence?: Confidence | "" | null, enum?: { [key in string]: string }, notes?: string | Array<string> | null, display?: DisplayHint | null, };
+signed?: boolean | null, byteOrder?: Endianness | "" | null, min?: number | null, max?: number | null, format?: string | null, confidence?: Confidence | "" | null, enum?: { [key in string]: string }, notes?: string | Array<string> | null, display?: DisplayHint | null, };

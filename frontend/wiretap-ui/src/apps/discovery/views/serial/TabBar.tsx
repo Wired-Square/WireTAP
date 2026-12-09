@@ -73,7 +73,7 @@ export default function TabBar({
     switch (framingConfig.mode) {
       case 'slip': return t("serial.framingSlip");
       case 'delimiter': return t("serial.framingDelimiter");
-      case 'modbus_rtu': return t("serial.framingModbus");
+      case 'modbusRtu': return t("serial.framingModbus");
       default: return t("serial.framingLabel");
     }
   };

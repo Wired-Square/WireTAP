@@ -72,16 +72,16 @@ export default function SignalEditDialog({
                 <Input
                   size="lg"
                   type="number"
-                  value={fields.start_bit}
-                  onChange={(e) => setFields({ ...fields, start_bit: parseInt(e.target.value, 10) || 0 })}
+                  value={fields.startBit}
+                  onChange={(e) => setFields({ ...fields, startBit: parseInt(e.target.value, 10) || 0 })}
                 />
               </FormField>
               <FormField label={t("signalEdit.bitLength")} required variant="default">
                 <Input
                   size="lg"
                   type="number"
-                  value={fields.bit_length}
-                  onChange={(e) => setFields({ ...fields, bit_length: parseInt(e.target.value, 10) || 1 })}
+                  value={fields.bitLength}
+                  onChange={(e) => setFields({ ...fields, bitLength: parseInt(e.target.value, 10) || 1 })}
                 />
               </FormField>
             </div>
@@ -199,7 +199,7 @@ export default function SignalEditDialog({
                 label={
                   <span className="inline-flex items-center gap-2">
                     {t("signalEdit.byteOrder")}
-                    {!fields.byte_order && inheritedByteOrder && (
+                    {!fields.byteOrder && inheritedByteOrder && (
                       <Badge tone="primary" size="lg">{t("signalEdit.inheritedBadge")}</Badge>
                     )}
                   </span>
@@ -208,9 +208,9 @@ export default function SignalEditDialog({
               >
                 <Select
                   size="lg"
-                  className={!fields.byte_order ? "text-muted" : ""}
-                  value={fields.byte_order || ""}
-                  onChange={(e) => setFields({ ...fields, byte_order: e.target.value === "" ? undefined : e.target.value as "little" | "big" })}
+                  className={!fields.byteOrder ? "text-muted" : ""}
+                  value={fields.byteOrder || ""}
+                  onChange={(e) => setFields({ ...fields, byteOrder: e.target.value === "" ? undefined : e.target.value as "little" | "big" })}
                 >
                   <option value="">
                     {inheritedByteOrder
@@ -241,10 +241,10 @@ export default function SignalEditDialog({
             <BitPreview
               numBytes={layout?.byteLength ?? 8}
               ranges={previewRanges(layout, true)}
-              currentStartBit={fields.start_bit}
-              currentBitLength={fields.bit_length}
+              currentStartBit={fields.startBit}
+              currentBitLength={fields.bitLength}
               interactive
-              onRangeSelect={(s, l) => setFields({ ...fields, start_bit: s, bit_length: l })}
+              onRangeSelect={(s, l) => setFields({ ...fields, startBit: s, bitLength: l })}
             />
           </div>
         </div>
@@ -254,7 +254,7 @@ export default function SignalEditDialog({
         <SecondaryButton onClick={onCancel}>{t("signalEdit.cancel")}</SecondaryButton>
         <PrimaryButton
           onClick={onSave}
-          disabled={!fields.name || (fields.bit_length ?? 0) < 1}
+          disabled={!fields.name || (fields.bitLength ?? 0) < 1}
         >
           {editingIndex !== null ? t("signalEdit.updateButton") : t("signalEdit.addButton")}
         </PrimaryButton>

@@ -46,14 +46,17 @@ mod desktop {
     const DEFAULT_SAMPLE_BYTES: usize = 100_000;
 
     #[derive(Clone, Serialize)]
+    #[cfg_attr(test, derive(ts_rs::TS))]
     #[serde(rename_all = "camelCase")]
     pub struct FramingCandidate {
         pub mode: FramingMode,
         pub confidence: i32,
         pub notes: Vec<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
         pub delimiter: Option<Vec<u8>>,
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
         pub delimiter_hex: Option<String>,
         pub estimated_frame_count: usize,
         pub avg_frame_length: usize,
@@ -62,6 +65,7 @@ mod desktop {
     }
 
     #[derive(Clone, Serialize)]
+    #[cfg_attr(test, derive(ts_rs::TS))]
     #[serde(rename_all = "camelCase")]
     pub struct FramingDetectionResult {
         pub byte_count: usize,

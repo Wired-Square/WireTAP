@@ -4,4 +4,4 @@ import type { Protocol } from "./Protocol";
 /**
  * `[meta]`, for [`super::EditOp::SetMeta`].
  */
-export type MetaFields = { name: string, version: number, default_frame?: Protocol | null, };
+export type MetaFields = { name: string, version: number, defaultFrame?: Protocol | null, };
