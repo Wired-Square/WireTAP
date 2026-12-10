@@ -19,7 +19,7 @@ import type {
   ChecksumScanResult,
 } from '../api/checksums';
 import type { Draft } from '../api/drafting';
-import type { UdsTraffic } from '../api/uds';
+import type { UdsConversations } from '../api/uds';
 import type { FcProbeEntry, Protocol } from '../api/io';
 import { MODBUS_BLANK_CONNECTION, type ModbusConnection } from '../utils/modbusProfiles';
 import type { ProtocolFrames } from '../utils/frameKey';
@@ -139,7 +139,7 @@ export type ChangesResult = {
 /** Shown in its tab from the moment it is asked for, so a refresh keeps the tab. */
 export type UdsConversationsResult = { window: CaptureWindow } & (
   | { state: 'loading' }
-  | { state: 'ready'; traffic: UdsTraffic }
+  | ({ state: 'ready' } & UdsConversations)
   | { state: 'failed'; error: string }
 );
 
@@ -716,7 +716,7 @@ export const useDiscoveryToolboxStore = create<DiscoveryToolboxState>((set, get)
 
     const { udsConversations } = await import('../api/uds');
     try {
-      settle({ window, state: 'ready', traffic: await udsConversations(window.captureId, window.newest) });
+      settle({ window, state: 'ready', ...(await udsConversations(window.captureId, window.newest)) });
     } catch (e) {
       tlog.info(`[discoveryToolboxStore] UDS conversations failed: ${e}`);
       settle({ window, state: 'failed', error: String(e) });

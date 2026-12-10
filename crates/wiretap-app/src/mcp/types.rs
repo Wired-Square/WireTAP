@@ -165,6 +165,10 @@ pub struct UdsConversationsParams {
     /// Return each conversation's newest this many requests; default 200.
     #[serde(default)]
     pub limit: Option<usize>,
+    /// Optional: a catalogue by filename or display name (as `list_catalogs`
+    /// lists them) to name and decode with; default the session's attached one.
+    #[serde(default)]
+    pub catalog: Option<String>,
 }
 
 // ── Live session reads ───────────────────────────────────────────────────────
@@ -427,6 +431,10 @@ pub struct UdsReadDidsParams {
     pub parties: UdsPartiesParams,
     /// The data identifiers, decimal (0xF190 is 61840); several go in one request.
     pub dids: Vec<u16>,
+    /// Optional: a catalogue by filename or display name (as `list_catalogs`
+    /// lists them) to name and decode with; default the session's attached one.
+    #[serde(default)]
+    pub catalog: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize, JsonSchema)]
@@ -452,6 +460,10 @@ pub struct UdsReadDtcsParams {
     /// The status bits a DTC must have one of; default 255, any.
     #[serde(default = "every_status")]
     pub status_mask: u8,
+    /// Optional: a catalogue by filename or display name (as `list_catalogs`
+    /// lists them) to name and decode with; default the session's attached one.
+    #[serde(default)]
+    pub catalog: Option<String>,
 }
 
 impl UdsReadDtcsParams {
@@ -474,6 +486,10 @@ pub struct UdsDidScanParams {
     pub first: u16,
     /// The last DID read, decimal.
     pub last: u16,
+    /// Optional: a catalogue by filename or display name (as `list_catalogs`
+    /// lists them) to name and decode with; default the session's attached one.
+    #[serde(default)]
+    pub catalog: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

@@ -1,0 +1,190 @@
+{
+  "conversations": [
+    {
+      "bus": 0,
+      "parties": {
+        "extended": false,
+        "tester": {
+          "id": 2016,
+          "addressByte": null
+        },
+        "ecu": {
+          "id": 2024,
+          "addressByte": null
+        },
+        "exchanges": 4,
+        "negative": 1,
+        "pending": 3,
+        "flowControlledRequests": 0,
+        "flowControlledResponses": 1
+      },
+      "transcript": {
+        "exchanges": [
+          {
+            "name": "TesterPresent",
+            "safety": "readOnly",
+            "negative": null,
+            "transaction": {
+              "request": [
+                62,
+                0
+              ],
+              "requestedAtUs": 1700000000001000,
+              "pendingResponses": 0,
+              "outcome": {
+                "kind": "answered",
+                "response": [
+                  126,
+                  0
+                ],
+                "latencyUs": 1000
+              }
+            }
+          },
+          {
+            "name": "ReadDataByIdentifier DID 0xF190",
+            "safety": "readOnly",
+            "negative": null,
+            "transaction": {
+              "request": [
+                34,
+                241,
+                144
+              ],
+              "requestedAtUs": 1700000000003000,
+              "pendingResponses": 1,
+              "outcome": {
+                "kind": "answered",
+                "response": [
+                  98,
+                  241,
+                  144,
+                  53,
+                  89,
+                  74,
+                  51,
+                  69,
+                  49,
+                  69,
+                  65,
+                  55,
+                  75,
+                  70,
+                  48,
+                  48,
+                  48,
+                  48,
+                  48,
+                  49
+                ],
+                "latencyUs": 5000
+              }
+            }
+          },
+          {
+            "name": "ReadDataByIdentifier DID 0x0407",
+            "safety": "readOnly",
+            "negative": null,
+            "transaction": {
+              "request": [
+                34,
+                4,
+                7
+              ],
+              "requestedAtUs": 1700000000009000,
+              "pendingResponses": 1,
+              "outcome": {
+                "kind": "answered",
+                "response": [
+                  98,
+                  4,
+                  7,
+                  18,
+                  52
+                ],
+                "latencyUs": 2000
+              }
+            }
+          },
+          {
+            "name": "ReadDataByIdentifier DID 0xBEEF",
+            "safety": "readOnly",
+            "negative": "requestOutOfRange (0x31)",
+            "transaction": {
+              "request": [
+                34,
+                190,
+                239
+              ],
+              "requestedAtUs": 1700000000012000,
+              "pendingResponses": 1,
+              "outcome": {
+                "kind": "answered",
+                "response": [
+                  127,
+                  34,
+                  49
+                ],
+                "latencyUs": 2000
+              }
+            }
+          },
+          {
+            "name": "TesterPresent",
+            "safety": "readOnly",
+            "negative": null,
+            "transaction": {
+              "request": [
+                62,
+                128
+              ],
+              "requestedAtUs": 1700000000015000,
+              "pendingResponses": 0,
+              "outcome": {
+                "kind": "suppressed"
+              }
+            }
+          }
+        ],
+        "unsolicited": [],
+        "notices": []
+      }
+    }
+  ],
+  "unsettled": [
+    {
+      "bus": 0,
+      "unsettled": {
+        "extended": false,
+        "endpoint": {
+          "id": 2017,
+          "addressByte": null
+        },
+        "side": "tester",
+        "candidates": [
+          {
+            "id": 2025,
+            "addressByte": null
+          }
+        ]
+      }
+    },
+    {
+      "bus": 0,
+      "unsettled": {
+        "extended": false,
+        "endpoint": {
+          "id": 2025,
+          "addressByte": null
+        },
+        "side": "ecu",
+        "candidates": [
+          {
+            "id": 2017,
+            "addressByte": null
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import "../i18n";
-import type { UdsBusConversation, UdsExchange, UdsTraffic } from "../api/uds";
+import type { UdsBusConversation, UdsConversations, UdsExchange, UdsTraffic } from "../api/uds";
 
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => invoke(...args), Channel: class {} }));
@@ -87,7 +87,7 @@ afterEach(() => {
 
 describe("UDS Conversations view", () => {
   it("lists each settled conversation with its tester and ECU", () => {
-    render({ window: captureWindow, state: "ready", traffic });
+    render({ window: captureWindow, state: "ready", traffic, catalog: null });
     const rows = [...sections()[0].querySelectorAll("tbody tr")].map((row) => row.textContent);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toContain("0x7E0");
@@ -96,7 +96,7 @@ describe("UDS Conversations view", () => {
   });
 
   it("sets unsettled ids apart, their partners as possibilities", () => {
-    render({ window: captureWindow, state: "ready", traffic });
+    render({ window: captureWindow, state: "ready", traffic, catalog: null });
     const conversations = sections()[0].textContent!;
     expect(conversations).not.toContain("0x700");
     const card = [...container.querySelectorAll(".card")].find((c) => c.textContent!.includes("possibilities, not findings"))!;
@@ -107,7 +107,7 @@ describe("UDS Conversations view", () => {
   });
 
   it("shows the first conversation's transcript, and another's once picked", () => {
-    render({ window: captureWindow, state: "ready", traffic });
+    render({ window: captureWindow, state: "ready", traffic, catalog: null });
     const rows = transcriptRows();
     expect(rows).toHaveLength(3);
     expect(rows[0]).toContain("22 F1 90");
@@ -126,7 +126,7 @@ describe("UDS Conversations view", () => {
   });
 
   it("says when the capture holds no UDS", () => {
-    render({ window: captureWindow, state: "ready", traffic: { conversations: [], unsettled: [] } });
+    render({ window: captureWindow, state: "ready", traffic: { conversations: [], unsettled: [] }, catalog: null });
     expect(container.textContent).toContain("No UDS in this capture");
     expect(container.querySelector("table")).toBeNull();
   });
@@ -136,11 +136,43 @@ describe("UDS Conversations view", () => {
     const alert = container.querySelector(".alert")!;
     expect(alert.textContent).toContain("Failed to read the capture: gone");
 
-    invoke.mockResolvedValue(traffic);
+    invoke.mockResolvedValue({ traffic, catalog: null });
     await act(async () => (alert.querySelector("button") as HTMLButtonElement).click());
     await vi.waitFor(() =>
       expect(invoke).toHaveBeenCalledWith("uds_conversations_cmd", { capture_id: "c1", newest: undefined }),
     );
+  });
+
+  it("names a catalogued read: its catalogue, a declared tunnel, names, a declared class and decoded values", () => {
+    const vendor = exchange([0xba, 0x01], "Unknown service 0xBA", { kind: "answered", response: [0x7f, 0xba, 0x11], latencyUs: 900 }, "serviceNotSupported (0x11)");
+    vendor.safety = "destructive";
+    const signal = (name: string, display: string, unit: string | null) => ({
+      display, format: null, muxValue: null, name, scaled: 0, unit, value: 0,
+    });
+    const read = exchange([0x22, 0x01, 0x00], "ReadDataByIdentifier DID 0x0100", { kind: "answered", response: [0x62, 0x01, 0x00, 0x0f, 0xa0], latencyUs: 900 });
+    read.catalogued = {
+      frame: "pack_voltage", frameName: "Pack voltage", service: null, declaredSafety: null, session: null,
+      securityLevel: null, refusal: null, dtcs: [],
+      records: [{ frame: "pack_voltage", name: "Pack voltage", side: "response", signals: [signal("PackVoltage", "400", "V")] }],
+    };
+    vendor.catalogued = {
+      frame: null, frameName: null, service: "Vendor log read", declaredSafety: "readOnly", session: null,
+      securityLevel: null, refusal: "Pack too hot", dtcs: [], records: [],
+    };
+    const declared = { ...conversation(0x7e2, 0x7ea, [read, vendor]), channel: { key: "0x7E2", node: "PCS", detected: false } };
+    render({ window: captureWindow, state: "ready", traffic: { conversations: [declared], unsettled: [] }, catalog: "uds-pack.toml" });
+
+    expect(container.textContent).toContain("Named by uds-pack.toml");
+    const conversationRow = sections()[0].querySelector("tbody tr")!.textContent;
+    expect(conversationRow).toContain("PCS");
+    expect(conversationRow).toContain("Declared");
+    const [first, second] = transcriptRows();
+    expect(first).toContain("Pack voltage");
+    expect(first).toContain("PackVoltage 400 V");
+    expect(second).toContain("Vendor log read");
+    expect(second).toContain("Destructive");
+    expect(second).toContain("Catalogue says Read-only");
+    expect(second).toContain("Negative: serviceNotSupported (0x11) (Pack too hot)");
   });
 
   it("shows a read in progress", () => {
@@ -153,10 +185,10 @@ describe("runUdsConversations", () => {
   const slot = () => useDiscoveryToolboxStore.getState().toolbox.udsConversationsResults;
 
   it("holds the answer for the window it read", async () => {
-    invoke.mockResolvedValue(traffic);
+    invoke.mockResolvedValue({ traffic, catalog: "pack.toml" });
     await useDiscoveryToolboxStore.getState().runUdsConversations({ captureId: "c1", newest: 500 });
     expect(invoke).toHaveBeenCalledWith("uds_conversations_cmd", { capture_id: "c1", newest: 500 });
-    expect(slot()).toEqual({ window: { captureId: "c1", newest: 500 }, state: "ready", traffic });
+    expect(slot()).toEqual({ window: { captureId: "c1", newest: 500 }, state: "ready", traffic, catalog: "pack.toml" });
   });
 
   it("holds the error when the read fails", async () => {
@@ -166,12 +198,12 @@ describe("runUdsConversations", () => {
   });
 
   it("drops an answer a newer read has overtaken", async () => {
-    let answerFirst!: (t: UdsTraffic) => void;
+    let answerFirst!: (read: UdsConversations) => void;
     invoke.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)));
     const first = useDiscoveryToolboxStore.getState().runUdsConversations({ captureId: "old" });
-    invoke.mockResolvedValueOnce(traffic);
+    invoke.mockResolvedValueOnce({ traffic, catalog: null });
     await useDiscoveryToolboxStore.getState().runUdsConversations({ captureId: "new" });
-    answerFirst({ conversations: [], unsettled: [] });
+    answerFirst({ traffic: { conversations: [], unsettled: [] }, catalog: null });
     await first;
     expect(slot()).toMatchObject({ window: { captureId: "new" }, state: "ready", traffic });
   });

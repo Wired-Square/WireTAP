@@ -18,6 +18,7 @@ use super::*;
 use crate::capture_store::{self, CaptureKind, SessionAppender};
 use crate::io::{now_us, FrameMessage};
 use crate::io_test::tests::open_virtual_loopback;
+use wslib_wiretap_catalogue::Catalogue;
 
 const TESTER: u32 = 0x7E0;
 const ECU: u32 = 0x7E8;
@@ -94,7 +95,7 @@ fn vin_ecu() -> Ecu {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_long_answer_comes_back_whole() {
     let parties = bench("uds_long_answer", Some(vin_ecu())).await;
-    let reply = read_data_by_identifier(&parties, vec![0xF190])
+    let reply = read_data_by_identifier(&parties, vec![0xF190], None)
         .await
         .unwrap();
     let data = VIN.to_vec();
@@ -111,7 +112,7 @@ async fn a_long_answer_comes_back_whole() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_request_too_long_for_one_frame_waits_for_flow_control() {
     let parties = bench("uds_long_request", Some(vin_ecu())).await;
-    let reply = read_data_by_identifier(&parties, vec![0x0407, 0x1111, 0x2222, 0xF190])
+    let reply = read_data_by_identifier(&parties, vec![0x0407, 0x1111, 0x2222, 0xF190], None)
         .await
         .unwrap();
     let data = [&[0x12, 0x34, 0xF1, 0x90][..], VIN].concat();
@@ -128,7 +129,7 @@ async fn a_request_too_long_for_one_frame_waits_for_flow_control() {
 async fn response_pending_answers_are_waited_out() {
     let ecu = vin_ecu().with_pending(sid::READ_DATA_BY_IDENTIFIER, 2);
     let parties = bench("uds_pending", Some(ecu)).await;
-    let reply = read_data_by_identifier(&parties, vec![0x0407])
+    let reply = read_data_by_identifier(&parties, vec![0x0407], None)
         .await
         .unwrap();
     assert_eq!(reply.bytes, Some(vec![0x62, 0x04, 0x07, 0x12, 0x34]));
@@ -140,7 +141,7 @@ async fn response_pending_answers_are_waited_out() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_refused_did_is_a_negative_answer() {
     let parties = bench("uds_refused", Some(vin_ecu())).await;
-    let reply = read_data_by_identifier(&parties, vec![0xBEEF])
+    let reply = read_data_by_identifier(&parties, vec![0xBEEF], None)
         .await
         .unwrap();
     let refusal = Event::Negative {
@@ -151,7 +152,8 @@ async fn a_refused_did_is_a_negative_answer() {
         reply,
         Reply {
             event: refusal,
-            bytes: Some(vec![0x7F, 0x22, 0x31])
+            bytes: Some(vec![0x7F, 0x22, 0x31]),
+            catalogued: None,
         }
     );
     let json = serde_json::to_value(&reply).unwrap();
@@ -168,9 +170,13 @@ async fn a_refused_did_is_a_negative_answer() {
 async fn trouble_codes_are_read_by_status() {
     let dtc = Dtc::new(0x01_23_45).unwrap();
     let parties = bench("uds_dtcs", Some(Ecu::new().with_dtc(dtc, 0x09))).await;
-    let reply = read_dtc_information(&parties, DtcRequest::ByStatusMask { status_mask: 0x08 })
-        .await
-        .unwrap();
+    let reply = read_dtc_information(
+        &parties,
+        DtcRequest::ByStatusMask { status_mask: 0x08 },
+        None,
+    )
+    .await
+    .unwrap();
     let report = DtcResponse::ByStatusMask {
         availability_mask: 0xFF,
         dtcs: vec![DtcStatus { dtc, status: 0x09 }],
@@ -192,7 +198,8 @@ async fn a_silent_ecu_times_out() {
             event: Event::Timeout {
                 service: sid::TESTER_PRESENT
             },
-            bytes: None
+            bytes: None,
+            catalogued: None,
         }
     );
     crate::io::destroy_session("uds_silent", false)
@@ -204,7 +211,7 @@ async fn a_silent_ecu_times_out() {
 async fn a_did_scan_and_a_service_scan_report_each_probe() {
     let parties = bench("uds_scans", Some(vin_ecu())).await;
 
-    let dids = start_scan(Plan::dids(parties.clone(), 0xF18F..=0xF192).unwrap())
+    let dids = start_scan(Plan::dids(parties.clone(), 0xF18F..=0xF192, None).unwrap())
         .await
         .unwrap();
     let report = settled(&dids).await;
@@ -212,7 +219,10 @@ async fn a_did_scan_and_a_service_scan_report_each_probe() {
     let Findings::Dids(found) = report.findings else {
         panic!("{:?}", report.findings)
     };
-    let verdicts: Vec<_> = found.iter().map(|f| (f.did, f.verdict)).collect();
+    let verdicts: Vec<_> = found
+        .iter()
+        .map(|f| (f.finding.did, f.finding.verdict))
+        .collect();
     assert_eq!(
         verdicts,
         [
@@ -243,7 +253,7 @@ async fn a_did_scan_and_a_service_scan_report_each_probe() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stopped_scan_stops_between_probes() {
     let parties = bench("uds_stopped", None).await;
-    let scan_id = start_scan(Plan::dids(parties, 0x0000..=0x00FF).unwrap())
+    let scan_id = start_scan(Plan::dids(parties, 0x0000..=0x00FF, None).unwrap())
         .await
         .unwrap();
     while scan_report(&scan_id).unwrap().progress.done == 0 {
@@ -258,7 +268,7 @@ async fn a_stopped_scan_stops_between_probes() {
     };
     assert!(found
         .iter()
-        .all(|f| f.verdict == DidVerdict::Inconclusive { code: None }));
+        .all(|f| f.finding.verdict == DidVerdict::Inconclusive { code: None }));
     crate::io::destroy_session("uds_stopped", false)
         .await
         .unwrap();
@@ -287,17 +297,17 @@ async fn what_the_tester_said_is_read_back_out_of_the_capture() {
     let session_id = "uds_read_back";
     let parties = bench(session_id, Some(vin_ecu())).await;
     tester_present(&parties).await.unwrap();
-    read_data_by_identifier(&parties, vec![0xF190])
+    read_data_by_identifier(&parties, vec![0xF190], None)
         .await
         .unwrap();
-    read_data_by_identifier(&parties, vec![0xBEEF])
+    read_data_by_identifier(&parties, vec![0xBEEF], None)
         .await
         .unwrap();
 
     let capture_id = capture_store::get_session_frame_capture_id(session_id).unwrap();
     let deadline = tokio::time::Instant::now() + PATIENCE;
     let names = loop {
-        let traffic = crate::byte_roles::uds_conversations(&capture_id, None)
+        let traffic = crate::byte_roles::uds_conversations(&capture_id, None, None)
             .await
             .unwrap();
         if let [conversation] = &traffic.conversations[..] {
@@ -374,6 +384,132 @@ fn a_range_that_runs_backwards_is_refused() {
         tester: TESTER,
         ecu: ECU,
     };
-    assert!(Plan::dids(parties, RangeInclusive::new(5, 1)).is_err());
+    assert!(Plan::dids(parties, RangeInclusive::new(5, 1), None).is_err());
     assert!(Plan::addresses("uds_none".into(), 0, false, RangeInclusive::new(0x7E7, 0x7E0)).is_err());
+}
+
+fn pack() -> Catalogue {
+    Catalogue::parse(include_str!(
+        "../../../../frontend/wiretap-ui/src/tests/fixtures/catalog/uds-pack.toml"
+    ))
+    .unwrap()
+}
+
+fn pack_ecu() -> Ecu {
+    vin_ecu()
+        .with_did(0x0100, Did::readable([0x0F, 0xA0]))
+        .with_dtc(Dtc::new(0x01_23_45).unwrap(), 0x09)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_read_with_a_catalogue_returns_named_and_decoded_values() {
+    let parties = bench("uds_named_read", Some(pack_ecu())).await;
+    let catalog = pack();
+    let reply = read_data_by_identifier(&parties, vec![0xF190, 0x0100], Some(&catalog))
+        .await
+        .unwrap();
+    let json = serde_json::to_value(&reply).unwrap();
+    let records = &json["catalogued"]["records"];
+    let decoded: Vec<(&str, &str)> = records
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            (
+                r["frame"].as_str().unwrap(),
+                r["signals"][0]["display"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    let vin = std::str::from_utf8(VIN).unwrap();
+    assert_eq!(decoded, [("vin", vin), ("pack_voltage", "400")]);
+    assert_eq!(json["catalogued"]["frame"], "vin");
+
+    let reply = read_dtc_information(
+        &parties,
+        DtcRequest::ByStatusMask { status_mask: 0xFF },
+        Some(&catalog),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        reply.catalogued.unwrap().dtcs,
+        [wiretap_analysis::diagnostics::NamedDtc {
+            dtc: 0x01_23_45,
+            name: "Cell over-temperature".into()
+        }]
+    );
+    crate::io::destroy_session("uds_named_read", false)
+        .await
+        .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_did_scan_names_what_it_finds_and_a_service_scan_ignores_declared_safety() {
+    let parties = bench("uds_named_scans", Some(pack_ecu())).await;
+    let catalog = pack();
+    let plan = Plan::dids(parties.clone(), 0xF18F..=0xF192, Some(&catalog)).unwrap();
+    let report = settled(&start_scan(plan).await.unwrap()).await;
+    let Findings::Dids(found) = report.findings else {
+        panic!("{:?}", report.findings)
+    };
+    let named: Vec<_> = found
+        .iter()
+        .map(|f| (f.finding.did, f.name.as_deref()))
+        .collect();
+    assert_eq!(named, [(0xF190, Some("vin")), (0xF192, None)]);
+
+    // The catalogue declares vendor service 0xBA read-only; a scan still probes
+    // only what the library calls read-only.
+    crate::ws::dispatch::attach_catalog("uds_named_scans", None, catalog);
+    let report = settled(&start_scan(Plan::services(parties)).await.unwrap()).await;
+    let Findings::Services(found) = report.findings else {
+        panic!("{:?}", report.findings)
+    };
+    let probed: Vec<u8> = found.iter().map(|f| f.service).collect();
+    assert_eq!(probed, [0x19, 0x22, 0x3E]);
+    crate::io::destroy_session("uds_named_scans", false)
+        .await
+        .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn discovery_reads_a_capture_with_its_sessions_catalogue() {
+    let session_id = "uds_session_catalogue";
+    let parties = bench(session_id, Some(pack_ecu())).await;
+    crate::ws::dispatch::attach_catalog(session_id, Some("/decoders/uds-pack.toml".into()), pack());
+    read_data_by_identifier(&parties, vec![0x0100], None)
+        .await
+        .unwrap();
+
+    let capture_id = capture_store::get_session_frame_capture_id(session_id).unwrap();
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let read = loop {
+        let read = crate::byte_roles::uds_conversations_cmd(capture_id.clone(), None)
+            .await
+            .unwrap();
+        if !read.traffic.conversations.is_empty() {
+            break read;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "never read back: {read:?}"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    };
+    assert_eq!(read.catalog.as_deref(), Some("uds-pack"));
+    let [conversation] = &read.traffic.conversations[..] else {
+        panic!("{read:?}")
+    };
+    let channel = conversation.channel.as_ref().unwrap();
+    assert_eq!(
+        (channel.node.as_deref(), channel.detected),
+        (Some("BMS"), false)
+    );
+    let catalogued = conversation.transcript.exchanges[0]
+        .catalogued
+        .as_ref()
+        .unwrap();
+    assert_eq!(catalogued.frame.as_deref(), Some("pack_voltage"));
+    crate::io::destroy_session(session_id, false).await.unwrap();
 }

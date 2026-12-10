@@ -767,7 +767,7 @@ mod tests {
             .collect();
         insert_frames("c1", &frames).await.unwrap();
 
-        let traffic = crate::byte_roles::uds_conversations("c1", None).await.unwrap();
+        let traffic = crate::byte_roles::uds_conversations("c1", None, None).await.unwrap();
 
         let [conversation] = &traffic.conversations[..] else {
             panic!("one conversation, got {traffic:?}");

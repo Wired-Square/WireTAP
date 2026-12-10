@@ -265,6 +265,27 @@ pub(crate) fn attached_catalog(session_id: &str) -> Option<Arc<wslib_wiretap_cat
         .and_then(|m| m.get(session_id).map(|(_, cat)| cat.clone()))
 }
 
+/// The catalogue attached to the session streaming into `capture_id`, with its
+/// path when known.
+pub(crate) fn capture_catalog(
+    capture_id: &str,
+) -> Option<(Option<String>, Arc<wslib_wiretap_catalogue::Catalogue>)> {
+    // Cloned out first: the capture registry's lock is never taken under this one.
+    let attached: Vec<_> = ATTACHED_CATALOGS
+        .read()
+        .ok()?
+        .iter()
+        .map(|(session, entry)| (session.clone(), entry.clone()))
+        .collect();
+    attached
+        .into_iter()
+        .find(|(session, _)| {
+            crate::capture_store::get_session_frame_capture_id(session).as_deref()
+                == Some(capture_id)
+        })
+        .map(|(_, entry)| entry)
+}
+
 /// The source file path of the catalogue attached to `session_id`, if known.
 /// Authoritative for the frontend (surfaced via `ActiveSessionInfo.catalog_path`).
 pub fn attached_catalog_path(session_id: &str) -> Option<String> {

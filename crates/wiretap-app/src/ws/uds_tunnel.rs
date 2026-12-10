@@ -9,13 +9,14 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
-use wiretap_analysis::diagnostics::{ConversationReader, Exchange, Heard};
+pub use wiretap_analysis::diagnostics::DecodedUdsRecord;
+use wiretap_analysis::diagnostics::{
+    answer, decode_records, uds_channels, ConversationReader, Exchange, Heard,
+};
 use wslib_isotp::TimedFrame;
-use wslib_uds::{Observed, Outcome};
-use wslib_wiretap_catalogue::decode::{decode_frame, FrameDecode};
-use wslib_wiretap_catalogue::{Catalogue, Frame, IsoTpChannel, IsoTpTunnelPayload, UdsSide};
+use wslib_uds::Observed;
+use wslib_wiretap_catalogue::{Catalogue, IsoTpChannel, UdsSide};
 
-use super::decoded::DecodedSignalValue;
 use crate::io::FrameMessage;
 
 #[derive(Default)]
@@ -35,12 +36,7 @@ pub(crate) struct UdsHeard {
 
 impl UdsTunnels {
     pub fn new(catalog: &Catalogue) -> Self {
-        let channels: Vec<_> = catalog
-            .isotp_channels()
-            .into_iter()
-            .filter(|c| c.carries == IsoTpTunnelPayload::Uds)
-            .map(Arc::new)
-            .collect();
+        let channels: Vec<_> = uds_channels(catalog).into_iter().map(Arc::new).collect();
         let mut by_id: HashMap<(u32, bool), Vec<usize>> = HashMap::new();
         for (i, c) in channels.iter().enumerate() {
             for id in [c.request_id, c.peer_id] {
@@ -120,25 +116,13 @@ pub struct DecodedUdsMessage {
     pub unsolicited: Option<Vec<u8>>,
 }
 
-#[derive(Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
-pub struct DecodedUdsRecord {
-    /// The `[frame.uds.<key>]` it decoded through.
-    pub frame: String,
-    pub name: Option<String>,
-    /// Which message of the exchange carried it.
-    pub side: UdsSide,
-    pub signals: Vec<DecodedSignalValue>,
-}
-
 pub(crate) fn decode(catalog: &Catalogue, heard: &UdsHeard) -> DecodedUdsMessage {
     let channel = &heard.channel;
     let node = channel.node.as_deref();
     let (exchange, unsolicited, records) = match &heard.observed {
         Observed::Transaction(transaction) => {
             let mut records = decode_records(catalog, node, UdsSide::Request, &transaction.request);
-            if let Outcome::Answered { response, .. } = &transaction.outcome {
+            if let Some(response) = answer(transaction) {
                 records.extend(decode_records(catalog, node, UdsSide::Response, response));
             }
             (Some(Exchange::of(transaction.clone())), None, records)
@@ -157,41 +141,5 @@ pub(crate) fn decode(catalog: &Catalogue, heard: &UdsHeard) -> DecodedUdsMessage
         records,
         request_id: channel.request_id,
         unsolicited,
-    }
-}
-
-/// A read of several DIDs splits into a record per DID; any other message is
-/// one frame's, when the catalogue names it and it carries data.
-fn decode_records(
-    catalog: &Catalogue,
-    node: Option<&str>,
-    side: UdsSide,
-    message: &[u8],
-) -> Vec<DecodedUdsRecord> {
-    let record = |frame: &Frame, decoded: FrameDecode| DecodedUdsRecord {
-        frame: frame.key.clone(),
-        name: frame.name.clone(),
-        side,
-        signals: decoded
-            .signals
-            .into_iter()
-            .map(DecodedSignalValue::from)
-            .collect(),
-    };
-    match catalog
-        .uds_did_read(node, message)
-        .filter(|read| !read.records.is_empty())
-    {
-        Some(read) => read
-            .records
-            .into_iter()
-            .map(|r| record(r.frame, r.decoded))
-            .collect(),
-        None => catalog
-            .uds_frame(node, message)
-            .filter(|(_, data)| !data.is_empty())
-            .map(|(frame, data)| record(frame, decode_frame(catalog, frame, data)))
-            .into_iter()
-            .collect(),
     }
 }

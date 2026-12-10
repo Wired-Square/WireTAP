@@ -4,12 +4,12 @@ use std::hash::Hash;
 use serde::Serialize;
 use wslib_modbus::Direction;
 use wslib_wiretap_catalogue::model::{Confidence, Frame, Protocol, RegisterType};
-use wslib_wiretap_catalogue::Catalogue;
-use wslib_wiretap_catalogue::RtuSettings;
+use wslib_wiretap_catalogue::{Catalogue, IsoTpChannel, RtuSettings};
 use wslib_wiretap_protocol::format_frame_id;
 use wslib_wiretap_protocol::MODBUS_RTU_PROTOCOL;
 
 use super::{InventoryRow, PayloadQuery, PayloadSource, Sampling};
+use crate::diagnostics::{answer, UdsTraffic};
 use crate::roles::{profile_bytes, ByteProfile};
 
 /// A catalogue signal's confidence as coverage reports it: `unset` both where
@@ -125,9 +125,37 @@ pub struct CoverageReport {
     /// Over the catalogue's directly-defined signals, not mirror or copy
     /// duplicates.
     pub confidence: ConfidenceTally,
+    /// The ids each ISO-TP tunnel sends and answers on, apart from the frames:
+    /// they carry the tunnel's messages, not signals.
+    pub tunnels: Vec<TunnelEndpoint>,
     /// The UDS frames, apart from the bus frames: their `frame_id` is request
-    /// bytes, which no inventory row is keyed by, so none is judged present.
+    /// bytes, which no inventory row is keyed by.
     pub uds: Vec<UdsFrameCoverage>,
+    /// Whether each UDS frame's `answered` was counted. A source that gives no
+    /// ordered, timed frames, as a WireTAP backend profile, leaves them uncounted.
+    pub uds_judged: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "lowercase")]
+pub enum TunnelRole {
+    Request,
+    Peer,
+    Functional,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct TunnelEndpoint {
+    pub frame_id: u32,
+    pub frame_id_hex: String,
+    pub is_extended: bool,
+    /// The `[frame.can.<key>]` that declares the tunnel.
+    pub tunnel: String,
+    pub role: TunnelRole,
+    pub node: Option<String>,
+    pub count: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -139,6 +167,11 @@ pub struct UdsFrameCoverage {
     /// As the catalogue writes it, `22 F1 90`.
     pub request: Option<String>,
     pub signals: Vec<SignalCoverage>,
+    /// Requests for it answered positively on a catalogue's tunnel; absent
+    /// unless the report's `uds_judged`.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub answered: Option<usize>,
 }
 
 impl From<&Frame> for UdsFrameCoverage {
@@ -155,7 +188,54 @@ impl From<&Frame> for UdsFrameCoverage {
                     .join(" ")
             }),
             signals: signal_coverage(&f.own_signals()),
+            answered: None,
         }
+    }
+}
+
+impl CoverageReport {
+    /// Counts each UDS frame's positively answered requests in `traffic`, read
+    /// with the catalogue, on its tunnels alone and within the report's bounds.
+    pub fn judge_uds(
+        &mut self,
+        traffic: &UdsTraffic,
+        bus: Option<u8>,
+        start_us: Option<i64>,
+        end_us: Option<i64>,
+    ) {
+        let within = |at_us: u64| {
+            let at = i64::try_from(at_us).unwrap_or(i64::MAX);
+            start_us.is_none_or(|s| at >= s) && end_us.is_none_or(|e| at <= e)
+        };
+        let mut answered: HashMap<&str, usize> = HashMap::new();
+        let exchanges = traffic
+            .conversations
+            .iter()
+            .filter(|c| c.channel.is_some() && bus.is_none_or(|b| b == c.bus))
+            .flat_map(|c| &c.transcript.exchanges)
+            .filter(|e| {
+                e.negative.is_none()
+                    && answer(&e.transaction).is_some()
+                    && within(e.transaction.requested_at_us)
+            });
+        for exchange in exchanges {
+            let Some(catalogued) = &exchange.catalogued else {
+                continue;
+            };
+            let frames: HashSet<&str> = catalogued
+                .frame
+                .iter()
+                .map(String::as_str)
+                .chain(catalogued.records.iter().map(|r| r.frame.as_str()))
+                .collect();
+            for frame in frames {
+                *answered.entry(frame).or_default() += 1;
+            }
+        }
+        for frame in &mut self.uds {
+            frame.answered = Some(answered.get(frame.key.as_str()).copied().unwrap_or(0));
+        }
+        self.uds_judged = true;
     }
 }
 
@@ -420,9 +500,21 @@ pub async fn catalog_coverage<S: PayloadSource>(
         0
     };
     let mut rtu = rtu_reads(source, &inventory, catalog, profile_limit, bus).await?;
-    let catalog_ids: HashSet<(bool, u32)> = catalog
-        .bus_frames()
+    let channels = catalog.isotp_channels();
+    let tunnel_keys: HashSet<&str> = channels.iter().map(|c| c.key.as_str()).collect();
+    let frames = || {
+        catalog
+            .bus_frames()
+            .filter(|f| !tunnel_keys.contains(f.key.as_str()))
+    };
+    let tunnel_ids: HashSet<u32> = channels
+        .iter()
+        .flat_map(endpoints)
+        .map(|(id, _)| id)
+        .collect();
+    let catalog_ids: HashSet<(bool, u32)> = frames()
         .map(|f| (f.protocol == Protocol::Modbus, f.frame_id))
+        .chain(tunnel_ids.iter().map(|&id| (false, id)))
         .collect();
     let catalogued = |registers: bool, id: u32| catalog_ids.contains(&(registers, id));
     // A catalogued id is one frame of data whatever the buses; an uncatalogued
@@ -446,7 +538,7 @@ pub async fn catalog_coverage<S: PayloadSource>(
     let mut present = Vec::new();
     let mut missing = Vec::new();
 
-    for frame in catalog.bus_frames() {
+    for frame in frames() {
         let sigs = frame.own_signals();
         for s in &sigs {
             confidence.add(s.confidence.into());
@@ -557,16 +649,46 @@ pub async fn catalog_coverage<S: PayloadSource>(
         (a.frame_id, &a.frame_id_hex, a.bus).cmp(&(b.frame_id, &b.frame_id_hex, b.bus))
     });
 
+    let tunnels = channels
+        .iter()
+        .flat_map(|channel| {
+            endpoints(channel).map(|(frame_id, role)| {
+                let data = on_any_bus(&by_id, frame_id);
+                TunnelEndpoint {
+                    frame_id,
+                    frame_id_hex: format_frame_id(frame_id, channel.extended),
+                    is_extended: channel.extended,
+                    tunnel: channel.key.clone(),
+                    role,
+                    node: channel.node.clone(),
+                    count: data.map_or(0, |d| d.count),
+                }
+            })
+        })
+        .collect();
+
     Ok(CoverageReport {
         catalog: catalog_name.to_owned(),
-        catalog_frames: catalog.bus_frames().count(),
+        catalog_frames: frames().count(),
         data_frames: data_frames - polled_and_read.len(),
         present,
         missing,
         uncatalogued,
         confidence,
+        tunnels,
         uds: catalog.uds_frames().map(UdsFrameCoverage::from).collect(),
+        uds_judged: false,
     })
+}
+
+fn endpoints(channel: &IsoTpChannel) -> impl Iterator<Item = (u32, TunnelRole)> {
+    [
+        Some((channel.request_id, TunnelRole::Request)),
+        Some((channel.peer_id, TunnelRole::Peer)),
+        channel.functional_id.map(|id| (id, TunnelRole::Functional)),
+    ]
+    .into_iter()
+    .flatten()
 }
 
 #[cfg(test)]

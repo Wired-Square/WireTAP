@@ -25,7 +25,16 @@ import { UdsOutcome } from "../../../../components/UdsOutcome";
 import { useFrameIdFormat } from "../../../../hooks/useFrameIdFormat";
 import { byteToHex } from "../../../../utils/byteUtils";
 import { formatDeltaUs, formatHumanUs } from "../../../../utils/timeFormat";
-import type { UdsBusConversation, UdsEndpoint, UdsSafety, UdsTraffic, UdsUnsettledId } from "../../../../api/uds";
+import type {
+  UdsBusConversation,
+  UdsCatalogued,
+  UdsChannel,
+  UdsEndpoint,
+  UdsExchange,
+  UdsSafety,
+  UdsTraffic,
+  UdsUnsettledId,
+} from "../../../../api/uds";
 import { useDiscoveryToolboxStore, type UdsConversationsResult } from "../../../../stores/discoveryToolboxStore";
 
 type Props = {
@@ -42,6 +51,8 @@ const SAFETY_TONES: Record<UdsSafety, BadgeTone> = {
 
 const spacedHex = (bytes: number[]) => bytes.map(byteToHex).join(" ");
 
+const withUnit = (value: string, unit: string | null) => (unit ? `${value} ${unit}` : value);
+
 export default function UdsConversationsResultView({ result, useLocalTimezone, onClose }: Props) {
   const { t } = useTranslation("discovery");
   const refresh = () => useDiscoveryToolboxStore.getState().runUdsConversations(result.window);
@@ -55,6 +66,9 @@ export default function UdsConversationsResultView({ result, useLocalTimezone, o
           <span className={captionMuted}>
             {newest === undefined ? t("udsConversations.wholeCapture") : t("udsConversations.newestFrames", { count: newest })}
           </span>
+          {result.state === "ready" && result.catalog && (
+            <span className={captionMuted}>{t("udsConversations.namedBy", { catalog: result.catalog })}</span>
+          )}
         </div>
         <div className="flex items-center gap-1">
           <IconButton size="sm" label={t("udsConversations.refresh")} onClick={refresh} disabled={result.state === "loading"}>
@@ -165,6 +179,7 @@ function ConversationTable({
   onSelect: (index: number) => void;
 }) {
   const { t } = useTranslation("discovery");
+  const tunnels = conversations.some((c) => c.channel);
   return (
     <Card padding="none" className="overflow-hidden">
       <Table hover>
@@ -177,10 +192,11 @@ function ConversationTable({
             <th className="text-right">{t("udsConversations.negative")}</th>
             <th className="text-right">{t("udsConversations.pending")}</th>
             <th className="text-right">{t("udsConversations.flowControlled")}</th>
+            {tunnels && <th>{t("udsConversations.tunnel")}</th>}
           </tr>
         </thead>
         <tbody>
-          {conversations.map(({ bus, parties }, index) => (
+          {conversations.map(({ bus, parties, channel }, index) => (
             <tr
               key={`${bus}:${parties.tester.id}:${parties.ecu.id}`}
               aria-current={index === selected ? "true" : undefined}
@@ -201,11 +217,26 @@ function ConversationTable({
                   responses: parties.flowControlledResponses,
                 })}
               </td>
+              {tunnels && <td>{channel && <Tunnel channel={channel} />}</td>}
             </tr>
           ))}
         </tbody>
       </Table>
     </Card>
+  );
+}
+
+function Tunnel({ channel }: { channel: UdsChannel }) {
+  const { t } = useTranslation("discovery");
+  return (
+    <div className="flex items-center gap-1">
+      <span>{channel.node ?? channel.key}</span>
+      {!channel.detected && (
+        <Badge tone="primary" size="sm" title={t("udsConversations.declaredDescription")}>
+          {t("udsConversations.declared")}
+        </Badge>
+      )}
+    </div>
   );
 }
 
@@ -250,6 +281,7 @@ function UnsettledCard({ unsettled }: { unsettled: UdsUnsettledId[] }) {
 function Transcript({ conversation, useLocalTimezone }: { conversation: UdsBusConversation; useLocalTimezone: boolean }) {
   const { t } = useTranslation("discovery");
   const { parties, transcript } = conversation;
+  const catalogued = transcript.exchanges.some((e) => e.catalogued);
   return (
     <section className="space-y-2">
       <h4 className={sectionHeaderText}>
@@ -270,6 +302,7 @@ function Transcript({ conversation, useLocalTimezone }: { conversation: UdsBusCo
               <th>{t("udsConversations.safety")}</th>
               <th>{t("udsConversations.outcomeHeading")}</th>
               <th>{t("udsConversations.response")}</th>
+              {catalogued && <th>{t("udsConversations.decoded")}</th>}
               <th className="text-right">{t("udsConversations.latency")}</th>
             </tr>
           </thead>
@@ -282,11 +315,22 @@ function Transcript({ conversation, useLocalTimezone }: { conversation: UdsBusCo
                 <tr key={index}>
                   <td className="font-mono whitespace-nowrap">{formatHumanUs(transaction.requestedAtUs, useLocalTimezone)}</td>
                   <td className="font-mono">{spacedHex(transaction.request)}</td>
-                  <td>{exchange.name || t("udsConversations.unnamed")}</td>
                   <td>
-                    <Badge tone={SAFETY_TONES[exchange.safety]} size="sm">
-                      {t(`udsConversations.safetyClass.${exchange.safety}`)}
-                    </Badge>
+                    <ServiceName exchange={exchange} />
+                  </td>
+                  <td>
+                    <div className="flex flex-wrap gap-1">
+                      <Badge tone={SAFETY_TONES[exchange.safety]} size="sm">
+                        {t(`udsConversations.safetyClass.${exchange.safety}`)}
+                      </Badge>
+                      {exchange.catalogued?.declaredSafety && (
+                        <Badge variant="outline" size="sm" title={t("udsConversations.declaredSafetyDescription")}>
+                          {t("udsConversations.declaredSafety", {
+                            class: t(`udsConversations.safetyClass.${exchange.catalogued.declaredSafety}`),
+                          })}
+                        </Badge>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <UdsOutcome exchange={exchange} />
@@ -294,6 +338,7 @@ function Transcript({ conversation, useLocalTimezone }: { conversation: UdsBusCo
                   <td className="font-mono truncate max-w-56" title={answer ? spacedHex(answer.response) : undefined}>
                     {answer && spacedHex(answer.response)}
                   </td>
+                  {catalogued && <td className="font-mono">{exchange.catalogued && decodedText(exchange.catalogued)}</td>}
                   <td className="text-right">{answer && formatDeltaUs(answer.latencyUs)}</td>
                 </tr>
               );
@@ -314,3 +359,21 @@ function Transcript({ conversation, useLocalTimezone }: { conversation: UdsBusCo
     </section>
   );
 }
+
+function ServiceName({ exchange }: { exchange: UdsExchange }) {
+  const { t } = useTranslation("discovery");
+  const c = exchange.catalogued;
+  const names = c ? [c.frameName, c.service, c.session, c.securityLevel].filter(Boolean).join(" · ") : "";
+  return (
+    <>
+      <div>{exchange.name || t("udsConversations.unnamed")}</div>
+      {names && <div className={captionMuted}>{names}</div>}
+    </>
+  );
+}
+
+const decodedText = ({ records, dtcs }: UdsCatalogued) =>
+  [
+    ...records.flatMap((r) => r.signals.map((s) => `${s.name} ${withUnit(s.display, s.unit)}`)),
+    ...dtcs.map((d) => d.name),
+  ].join(", ");

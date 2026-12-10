@@ -28,7 +28,7 @@ use wslib_mcp::server::{ServerIdentity, ToolListCache};
 use super::types::*;
 use super::McpRunningConfig;
 use crate::capture_db::{self, source_error};
-use crate::payload_source::resolve;
+use crate::payload_source::{resolve, QuerySource};
 use crate::settings::SettingsSource;
 use wslib_wiretap_gateway::{QuerySpec, RowWindow};
 
@@ -208,6 +208,46 @@ fn session_modbus_profile(
 fn transient_connection(profile: &crate::settings::IOProfile) -> ModbusTcp {
     let (host, port, unit_id) = crate::io::modbus_endpoint(profile);
     crate::io::modbus_tcp::poll::device_connection(&host, port, unit_id)
+}
+
+impl WireTapTools {
+    /// A catalogue by filename or display name, with the name it reports under.
+    async fn load_catalog(&self, name: &str) -> Result<(String, wslib_wiretap_catalogue::Catalogue), McpError> {
+        let entry = self.ctx.find_catalog(name).map_err(err)?;
+        let toml = crate::catalog::open_catalog(entry.path).await.map_err(err)?;
+        let catalog = wslib_wiretap_catalogue::Catalogue::parse(&toml).map_err(|e| err(with_causes(e)))?;
+        Ok((entry.name, catalog))
+    }
+
+    /// The catalogue named, else the session's attached one.
+    async fn uds_catalog(&self, session_id: &str, name: Option<&str>) -> Result<UdsCatalog, McpError> {
+        if let Some(name) = name {
+            let (name, catalog) = self.load_catalog(name).await?;
+            return Ok(UdsCatalog(Some((Some(name), catalog.into()))));
+        }
+        let attached = crate::ws::dispatch::attached_catalog(session_id).map(|catalog| {
+            let path = crate::ws::dispatch::attached_catalog_path(session_id);
+            (crate::byte_roles::catalog_name(&catalog, path.as_deref()), catalog)
+        });
+        Ok(UdsCatalog(attached))
+    }
+}
+
+/// What a UDS tool names and decodes with, and the name it reports under when known.
+struct UdsCatalog(Option<(Option<String>, std::sync::Arc<wslib_wiretap_catalogue::Catalogue>)>);
+
+impl UdsCatalog {
+    fn catalogue(&self) -> Option<&wslib_wiretap_catalogue::Catalogue> {
+        self.0.as_ref().map(|(_, catalog)| catalog.as_ref())
+    }
+
+    /// `answer` with the catalogue named, when there was one.
+    fn named(&self, mut answer: Value) -> Value {
+        if let Some((name, _)) = &self.0 {
+            answer["catalog"] = json!(name);
+        }
+        answer
+    }
 }
 
 // ── Modbus discovery helpers ─────────────────────────────────────────────────
@@ -429,6 +469,30 @@ fn decode_tail(
         }
     }
     latest.into_iter().map(|(_, entry)| entry).collect()
+}
+
+/// The newest decode of each UDS frame a tail's tunnels carried, by its key.
+fn decode_uds_tail(catalog: &wslib_wiretap_catalogue::Catalogue, frames: &[FrameMessage]) -> Vec<Value> {
+    let tunnels = crate::ws::uds_tunnel::UdsTunnels::new(catalog);
+    let mut latest: BTreeMap<String, Value> = BTreeMap::new();
+    for frame in frames {
+        for heard in tunnels.feed(frame) {
+            let message = crate::ws::uds_tunnel::decode(catalog, &heard);
+            for record in message.records {
+                let entry = json!({
+                    "frame": record.frame,
+                    "name": record.name,
+                    "node": message.node,
+                    "channel": message.channel,
+                    "side": record.side,
+                    "signals": record.signals,
+                    "timestampUs": frame.timestamp_us,
+                });
+                latest.insert(record.frame, entry);
+            }
+        }
+    }
+    latest.into_values().collect()
 }
 
 fn merge_signals(seen: &mut Vec<Value>, newer: Value) {
@@ -800,7 +864,8 @@ impl WireTapTools {
     ) -> Result<CallToolResult, McpError> {
         let capture_id = session_frame_capture(&p.session_id)?;
         let newest = Some(analysis_window(p.newest));
-        let traffic = crate::byte_roles::uds_conversations(&capture_id, newest)
+        let catalog = self.uds_catalog(&p.session_id, p.catalog.as_deref()).await?;
+        let traffic = crate::byte_roles::uds_conversations(&capture_id, newest, catalog.catalogue())
             .await
             .map_err(err)?;
         let limit = p.limit.unwrap_or(DEFAULT_UDS_EXCHANGES);
@@ -813,11 +878,12 @@ impl WireTapTools {
                 json!({ "exchangeCount": found, "conversation": conversation })
             })
             .collect();
-        ok_json(json!({
+        let answer = json!({
             "captureId": capture_id,
             "conversations": conversations,
             "unsettled": traffic.unsettled,
-        }))
+        });
+        ok_json(catalog.named(answer))
     }
 
     #[tool(description = "A UDS scan's state: { scanId, status (scanning, complete, stopped, failed), progress { done, total, found, stoppedEarly }, findings { kind, found }, error }. A DID scan's findings leave out the DIDs refused as out of range; each other DID has its verdict (present with its length, locked, notInSession, busy, inconclusive). A service scan gives each service probed and its verdict; an address scan each { requestId, responseId } that answered. Nothing is sent.")]
@@ -857,7 +923,11 @@ impl WireTapTools {
         .await
         .map_err(err)?;
         let frames = decode_tail(&catalog, &tail.frames, wanted);
-        ok_json(json!({ "frameCount": frames.len(), "frames": frames }))
+        let uds = match wanted {
+            Some(_) => Vec::new(),
+            None => decode_uds_tail(&catalog, &tail.frames),
+        };
+        ok_json(json!({ "frameCount": frames.len(), "frames": frames, "uds": uds }))
     }
 
     #[tool(
@@ -952,21 +1022,27 @@ impl WireTapTools {
         Parameters(p): Parameters<CatalogCoverageParams>,
     ) -> Result<CallToolResult, McpError> {
         let src = resolve(p.capture_id, p.profile_id).map_err(err)?;
-        let entry = self.ctx.find_catalog(&p.catalog).map_err(err)?;
-        let toml = crate::catalog::open_catalog(entry.path).await.map_err(err)?;
-        let catalog = wslib_wiretap_catalogue::Catalogue::parse(&toml).map_err(|e| err(with_causes(e)))?;
-        let report = wiretap_analysis::source::catalog_coverage(
+        let (name, catalog) = self.load_catalog(&p.catalog).await?;
+        let (start_us, end_us) = (bound(&p.start_time)?, bound(&p.end_time)?);
+        let mut report = wiretap_analysis::source::catalog_coverage(
             &src.reader(&self.ctx),
-            &entry.name,
+            &name,
             &catalog,
             p.include_byte_roles,
             p.sample_limit,
-            bound(&p.start_time)?,
-            bound(&p.end_time)?,
+            start_us,
+            end_us,
             p.bus,
         )
         .await
         .map_err(err)?;
+        // A backend profile gives no ordered, timed frames to read UDS from.
+        if let (QuerySource::Capture(capture_id), false) = (&src, report.uds.is_empty()) {
+            let traffic = crate::byte_roles::uds_conversations(capture_id, None, Some(&catalog))
+                .await
+                .map_err(err)?;
+            report.judge_uds(&traffic, p.bus, start_us, end_us);
+        }
         ok_json(report)
     }
 
@@ -1253,8 +1329,11 @@ impl WireTapTools {
         &self,
         Parameters(p): Parameters<UdsReadDidsParams>,
     ) -> Result<CallToolResult, McpError> {
-        let reply = crate::uds::read_data_by_identifier(&p.parties.parties(), p.dids).await;
-        ok_json(reply.map_err(err)?)
+        let catalog = self.uds_catalog(&p.parties.session_id, p.catalog.as_deref()).await?;
+        let reply = crate::uds::read_data_by_identifier(&p.parties.parties(), p.dids, catalog.catalogue())
+            .await
+            .map_err(err)?;
+        ok_json(catalog.named(json!(reply)))
     }
 
     #[tool(
@@ -1266,8 +1345,11 @@ impl WireTapTools {
         Parameters(p): Parameters<UdsReadDtcsParams>,
     ) -> Result<CallToolResult, McpError> {
         let report = p.request();
-        let reply = crate::uds::read_dtc_information(&p.parties.parties(), report).await;
-        ok_json(reply.map_err(err)?)
+        let catalog = self.uds_catalog(&p.parties.session_id, p.catalog.as_deref()).await?;
+        let reply = crate::uds::read_dtc_information(&p.parties.parties(), report, catalog.catalogue())
+            .await
+            .map_err(err)?;
+        ok_json(catalog.named(json!(reply)))
     }
 
     #[tool(
@@ -1278,7 +1360,9 @@ impl WireTapTools {
         &self,
         Parameters(p): Parameters<UdsDidScanParams>,
     ) -> Result<CallToolResult, McpError> {
-        let plan = crate::uds::Plan::dids(p.parties.parties(), p.first..=p.last).map_err(err)?;
+        let catalog = self.uds_catalog(&p.parties.session_id, p.catalog.as_deref()).await?;
+        let plan = crate::uds::Plan::dids(p.parties.parties(), p.first..=p.last, catalog.catalogue())
+            .map_err(err)?;
         ok_json(json!({ "scan_id": crate::uds::start_scan(plan).await.map_err(err)? }))
     }
 
@@ -1997,7 +2081,7 @@ mod tests {
     }
 
     mod live_reads {
-        use super::super::{decode_tail, latest_by_key, masked_id_of};
+        use super::super::{decode_tail, decode_uds_tail, latest_by_key, masked_id_of};
         use crate::io::FrameMessage;
         use serde_json::json;
         use std::collections::HashSet;
@@ -2078,6 +2162,24 @@ bit_length = 8
             assert_eq!(value("high"), Some(Some(0x44 as f64)));
             assert_eq!(entry["selectors"][0]["value"], 1);
             assert!(entry.get("bytes").is_none());
+        }
+
+        /// Two answered reads of one DID through a declared tunnel: the newest is kept.
+        #[test]
+        fn a_tail_through_a_uds_tunnel_keeps_each_frames_newest_decode() {
+            let catalog = wslib_wiretap_catalogue::Catalogue::parse(include_str!(
+                "../../../../frontend/wiretap-ui/src/tests/fixtures/catalog/uds-pack.toml"
+            ))
+            .expect("catalogue parses");
+            let request = |t| frame("can", 0x7E0, 0, t, vec![0x03, 0x22, 0x01, 0x00, 0, 0, 0, 0]);
+            let answer = |t, lo| frame("can", 0x7E8, 0, t, vec![0x05, 0x62, 0x01, 0x00, 0x0F, lo, 0, 0]);
+            let tail = [request(1), answer(2, 0xA0), request(3), answer(4, 0xA1)];
+            let out = decode_uds_tail(&catalog, &tail);
+            let [entry] = &out[..] else { panic!("{out:?}") };
+            assert_eq!(
+                (&entry["frame"], &entry["node"], &entry["timestampUs"], &entry["signals"][0]["display"]),
+                (&json!("pack_voltage"), &json!("BMS"), &json!(4), &json!("400.1"))
+            );
         }
 
         #[test]
@@ -2295,6 +2397,25 @@ mod context_tests {
             message(fixture.tools.read_catalog(params(json!({ "name": "absent" }))).await),
             "Catalog 'absent' not found — use list_catalogs"
         );
+    }
+
+    /// Named or attached, a UDS tool reports a catalogue by the name `list_catalogs`
+    /// and `catalog_coverage` give it.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_uds_tool_names_its_catalogue_as_coverage_does() {
+        let fixture = Fixture::with_profiles("uds-name", vec![]);
+        let cat = fixture.add_catalog("meter.toml");
+        let session = "mcp_uds_name";
+        let parsed = wslib_wiretap_catalogue::Catalogue::parse(CATALOG).unwrap();
+        crate::ws::dispatch::attach_catalog(session, Some(cat.path.clone()), parsed);
+        let name = |c: super::UdsCatalog| c.named(json!({}))["catalog"].clone();
+        let attached = name(fixture.tools.uds_catalog(session, None).await.unwrap());
+        let named = name(fixture.tools.uds_catalog(session, Some("meter.toml")).await.unwrap());
+        crate::ws::dispatch::detach_catalog(session);
+        assert_eq!((attached, named), (json!(cat.name), json!(cat.name)));
+
+        let unnamed = wslib_wiretap_catalogue::Catalogue::parse("[meta]\nname = \"\"\n").unwrap();
+        assert_eq!(crate::byte_roles::catalog_name(&unnamed, Some(&cat.path)).as_deref(), Some("meter.toml"));
     }
 
     #[tokio::test(flavor = "multi_thread")]

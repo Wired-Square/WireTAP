@@ -5,6 +5,7 @@ use std::pin::pin;
 use std::task::{Context, Poll, Waker};
 
 use serde_json::json;
+use wiretap_analysis::diagnostics::uds_traffic;
 use wiretap_analysis::source::{
     byte_profile, byte_profiles, catalog_coverage, checksum_scan, message_order, timed_by_protocol,
     FrameSelection, FrameSource, InventoryRow, MemorySource, OrderStart, PayloadQuery,
@@ -426,7 +427,9 @@ fn coverage_is_snake_case_and_says_unset_for_none_and_absent_alike() {
                 "bus": 0,
             }],
             "confidence": { "high": 1, "medium": 0, "low": 0, "unset": 2 },
+            "tunnels": [],
             "uds": [],
+            "uds_judged": false,
         })
     );
 }
@@ -435,9 +438,10 @@ const UDS: &str = include_str!("../../../frontend/wiretap-ui/src/tests/fixtures/
 
 /// A UDS frame's id is its packed request bytes, so it is neither present,
 /// missing nor counted with the bus frames: 0x22F190 here is the CAN frame of
-/// that id alone, and `vin` is listed apart by its key.
+/// that id alone, and `vin` is listed apart by its key. The tunnel's request
+/// and peer ids are its endpoints, neither frames nor uncatalogued.
 #[test]
-fn coverage_keeps_a_catalogues_uds_frames_apart() {
+fn coverage_keeps_a_catalogues_uds_frames_and_tunnels_apart() {
     let catalog = Catalogue::parse(UDS).unwrap();
     let mut source = MemorySource::default();
     source.push("can", 0x100, false, vec![1]);
@@ -447,20 +451,35 @@ fn coverage_keeps_a_catalogues_uds_frames_apart() {
         false,
         vec![0x03, 0x22, 0xF1, 0x90, 0, 0, 0, 0],
     );
+    source.push(
+        "can",
+        0x7E8,
+        false,
+        vec![0x03, 0x7F, 0x22, 0x31, 0, 0, 0, 0],
+    );
 
     let report = block_on(catalog_coverage(
         &source, "uds", &catalog, false, 10, None, None, None,
     ))
     .unwrap();
 
-    assert_eq!(report.catalog_frames, 3);
+    assert_eq!(report.catalog_frames, 2);
     let present: Vec<u32> = report.present.iter().map(|f| f.frame_id).collect();
     let missing: Vec<u32> = report.missing.iter().map(|f| f.frame_id).collect();
-    assert_eq!((present, missing), (vec![0x100, 0x7E0], vec![0x22F190]));
+    assert_eq!((present, missing), (vec![0x100], vec![0x22F190]));
+    assert_eq!(report.uncatalogued, []);
+    assert_eq!(
+        serde_json::to_value(&report.tunnels).unwrap(),
+        json!([
+            { "frame_id": 0x7E0, "frame_id_hex": "0x7E0", "is_extended": false, "tunnel": "0x7E0", "role": "request", "node": "BMS", "count": 1 },
+            { "frame_id": 0x7E8, "frame_id_hex": "0x7E8", "is_extended": false, "tunnel": "0x7E0", "role": "peer", "node": "BMS", "count": 1 },
+        ])
+    );
     assert_eq!(
         report.confidence.unset, 2,
         "Alive and Bus_Value, not the UDS signals"
     );
+    assert!(!report.uds_judged);
     let uds = serde_json::to_value(&report.uds).unwrap();
     assert_eq!(
         uds,
@@ -480,6 +499,66 @@ fn coverage_keeps_a_catalogues_uds_frames_apart() {
                 "signals": [{ "name": "VIN", "confidence": "unset" }],
             },
         ])
+    );
+}
+
+const UDS_PACK: &str =
+    include_str!("../../../frontend/wiretap-ui/src/tests/fixtures/catalog/uds-pack.toml");
+
+/// A UDS frame is judged by its requests answered on the catalogue's tunnels:
+/// `vin` and `pack_voltage` were, `cell_block_7` was asked and refused.
+#[test]
+fn coverage_judges_a_uds_frame_by_its_answered_requests() {
+    use wslib_isotp::testing::{Conversation, Responder};
+    use wslib_isotp::Framing;
+    use wslib_uds::testing::{Did, Ecu};
+
+    let catalog = Catalogue::parse(UDS_PACK).unwrap();
+    let mut ecu = Ecu::new()
+        .with_did(0xF190, Did::readable(*b"5YJ3E1EA7KF000001"))
+        .with_did(0x0100, Did::readable([0x0F, 0xA0]));
+    let responder = Responder::new(Framing::default(), move |request: &[u8]| {
+        ecu.answer(request)
+    });
+    let mut talk = Conversation::new(0x7E0, 0x7E8, false, 1_000, responder);
+    for request in [
+        &[0x22, 0xF1, 0x90][..],
+        &[0x22, 0x01, 0x00],
+        &[0x22, 0x04, 0x07],
+        &[0x22, 0x01, 0x00],
+    ] {
+        talk.exchange(request);
+    }
+    let mut source = MemorySource::default();
+    for frame in talk.into_frames() {
+        source.push_at("can", 0, frame.id, frame.extended, frame.at_us, frame.data);
+    }
+
+    let mut report = block_on(catalog_coverage(
+        &source, "uds-pack", &catalog, false, 10, None, None, None,
+    ))
+    .unwrap();
+    let traffic = block_on(uds_traffic(&source, None, Some(&catalog))).unwrap();
+    report.judge_uds(&traffic, None, None, None);
+
+    assert!(report.uds_judged);
+    let answered: Vec<(&str, Option<usize>)> = report
+        .uds
+        .iter()
+        .map(|f| (f.key.as_str(), f.answered))
+        .collect();
+    assert_eq!(
+        answered,
+        [
+            ("cell_block_7", Some(0)),
+            ("pack_voltage", Some(2)),
+            ("vin", Some(1))
+        ]
+    );
+    report.judge_uds(&traffic, Some(1), None, None);
+    assert!(
+        report.uds.iter().all(|f| f.answered == Some(0)),
+        "nothing on bus 1"
     );
 }
 

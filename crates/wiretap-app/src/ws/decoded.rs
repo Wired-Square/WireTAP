@@ -5,47 +5,13 @@
 //! wrote before these structs replaced it.
 
 use serde::Serialize;
-use wslib_wiretap_catalogue::decode::{Decoded, HeaderFieldValue, MuxSelector};
-use wslib_wiretap_catalogue::MirrorVerdict;
+pub use wiretap_analysis::decoded::DecodedSignalValue;
 use wslib_checksum::ChecksumValidationResult;
+use wslib_wiretap_catalogue::decode::{HeaderFieldValue, MuxSelector};
+use wslib_wiretap_catalogue::MirrorVerdict;
 
 use super::tunnel_signals::DecodedTunnelMessage;
 use super::uds_tunnel::DecodedUdsMessage;
-
-#[derive(Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
-pub struct DecodedSignalValue {
-    pub display: String,
-    #[cfg_attr(test, ts(as = "Option<String>"))]
-    pub format: Option<wslib_wiretap_catalogue::SignalFormat>,
-    /// On a mirror frame, whether the bytes this signal covers differed from the source.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(test, ts(optional))]
-    pub mirror_mismatch: Option<bool>,
-    pub mux_value: Option<i64>,
-    pub name: String,
-    /// Null when the scaled value is out of range.
-    #[cfg_attr(test, ts(type = "number | null"))]
-    pub scaled: f64,
-    pub unit: Option<String>,
-    pub value: f64,
-}
-
-impl From<Decoded> for DecodedSignalValue {
-    fn from(s: Decoded) -> Self {
-        Self {
-            display: s.display,
-            format: s.format,
-            mirror_mismatch: None,
-            mux_value: s.mux_value,
-            name: s.name,
-            scaled: s.scaled,
-            unit: s.unit,
-            value: s.value,
-        }
-    }
-}
 
 #[derive(Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
