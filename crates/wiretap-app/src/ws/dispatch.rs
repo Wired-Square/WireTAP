@@ -18,6 +18,7 @@ use crate::ws::decoded::{
     DecodedSignalValue, DecodedSignalsEntry, UnroutedFrameMsg, UnroutedKind,
 };
 use crate::ws::tunnel_signals::{self, DecodedTunnelMessage};
+use crate::ws::uds_tunnel::{self, UdsHeard, UdsTunnels};
 
 // ============================================================================
 // Frame offset tracking
@@ -117,15 +118,23 @@ struct SessionTunnels {
     /// The stamp of the last request per (bus, masked id, device, function). An
     /// unanswered request is superseded by the next rather than queued.
     requests: Mutex<HashMap<(u8, u32, u8, u8), u64>>,
+    /// The ISO-TP tunnels carrying UDS. Apart from `declared`: no ISO-TP frame
+    /// may reach the Modbus RTU reassembler.
+    uds: UdsTunnels,
 }
 
 impl SessionTunnels {
-    fn new(declared: HashMap<u32, wslib_wiretap_catalogue::FrameTunnel>, modbus_catalog: bool) -> Self {
+    fn new(
+        declared: HashMap<u32, wslib_wiretap_catalogue::FrameTunnel>,
+        modbus_catalog: bool,
+        uds: UdsTunnels,
+    ) -> Self {
         Self {
             declared,
             active: Mutex::new(HashMap::new()),
             serial: modbus_catalog.then(|| Mutex::new(HashMap::new())),
             requests: Mutex::new(HashMap::new()),
+            uds,
         }
     }
 
@@ -166,6 +175,7 @@ pub fn attach_catalog(session_id: &str, path: Option<String>, catalog: wslib_wir
         .filter(|(_, t)| t.protocol == wslib_wiretap_catalogue::TunnelProtocol::ModbusRtu)
         .collect();
     let modbus_catalog = matches!(catalog.protocol, wslib_wiretap_catalogue::Protocol::Modbus);
+    let uds = UdsTunnels::new(&catalog);
     // Catalogue first, then tracker: a batch landing between the two writes
     // should see the old pair, not a new tracker judging against the old
     // catalogue.
@@ -184,10 +194,10 @@ pub fn attach_catalog(session_id: &str, path: Option<String>, catalog: wslib_wir
     if let Ok(mut m) = TUNNEL_DECODERS.write() {
         // Replaced wholesale for the same reason as the mirror tracker: a
         // half-reassembled message describes a catalogue that is gone.
-        if declared.is_empty() && !modbus_catalog {
+        if declared.is_empty() && !modbus_catalog && uds.is_empty() {
             m.remove(session_id);
         } else {
-            let tunnels = SessionTunnels::new(declared, modbus_catalog);
+            let tunnels = SessionTunnels::new(declared, modbus_catalog, uds);
             m.insert(session_id.to_string(), Arc::new(tunnels));
         }
     }
@@ -227,6 +237,7 @@ fn reset_tunnels(session_id: &str) {
         if let Ok(mut requests) = tunnels.requests.lock() {
             requests.clear();
         }
+        tunnels.uds.reset();
     }
 }
 
@@ -303,8 +314,23 @@ fn mirror_verdicts(session_id: &str, frames: &[FrameMessage]) -> Option<MirrorVe
     })
 }
 
-/// Feed one frame's payload to its tunnel, if it has one, and return whatever
-/// messages that completed. Non-tunnel frames cost one hash lookup.
+/// Feed one frame to its tunnels, if it has any, and return whatever messages
+/// that completed. Non-tunnel frames cost a hash lookup or two.
+fn feed_tunnels(
+    tunnels: &SessionTunnels,
+    catalog: &wslib_wiretap_catalogue::Catalogue,
+    session_id: &str,
+    frame: &FrameMessage,
+    masked_id: u32,
+) -> Vec<TunnelMessage> {
+    let rtu = feed_rtu(tunnels, catalog, session_id, frame, masked_id).into_iter().map(|msg| {
+        let latency = tunnels.latency_us(frame.bus, masked_id, &msg, frame.timestamp_us);
+        TunnelMessage::ModbusRtu(msg, latency)
+    });
+    rtu.chain(tunnels.uds.feed(frame).into_iter().map(TunnelMessage::Uds)).collect()
+}
+
+/// The Modbus RTU half of [`feed_tunnels`].
 ///
 /// `masked_id` is the catalogue-lookup id, not the raw one: a catalogue keyed
 /// by message type (a `frame_id_mask`) declares its tunnel under the masked id,
@@ -314,16 +340,13 @@ fn mirror_verdicts(session_id: &str, frames: &[FrameMessage]) -> Option<MirrorVe
 /// framed by the reader, so the frame is a whole message and the boundary is
 /// taken as given rather than searched for. So does a `modbus_rtu` frame, one
 /// whole message already, whether a live line's or an archive row.
-fn feed_tunnels(
-    tunnels: Option<&SharedTunnels>,
+fn feed_rtu(
+    tunnels: &SessionTunnels,
     catalog: &wslib_wiretap_catalogue::Catalogue,
     session_id: &str,
     frame: &FrameMessage,
     masked_id: u32,
 ) -> Vec<wslib_modbus::ModbusRtuMessage> {
-    let Some(tunnels) = tunnels else {
-        return Vec::new();
-    };
     let archive = frame.protocol == "modbus_rtu";
     if archive || frame.protocol == "serial" {
         let Some(serial) = tunnels.serial.as_ref() else {
@@ -376,8 +399,11 @@ fn feed_tunnels(
 /// `redecode_delivered` over a long capture builds a message nobody reads.
 const MAX_RENDERED_TUNNEL_MESSAGES: usize = 500;
 
-/// A completed tunnel message and, for a response, the time since its request.
-pub(crate) type TunnelMessage = (wslib_modbus::ModbusRtuMessage, Option<u64>);
+pub(crate) enum TunnelMessage {
+    /// With, for a response, the time since its request.
+    ModbusRtu(wslib_modbus::ModbusRtuMessage, Option<u64>),
+    Uds(UdsHeard),
+}
 
 /// Encode a frame batch against `catalog` into the `DecodedSignals` JSON
 /// payload, recording what decoded into `history`. `with_unrouted` adds an entry
@@ -419,8 +445,7 @@ fn encode_decoded_page(
     if let Some(shared) = tunnels {
         for (i, f) in frames.iter().enumerate() {
             let masked_id = mask.map_or(f.frame_id, |m| f.frame_id & m);
-            for msg in feed_tunnels(tunnels, catalog, session_id, f, masked_id) {
-                let latency = shared.latency_us(f.bus, masked_id, &msg, f.timestamp_us);
+            for message in feed_tunnels(shared, catalog, session_id, f, masked_id) {
                 if *unrendered > 0 {
                     *unrendered -= 1;
                     continue;
@@ -428,7 +453,7 @@ fn encode_decoded_page(
                 if completed.len() == MAX_RENDERED_TUNNEL_MESSAGES {
                     completed.pop_front();
                 }
-                completed.push_back((i, (msg, latency)));
+                completed.push_back((i, message));
             }
         }
     }
@@ -556,12 +581,19 @@ pub(crate) fn decode_entry<'a>(
     // Messages this frame completed. They belong to the frame that finished
     // them, not the one that started them, so the UI's timestamp is when the
     // exchange was actually readable.
+    let mut uds = Vec::new();
     let tunnel: Vec<_> = tunnel_messages
         .iter()
-        .map(|(msg, latency_us)| {
-            let decoded = tunnel_signals::decode_message(msg, catalog);
-            signals.extend(decoded.signals.into_iter().map(DecodedSignalValue::from));
-            DecodedTunnelMessage { latency_us: *latency_us, ..decoded.transaction }
+        .filter_map(|message| match message {
+            TunnelMessage::ModbusRtu(msg, latency_us) => {
+                let decoded = tunnel_signals::decode_message(msg, catalog);
+                signals.extend(decoded.signals.into_iter().map(DecodedSignalValue::from));
+                Some(DecodedTunnelMessage { latency_us: *latency_us, ..decoded.transaction })
+            }
+            TunnelMessage::Uds(heard) => {
+                uds.push(uds_tunnel::decode(catalog, heard));
+                None
+            }
         })
         .collect();
     Some(DecodedFrameMsg {
@@ -588,6 +620,7 @@ pub(crate) fn decode_entry<'a>(
         source_address: decoded.source_address,
         t: f.timestamp_us,
         tunnel: (!tunnel.is_empty()).then_some(tunnel),
+        uds: (!uds.is_empty()).then_some(uds),
     })
 }
 
@@ -844,7 +877,7 @@ fn redecode_pages(session_id: &str, page: usize, mut send: impl FnMut(Vec<u8>, b
             .flatten()
             .map(|f| {
                 let masked_id = mask.map_or(f.frame_id, |m| f.frame_id & m);
-                feed_tunnels(Some(shared), &catalog, session_id, &f, masked_id).len()
+                feed_tunnels(shared, &catalog, session_id, &f, masked_id).len()
             })
             .sum();
         unrendered = completed.saturating_sub(MAX_RENDERED_TUNNEL_MESSAGES);
@@ -1400,11 +1433,11 @@ allow_broadcast = true
         let framed_by = |catalog: wslib_wiretap_catalogue::Catalogue| -> Vec<usize> {
             let session = "tunnel-catalogue-rule";
             attach_catalog(session, None, catalog.clone());
-            let tunnels = tunnel_decoders(session);
+            let tunnels = tunnel_decoders(session).expect("a Modbus RTU tunnel");
             let lengths = msg
                 .chunks(8)
                 .map(|chunk| framed("can", 0x1E0, chunk.to_vec()))
-                .flat_map(|f| feed_tunnels(tunnels.as_ref(), &catalog, session, &f, 0x1E0))
+                .flat_map(|f| feed_rtu(&tunnels, &catalog, session, &f, 0x1E0))
                 .map(|m| m.raw.len())
                 .collect();
             detach_catalog(session);
@@ -1415,53 +1448,129 @@ allow_broadcast = true
         assert_eq!(framed_by(tunnel_catalogue(ruled)), [19]);
     }
 
-    /// An ISO-TP tunnel gets no Modbus RTU reassembler, and the UDS frames'
-    /// packed request bytes never stand in for a bus id.
-    #[test]
-    fn a_catalogue_declaring_uds_decodes_its_bus_frames_alone() {
-        let text =
-            include_str!("../../../../frontend/wiretap-ui/src/tests/fixtures/catalog/uds.toml");
-        assert_eq!(wslib_wiretap_catalogue::validate::validate(text), []);
-        let catalog = wslib_wiretap_catalogue::Catalogue::parse(text).expect("catalogue parses");
-        let session = "uds-catalogue";
+    const UDS_CATALOGUE: &str =
+        include_str!("../../../../frontend/wiretap-ui/src/tests/fixtures/catalog/uds.toml");
+
+    /// The fixture's ECU on 0x7E0/0x7E8 answering a VIN read (a multi-frame
+    /// answer), a read of two DIDs at once, and a DID it refuses.
+    fn uds_conversation() -> Vec<FrameMessage> {
+        use wslib_isotp::testing::{Conversation, Responder};
+        use wslib_uds::testing::{Did, Ecu};
+        let mut ecu = Ecu::new()
+            .with_did(0xF190, Did::readable(*b"5YJ3E1EA7KF000001"))
+            .with_did(0x0100, Did::readable([0x0F, 0xA0]));
+        let responder = Responder::new(Default::default(), move |request: &[u8]| ecu.answer(request));
+        let mut talk = Conversation::new(0x7E0, 0x7E8, false, 1_000_000, responder);
+        talk.exchange(&[0x22, 0xF1, 0x90]);
+        talk.exchange(&[0x22, 0xF1, 0x90, 0x01, 0x00]);
+        talk.exchange(&[0x22, 0xBE, 0xEF]);
+        talk.into_frames().into_iter().map(|f| can(f.id, f.at_us, f.data)).collect()
+    }
+
+    fn uds_messages(batch: &[serde_json::Value]) -> Vec<&serde_json::Value> {
+        batch.iter().flat_map(|e| each_of(e, "uds")).collect()
+    }
+
+    fn each_of<'a>(json: &'a serde_json::Value, key: &str) -> impl Iterator<Item = &'a serde_json::Value> {
+        json.get(key).and_then(|v| v.as_array()).into_iter().flatten()
+    }
+
+    fn decoded_uds(session: &str, frames: &[FrameMessage]) -> Vec<serde_json::Value> {
+        let catalog = wslib_wiretap_catalogue::Catalogue::parse(UDS_CATALOGUE).expect("catalogue parses");
         attach_catalog(session, None, catalog.clone());
         let tunnels = tunnel_decoders(session);
-        assert!(tunnels.is_none(), "nothing for the RTU reassembler");
-        let frames = [
-            can(0x7E0, 1_000, vec![0x03, 0x22, 0xF1, 0x90, 0, 0, 0, 0]),
-            can(
-                0x7E8,
-                2_000,
-                vec![0x10, 0x14, 0x62, 0xF1, 0x90, b'W', b'T', b'A'],
-            ),
-            can(0x100, 3_000, vec![7]),
-        ];
-        let json = encode_decoded_batch(
-            session,
-            &frames,
-            &catalog,
-            None,
-            tunnels.as_ref(),
-            true,
-            None,
-        );
+        let json = encode_decoded_batch(session, frames, &catalog, None, tunnels.as_ref(), true, None);
+        detach_catalog(session);
+        serde_json::from_slice(&json).expect("JSON array")
+    }
+
+    #[test]
+    fn an_isotp_tunnel_never_feeds_the_modbus_rtu_reassembler() {
+        assert_eq!(wslib_wiretap_catalogue::validate::validate(UDS_CATALOGUE), []);
+        let catalog = wslib_wiretap_catalogue::Catalogue::parse(UDS_CATALOGUE).expect("catalogue parses");
+        let session = "uds-no-rtu";
+        attach_catalog(session, None, catalog.clone());
+        let tunnels = tunnel_decoders(session).expect("the ISO-TP tunnel is read");
+        let frames = uds_conversation();
+        let json = encode_decoded_batch(session, &frames, &catalog, None, Some(&tunnels), true, None);
         detach_catalog(session);
 
+        assert!(tunnels.declared.is_empty() && tunnels.serial.is_none());
+        assert!(tunnels.active.lock().unwrap().is_empty(), "no RTU stream was built");
         let batch: Vec<serde_json::Value> = serde_json::from_slice(&json).expect("JSON array");
         assert!(batch.iter().all(|e| e.get("tunnel").is_none()));
-        let alive = batch
+        assert_eq!(uds_messages(&batch).len(), 3);
+    }
+
+    #[test]
+    fn a_multi_frame_uds_answer_through_a_declared_tunnel_decodes_to_named_signals() {
+        let batch = decoded_uds("uds-decodes", &uds_conversation());
+        let messages = uds_messages(&batch);
+        let read: Vec<_> = messages
             .iter()
-            .find(|e| e["frameId"] == 0x100)
-            .expect("0x100 decodes");
-        assert_eq!(alive["signals"][0]["name"], "Alive");
+            .map(|m| {
+                let records: Vec<_> = each_of(m, "records")
+                    .map(|r| {
+                        let signal = &r["signals"][0];
+                        (r["frame"].as_str().unwrap(), signal["name"].as_str().unwrap(), signal["display"].as_str().unwrap())
+                    })
+                    .collect();
+                (m["exchange"]["negative"].as_str(), records)
+            })
+            .collect();
         assert_eq!(
-            catalog.frame(0x22F190).map(|f| f.protocol),
-            Some(wslib_wiretap_catalogue::Protocol::Can)
+            read,
+            [
+                (None, vec![("vin", "VIN", "5YJ3E1EA7KF000001")]),
+                (None, vec![("vin", "VIN", "5YJ3E1EA7KF000001"), ("pack_voltage", "PackVoltage", "400")]),
+                (Some("requestOutOfRange (0x31)"), vec![]),
+            ]
         );
+        assert_eq!(
+            (messages[0]["channel"].as_str(), messages[0]["node"].as_str(), &messages[0]["requestId"], &messages[0]["peerId"]),
+            (Some("0x7E0"), Some("BMS"), &serde_json::json!(0x7E0), &serde_json::json!(0x7E8))
+        );
+        let carrier = batch.iter().find(|e| e.get("uds").is_some()).expect("a frame carries the answer");
+        assert_eq!(carrier["frameId"], 0x7E8, "the ECU's frame finished it");
+        assert_eq!(carrier["signals"], serde_json::json!([]), "UDS values never pose as the carrier's");
+    }
+
+    /// The `vin` frame's request bytes pack to 0x22F190, which is also a CAN id
+    /// in the fixture.
+    #[test]
+    fn a_uds_frame_and_a_bus_frame_sharing_a_number_stay_apart() {
+        let bus_frame = FrameMessage { is_extended: true, ..can(0x22F190, 900_000, vec![7]) };
+        let frames: Vec<_> = std::iter::once(bus_frame).chain(uds_conversation()).collect();
+        let batch = decoded_uds("uds-apart", &frames);
+
+        let bus = batch.iter().find(|e| e["frameId"] == 0x22F190).expect("the bus frame decodes");
+        assert_eq!(bus["signals"].as_array().unwrap().len(), 1);
+        assert_eq!(bus["signals"][0]["name"], "Bus_Value");
+        assert!(bus.get("uds").is_none());
+        let vin = &uds_messages(&batch)[0]["records"][0];
+        assert_eq!((vin["frame"].as_str(), vin["signals"][0]["name"].as_str()), (Some("vin"), Some("VIN")));
+    }
+
+    #[test]
+    fn a_rewind_drops_a_half_read_uds_answer() {
+        let catalog = wslib_wiretap_catalogue::Catalogue::parse(UDS_CATALOGUE).expect("catalogue parses");
+        let session = "uds-rewind";
+        attach_catalog(session, None, catalog.clone());
+        let tunnels = tunnel_decoders(session).expect("the ISO-TP tunnel is read");
+        let frames = uds_conversation();
+        let fed = |frames: &[FrameMessage]| -> usize {
+            frames.iter().map(|f| feed_tunnels(&tunnels, &catalog, session, f, f.frame_id).len()).sum()
+        };
+        let vin_answered = (0..frames.len()).find(|&i| fed(&frames[i..=i]) > 0).expect("the VIN read is answered");
+        reset_tunnels(session);
+        fed(&frames[..vin_answered]);
+        reset_tunnels(session);
+        assert_eq!(fed(&frames[vin_answered..]), 2, "the VIN answer's tail alone is no message");
+        detach_catalog(session);
     }
 
     fn modbus_session() -> SessionTunnels {
-        SessionTunnels::new(HashMap::new(), true)
+        SessionTunnels::new(HashMap::new(), true, UdsTunnels::default())
     }
 
     /// The serial port is already framed, so each frame is one whole message —
@@ -1475,14 +1584,14 @@ allow_broadcast = true
             0x01, 0x03, 0x06, 0x02, 0x2B, 0x00, 0x00, 0x00, 0x64,
         ]));
 
-        let out = feed_tunnels(Some(&tunnels), &bare(), "test", &request, 0);
+        let out = feed_rtu(&tunnels, &bare(), "test", &request, 0);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].direction, wslib_modbus::Direction::Request);
         assert_eq!(out[0].start_register, Some(0x6B));
         assert_eq!(out[0].quantity, Some(3));
         assert!(out[0].crc_valid);
 
-        let out = feed_tunnels(Some(&tunnels), &bare(), "test", &response, 0);
+        let out = feed_rtu(&tunnels, &bare(), "test", &response, 0);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].direction, wslib_modbus::Direction::Response);
         // Carried over from the request: a read response has no address of its own.
@@ -1521,23 +1630,23 @@ bit_length = 16
         let broadcast = archive_frame(rtu(&[0x00, 0x60, 0x00, 0x00, 0x00, 0x05]));
 
         assert_eq!(
-            feed_tunnels(Some(&tunnels), &catalog, "test", &request, 0).len(),
+            feed_rtu(&tunnels, &catalog, "test", &request, 0).len(),
             1
         );
-        let out = feed_tunnels(Some(&tunnels), &catalog, "test", &response, 0);
+        let out = feed_rtu(&tunnels, &catalog, "test", &response, 0);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].start_register, Some(7815));
         let decoded = tunnel_signals::decode_message(&out[0], &catalog);
         assert!(decoded.signals.iter().any(|s| s.name == "First" && s.value == 0x1234 as f64));
         assert_eq!(decoded.transaction.frame, Some("block"));
 
-        let out = feed_tunnels(Some(&tunnels), &catalog, "test", &vendor, 0);
+        let out = feed_rtu(&tunnels, &catalog, "test", &vendor, 0);
         assert_eq!(out.len(), 1, "a vendor code frames without being declared");
         let decoded = tunnel_signals::decode_message(&out[0], &catalog);
         assert_eq!(decoded.transaction.register, None);
         assert!(!decoded.transaction.data.is_empty());
 
-        assert_eq!(feed_tunnels(Some(&tunnels), &catalog, "test", &broadcast, 0).len(), 1, "a broadcast is a message");
+        assert_eq!(feed_rtu(&tunnels, &catalog, "test", &broadcast, 0).len(), 1, "a broadcast is a message");
     }
 
     /// A live line publishes how it frames, and its `modbus_rtu` rows interpret
@@ -1548,7 +1657,7 @@ bit_length = 16
         let vendor = archive_frame(rtu(&[0x02, 0x65, 0x03, 0x00, 0x2E, 0x00, 0x0E]));
         let interpreted = |session: &str| {
             let tunnels = Arc::new(modbus_session());
-            feed_tunnels(Some(&tunnels), &bare(), session, &vendor, 0).len()
+            feed_rtu(&tunnels, &bare(), session, &vendor, 0).len()
         };
 
         set_serial_rtu_options("live-rtu-line", wslib_wiretap_catalogue::RtuSettings::default());
@@ -1565,7 +1674,7 @@ bit_length = 16
         let mut bytes = rtu(&[0x01, 0x03, 0x00, 0x6B, 0x00, 0x03]);
         *bytes.last_mut().expect("crc appended") ^= 0xFF;
 
-        let out = feed_tunnels(Some(&tunnels), &bare(), "test", &serial_frame(bytes), 0);
+        let out = feed_rtu(&tunnels, &bare(), "test", &serial_frame(bytes), 0);
         assert_eq!(out.len(), 1);
         assert!(!out[0].crc_valid);
     }
@@ -1574,9 +1683,9 @@ bit_length = 16
     /// happens to parse as Modbus must not be reported as a message.
     #[test]
     fn a_non_modbus_catalogue_interprets_nothing() {
-        let tunnels = Arc::new(SessionTunnels::new(HashMap::new(), false));
+        let tunnels = Arc::new(SessionTunnels::new(HashMap::new(), false, UdsTunnels::default()));
         let frame = serial_frame(rtu(&[0x01, 0x03, 0x00, 0x6B, 0x00, 0x03]));
-        assert!(feed_tunnels(Some(&tunnels), &bare(), "test", &frame, 0).is_empty());
+        assert!(feed_rtu(&tunnels, &bare(), "test", &frame, 0).is_empty());
     }
 
     /// The Modbus tab renders a message's id by its carrier: a CAN id, or a
@@ -1586,7 +1695,7 @@ bit_length = 16
         let (tunnels, catalog) = (Arc::new(modbus_session()), bare());
         let row = archive_frame(rtu(&[0x01, 0x03, 0x00, 0x6B, 0x00, 0x03]));
         let messages: Vec<TunnelMessage> =
-            feed_tunnels(Some(&tunnels), &catalog, "carrier", &row, 0).into_iter().map(|m| (m, None)).collect();
+            feed_rtu(&tunnels, &catalog, "carrier", &row, 0).into_iter().map(|m| TunnelMessage::ModbusRtu(m, None)).collect();
         let entry = decode_entry(&catalog, &row, None, &messages).expect("the message decodes");
         assert_eq!(serde_json::to_value(entry).unwrap()["protocol"], "modbus_rtu");
     }
@@ -1700,7 +1809,7 @@ byte_order = "big"
         let tunnels = Arc::new(modbus_session());
         for bytes in [vec![0x01, 0x03], vec![0x01, 0x03, 0x00, 0x6B, 0x00]] {
             assert!(
-                feed_tunnels(Some(&tunnels), &bare(), "test", &serial_frame(bytes), 0).is_empty()
+                feed_rtu(&tunnels, &bare(), "test", &serial_frame(bytes), 0).is_empty()
             );
         }
     }
@@ -1711,14 +1820,14 @@ byte_order = "big"
     fn a_framed_serial_port_interprets_the_catalogues_vendor_codes() {
         let tunnels = Arc::new(modbus_session());
         let vendor = serial_frame(rtu(&[0x01, 0x60, 0x00, 0x01, 0x0A]));
-        assert!(feed_tunnels(Some(&tunnels), &bare(), "test", &vendor, 0).is_empty());
+        assert!(feed_rtu(&tunnels, &bare(), "test", &vendor, 0).is_empty());
         let catalog = wslib_wiretap_catalogue::Catalogue::parse(
             "[meta]\nname = \"x\"\n[meta.modbus.function_code.0x60]\n",
         )
         .expect("catalogue parses");
         let tunnels = Arc::new(modbus_session());
         assert_eq!(
-            feed_tunnels(Some(&tunnels), &catalog, "test", &vendor, 0).len(),
+            feed_rtu(&tunnels, &catalog, "test", &vendor, 0).len(),
             1
         );
     }
@@ -2266,7 +2375,7 @@ factor = 1e10
 
     /// `DecodedSignals` bytes for every entry shape: header fields and a source
     /// address, a mux and a mirror verdict, a tunnel message with its latency,
-    /// a checksum, and the unmatched and short entries.
+    /// a checksum, the unmatched and short entries, and UDS exchanges.
     fn golden_batches() -> Vec<String> {
         let headered = wslib_wiretap_catalogue::Catalogue::parse(HEADERED).expect("catalogue parses");
         let unmatched = FrameMessage { source_address: Some(0x42), ..can(0x18EE0042, 7, vec![9]) };
@@ -2301,7 +2410,14 @@ factor = 1e10
             None,
         );
 
-        [headered_batch, mirror_entry, tunnel_batch, serial_batch]
+        let uds = wslib_wiretap_catalogue::Catalogue::parse(UDS_CATALOGUE).expect("catalogue parses");
+        let session = "golden-uds";
+        attach_catalog(session, None, uds.clone());
+        let tunnels = tunnel_decoders(session);
+        let uds_batch = encode_decoded_batch(session, &uds_conversation(), &uds, None, tunnels.as_ref(), false, None);
+        detach_catalog(session);
+
+        [headered_batch, mirror_entry, tunnel_batch, serial_batch, uds_batch]
             .into_iter()
             .map(|bytes| String::from_utf8(bytes).unwrap())
             .collect()

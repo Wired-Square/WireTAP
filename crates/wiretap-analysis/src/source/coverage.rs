@@ -125,6 +125,50 @@ pub struct CoverageReport {
     /// Over the catalogue's directly-defined signals, not mirror or copy
     /// duplicates.
     pub confidence: ConfidenceTally,
+    /// The UDS frames, apart from the bus frames: their `frame_id` is request
+    /// bytes, which no inventory row is keyed by, so none is judged present.
+    pub uds: Vec<UdsFrameCoverage>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct UdsFrameCoverage {
+    pub key: String,
+    pub name: Option<String>,
+    pub node: Option<String>,
+    /// As the catalogue writes it, `22 F1 90`.
+    pub request: Option<String>,
+    pub signals: Vec<SignalCoverage>,
+}
+
+impl From<&Frame> for UdsFrameCoverage {
+    fn from(f: &Frame) -> Self {
+        Self {
+            key: f.key.clone(),
+            name: f.name.clone(),
+            node: f.uds_node.clone(),
+            request: f.uds_request.as_ref().map(|bytes| {
+                bytes
+                    .iter()
+                    .map(|b| format!("{b:02X}"))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            }),
+            signals: signal_coverage(&f.own_signals()),
+        }
+    }
+}
+
+fn signal_coverage(signals: &[&wslib_wiretap_catalogue::Signal]) -> Vec<SignalCoverage> {
+    signals
+        .iter()
+        .filter_map(|s| {
+            s.name.clone().map(|name| SignalCoverage {
+                name,
+                confidence: s.confidence.into(),
+            })
+        })
+        .collect()
 }
 
 /// A frame's catalogue name, falling back to the transmitter.
@@ -457,15 +501,7 @@ pub async fn catalog_coverage<S: PayloadSource>(
             count: seen.count,
             first_us: seen.first_us,
             last_us: seen.last_us,
-            signals: sigs
-                .iter()
-                .filter_map(|s| {
-                    s.name.clone().map(|name| SignalCoverage {
-                        name,
-                        confidence: s.confidence.into(),
-                    })
-                })
-                .collect(),
+            signals: signal_coverage(&sigs),
             byte_roles,
         });
     }
@@ -529,6 +565,7 @@ pub async fn catalog_coverage<S: PayloadSource>(
         missing,
         uncatalogued,
         confidence,
+        uds: catalog.uds_frames().map(UdsFrameCoverage::from).collect(),
     })
 }
 

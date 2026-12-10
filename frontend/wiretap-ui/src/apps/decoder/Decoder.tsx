@@ -7,7 +7,7 @@ import i18n from "i18next";
 import { useSettings } from "../../hooks/useSettings";
 import { useAllIOProfiles } from "../../hooks/useAllIOProfiles";
 import { useFrameIdFormat, withFrameIdFormat } from "../../hooks/useFrameIdFormat";
-import { useDecoderStore, getDecodedFrames, getDecodedPerSource, getUnmatchedFrames, getFilteredFrames, getTunnelTransactions } from "../../stores/decoderStore";
+import { useDecoderStore, getDecodedFrames, getDecodedPerSource, getUnmatchedFrames, getFilteredFrames, getTunnelTransactions, getUdsFrames, getUdsMessages } from "../../stores/decoderStore";
 import { useIOSessionManager, type SessionReconfigurationInfo } from '../../hooks/useIOSessionManager';
 import { useIOSourcePickerHandlers } from '../../hooks/useIOSourcePickerHandlers';
 import { useMenuSessionControl } from '../../hooks/useMenuSessionControl';
@@ -122,6 +122,9 @@ function DecoderInner() {
   const filteredFrames = getFilteredFrames();
   const tunnelTransactions = getTunnelTransactions();
   const hasTunnel = useDecoderStore((state) => state.hasTunnel);
+  const udsMessages = getUdsMessages();
+  const udsFrames = getUdsFrames();
+  const hasUdsTunnel = useDecoderStore((state) => state.hasUdsTunnel);
   const startTime = useDecoderStore((state) => state.startTime);
   const endTime = useDecoderStore((state) => state.endTime);
   const currentTime = useDecoderStore((state) => state.currentTime);
@@ -992,6 +995,9 @@ function DecoderInner() {
           filteredFrames={filteredFrames}
           tunnelTransactions={tunnelTransactions}
           hasTunnel={hasTunnel || (capabilities?.traits?.protocols ?? []).some(isMessageProtocol)}
+          udsMessages={udsMessages}
+          udsFrames={udsFrames}
+          hasUdsTunnel={hasUdsTunnel}
           isReady={isReady}
           playbackState={getPlaybackState()}
           playbackDirection={playbackDirection}

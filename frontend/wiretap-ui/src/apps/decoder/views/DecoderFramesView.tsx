@@ -19,8 +19,9 @@ import AppTabView, { type TabDefinition, type ProtocolBadge } from "../../../com
 import type { TimelineMarkers } from "../../../components/TimelineScrubber";
 import HeaderFieldFilter from "../../../components/HeaderFieldFilter";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ContextMenu";
-import type { DecodedFrame, DecodedSignal, DecoderViewMode, UnmatchedFrame, FilteredFrame, MirrorValidationEntry, TunnelTransaction } from "../../../stores/decoderStore";
+import type { DecodedFrame, DecodedSignal, DecoderViewMode, UnmatchedFrame, FilteredFrame, MirrorValidationEntry, TunnelTransaction, UdsFrameValues, UdsMessage } from "../../../stores/decoderStore";
 import DecoderTunnelView from "./DecoderTunnelView";
+import DecoderUdsView from "./DecoderUdsView";
 import { useDecoderStore, MAX_TUNNEL_TRANSACTIONS } from "../../../stores/decoderStore";
 import { useSettingsStore } from "../../../apps/settings/stores/settingsStore";
 import { useTransmitStore, type CanEditorState } from "../../../stores/transmitStore";
@@ -74,6 +75,11 @@ type Props = {
    *  declared, not what has arrived, so the tab is there before the first message
    *  and stays after a clear. */
   hasTunnel?: boolean;
+  /** UDS read from the catalogue's ISO-TP tunnels; shown in the UDS tab, which
+   *  is there whenever the catalogue declares one. */
+  udsMessages?: UdsMessage[];
+  udsFrames?: Map<string, UdsFrameValues>;
+  hasUdsTunnel?: boolean;
 
   // Playback controls (for buffer replay)
   isReady: boolean;
@@ -855,6 +861,9 @@ export default function DecoderFramesView({
   filteredFrames = [],
   tunnelTransactions = [],
   hasTunnel = false,
+  udsMessages = [],
+  udsFrames = new Map(),
+  hasUdsTunnel = false,
   isReady,
   playbackState,
   playbackDirection = "forward",
@@ -1022,8 +1031,16 @@ export default function DecoderFramesView({
         countPrefix: tunnelTransactions.length >= MAX_TUNNEL_TRANSACTIONS ? '>' : undefined,
       });
     }
+    if (hasUdsTunnel) {
+      tabDefs.push({
+        id: 'uds',
+        label: t("udsView.tab"),
+        count: udsMessages.length,
+        countPrefix: udsMessages.length >= MAX_TUNNEL_TRANSACTIONS ? '>' : undefined,
+      });
+    }
     return tabDefs;
-  }, [selectedFrames.length, unmatchedFrames.length, filteredFrames.length, deselectedFrames.length, hasTunnel, tunnelTransactions.length, t]);
+  }, [selectedFrames.length, unmatchedFrames.length, filteredFrames.length, deselectedFrames.length, hasTunnel, tunnelTransactions.length, hasUdsTunnel, udsMessages.length, t]);
 
   // Track active tab - use prop if provided, otherwise local state
   const [localActiveTab, setLocalActiveTab] = useState<string>('signals');
@@ -1544,6 +1561,13 @@ export default function DecoderFramesView({
         ) : activeTab === 'tunnel' ? (
           <DecoderTunnelView
             transactions={tunnelTransactions}
+            displayFrameIdFormat={displayFrameIdFormat}
+            useLocalTimezone={useLocalTimezone}
+          />
+        ) : activeTab === 'uds' ? (
+          <DecoderUdsView
+            messages={udsMessages}
+            frames={udsFrames}
             displayFrameIdFormat={displayFrameIdFormat}
             useLocalTimezone={useLocalTimezone}
           />

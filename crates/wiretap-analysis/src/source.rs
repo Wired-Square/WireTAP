@@ -22,7 +22,7 @@ mod memory;
 
 pub use coverage::{
     catalog_coverage, ConfidenceTally, CoverageConfidence, CoverageReport, MissingFrame,
-    PresentFrame, SignalCoverage, UncataloguedFrame,
+    PresentFrame, SignalCoverage, UdsFrameCoverage, UncataloguedFrame,
 };
 #[cfg(feature = "testing")]
 pub use memory::MemorySource;

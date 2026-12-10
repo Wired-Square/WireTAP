@@ -5,6 +5,7 @@ import type { DecodedMirrorVerdict } from "./DecodedMirrorVerdict";
 import type { DecodedMuxSelector } from "./DecodedMuxSelector";
 import type { DecodedSignalValue } from "./DecodedSignalValue";
 import type { DecodedTunnelMessage } from "./DecodedTunnelMessage";
+import type { DecodedUdsMessage } from "./DecodedUdsMessage";
 
 export type DecodedFrameMsg = { bus: number, 
 /**
@@ -26,4 +27,8 @@ t: number,
 /**
  * The tunnel messages this frame completed.
  */
-tunnel?: Array<DecodedTunnelMessage>, };
+tunnel?: Array<DecodedTunnelMessage>, 
+/**
+ * The UDS messages this frame finished.
+ */
+uds?: Array<DecodedUdsMessage>, };

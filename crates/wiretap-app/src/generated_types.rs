@@ -551,6 +551,13 @@ fn decoded_signals_entries_serialise_as_declared() {
             each(entry, "selectors").for_each(assert_declared::<DecodedMuxSelector>);
             each(entry, "headerFields").for_each(assert_declared::<DecodedHeaderField>);
             each(entry, "tunnel").for_each(assert_declared::<DecodedTunnelMessage>);
+            for uds in each(entry, "uds") {
+                assert_declared::<crate::ws::uds_tunnel::DecodedUdsMessage>(uds);
+                for record in each(uds, "records") {
+                    assert_declared::<crate::ws::uds_tunnel::DecodedUdsRecord>(record);
+                    each(record, "signals").for_each(assert_declared::<DecodedSignalValue>);
+                }
+            }
             entry.get("mirror").into_iter().for_each(assert_declared::<DecodedMirrorVerdict>);
             entry.get("checksum").into_iter().for_each(assert_declared::<ChecksumVerdict>);
         }

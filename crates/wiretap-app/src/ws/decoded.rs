@@ -10,6 +10,7 @@ use wslib_wiretap_catalogue::MirrorVerdict;
 use wslib_checksum::ChecksumValidationResult;
 
 use super::tunnel_signals::DecodedTunnelMessage;
+use super::uds_tunnel::DecodedUdsMessage;
 
 #[derive(Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -156,6 +157,10 @@ pub struct DecodedFrameMsg<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub tunnel: Option<Vec<DecodedTunnelMessage<'a>>>,
+    /// The UDS messages this frame finished.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub uds: Option<Vec<DecodedUdsMessage>>,
 }
 
 #[derive(Serialize, Clone, Copy)]
