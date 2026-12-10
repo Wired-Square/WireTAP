@@ -23,7 +23,7 @@ import { Card } from "../../../../components/Card";
 import { Table } from "../../../../components/Table";
 import { UdsOutcome } from "../../../../components/UdsOutcome";
 import { useFrameIdFormat } from "../../../../hooks/useFrameIdFormat";
-import { byteToHex } from "../../../../utils/byteUtils";
+import { byteToHex, spacedHex } from "../../../../utils/byteUtils";
 import { formatDeltaUs, formatHumanUs } from "../../../../utils/timeFormat";
 import type {
   UdsBusConversation,
@@ -48,8 +48,6 @@ const SAFETY_TONES: Record<UdsSafety, BadgeTone> = {
   stateChanging: "warning",
   destructive: "danger",
 };
-
-const spacedHex = (bytes: number[]) => bytes.map(byteToHex).join(" ");
 
 const withUnit = (value: string, unit: string | null) => (unit ? `${value} ${unit}` : value);
 

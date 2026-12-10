@@ -30,6 +30,7 @@ fn catalogue_reports_match_their_goldens() {
         ("catalog/report-legacy.toml", "report-legacy"),
         ("catalog/modbus.toml", "modbus"),
         ("catalog/serial.toml", "serial"),
+        ("catalog/uds-pack.toml", "uds-pack"),
     ] {
         let text = std::fs::read_to_string(format!("{FIXTURES}/{fixture}")).unwrap();
         for (format, ext) in FORMATS {

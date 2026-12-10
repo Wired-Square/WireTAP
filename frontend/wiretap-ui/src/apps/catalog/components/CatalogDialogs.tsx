@@ -16,6 +16,11 @@ import ConfirmDeleteDialog from "../../../dialogs/ConfirmDeleteDialog";
 import ExportCatalogDialog from "../dialogs/ExportCatalogDialog";
 import ValidationErrorsDialog from "../dialogs/ValidationErrorsDialog";
 import UnifiedConfigDialog from "../dialogs/UnifiedConfigDialog";
+import TunnelEditDialog from "../dialogs/TunnelEditDialog";
+import UdsEntryDialog from "../dialogs/UdsEntryDialog";
+import UdsConfigDialog from "../dialogs/UdsConfigDialog";
+import { udsEntryAt } from "../udsForms";
+import { frameByKey } from "../../../utils/catalogFrames";
 import type { TomlNode, ChecksumAlgorithm } from "../types";
 import { hasFrames } from "../model";
 import type { SignalFields, MuxFields } from "../../../types/catalogEdit";
@@ -107,6 +112,9 @@ export default function CatalogDialogs({
   const setCanDefaultEndianness = useCatalogEditorStore((s) => s.setCanDefaultEndianness);
   const canDefaultInterval = useCatalogEditorStore((s) => s.forms.canDefaultInterval);
   const setCanDefaultInterval = useCatalogEditorStore((s) => s.setCanDefaultInterval);
+  const catalog = useCatalogEditorStore((s) => s.tree.catalog);
+  const availablePeers = useCatalogEditorStore((s) => s.ui.availablePeers);
+  const { tunnelFrameKey, udsEntryTarget } = dialogPayload;
 
   return (
     <>
@@ -356,6 +364,36 @@ export default function CatalogDialogs({
         onCancel={() => closeDialog("config")}
         onSave={handlers.handleSaveConfig}
       />
+
+      {dialogs.tunnelEdit && tunnelFrameKey && (
+        <TunnelEditDialog
+          open={dialogs.tunnelEdit}
+          frameKey={tunnelFrameKey}
+          tunnel={frameByKey(catalog, "can", tunnelFrameKey)?.tunnel}
+          availableNodes={availablePeers}
+          onCancel={() => closeDialog("tunnelEdit")}
+          onSave={(form) => handlers.handleSaveTunnel(tunnelFrameKey, form)}
+        />
+      )}
+
+      {dialogs.udsEntryEdit && udsEntryTarget && (
+        <UdsEntryDialog
+          open={dialogs.udsEntryEdit}
+          target={udsEntryTarget}
+          entry={udsEntryAt(catalog, udsEntryTarget)}
+          onCancel={() => closeDialog("udsEntryEdit")}
+          onSave={(form) => handlers.handleSaveUdsEntry(udsEntryTarget, form)}
+        />
+      )}
+
+      {dialogs.udsConfigEdit && (
+        <UdsConfigDialog
+          open={dialogs.udsConfigEdit}
+          config={{ defaultByteOrder: catalog?.uds?.defaultByteOrder, dtcFormat: catalog?.uds?.dtcFormat }}
+          onCancel={() => closeDialog("udsConfigEdit")}
+          onSave={handlers.handleSaveUdsConfig}
+        />
+      )}
 
     </>
   );

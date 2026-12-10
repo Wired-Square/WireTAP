@@ -11,6 +11,7 @@ import MuxView, { MuxViewProps } from "./MuxView";
 import MuxCaseView, { MuxCaseViewProps } from "./MuxCaseView";
 import NodeView, { NodeViewProps } from "./NodeView";
 import SignalView, { SignalViewProps } from "./SignalView";
+import UdsFrameView, { UdsFrameViewProps } from "./UdsFrameView";
 import GenericChildrenView, { GenericChildrenViewProps } from "./GenericChildrenView";
 
 export type EditorViewRouterProps = {
@@ -26,6 +27,7 @@ export type EditorViewRouterProps = {
   muxCaseProps: MuxCaseViewProps;
   nodeProps: NodeViewProps;
   signalProps: SignalViewProps;
+  udsFrameProps: UdsFrameViewProps;
   genericChildrenProps: GenericChildrenViewProps;
 
   // For node types not yet migrated
@@ -44,6 +46,7 @@ export default function EditorViewRouter({
   muxCaseProps,
   nodeProps,
   signalProps,
+  udsFrameProps,
   genericChildrenProps,
   fallback,
 }: EditorViewRouterProps) {
@@ -66,6 +69,8 @@ export default function EditorViewRouter({
       return <NodeView {...nodeProps} />;
     case "signal":
       return <SignalView {...signalProps} />;
+    case "uds-frame":
+      return <UdsFrameView {...udsFrameProps} />;
     default:
       // For node types not yet migrated, show a generic children browser when possible.
       if (selectedNode.children && selectedNode.children.length > 0) {

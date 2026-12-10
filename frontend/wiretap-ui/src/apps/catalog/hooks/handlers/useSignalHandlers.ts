@@ -115,9 +115,20 @@ export function useSignalHandlers({
   const handleSaveSignal = async () => {
     if (!currentIdForSignal) return;
 
-    const errors = await validateSignalWs({ ...signalFields, endianness: signalFields.byteOrder });
+    const { name, startBit, bitLength, byteOrder, min, max, format, enum: enumMap } = signalFields;
+    const errors = await validateSignalWs({
+      name,
+      start_bit: startBit,
+      bit_length: bitLength,
+      endianness: byteOrder || undefined,
+      min,
+      max,
+      format,
+      enum: enumMap,
+    });
     if (errors.length > 0) {
       setValidation(errors);
+      openDialog("validationErrors");
       return;
     }
 

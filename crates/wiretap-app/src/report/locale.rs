@@ -138,6 +138,7 @@ impl ReportLocale {
             "modbus" => "reports:protocol.modbus",
             "modbus_rtu" => "reports:protocol.modbusRtu",
             "serial" => "reports:protocol.serial",
+            "uds" => "reports:protocol.uds",
             other => return other.into(),
         };
         self.label(key)

@@ -1,0 +1,75 @@
+<h1>Catalogue Report — uds-pack</h1>
+<section class="level-2">
+<h2>Summary</h2>
+<table class="fields">
+<tr><th>Version</th><td>1</td></tr>
+<tr><th>Frames</th><td>5 frames (2 CAN, 3 UDS)</td></tr>
+<tr><th>Multiplexed</th><td>0 frames</td></tr>
+<tr><th>Signals</th><td>3 (0 enum)</td></tr>
+<tr><th>Confidence</th><td>0 high, 0 medium, 0 low, 3 none</td></tr>
+<tr><th>Byte order</th><td>CAN little-endian, UDS big-endian</td></tr>
+</table>
+</section>
+<section class="level-2">
+<h2>CAN frames</h2>
+<section class="level-3">
+<h3>0x7E0</h3>
+<table class="fields">
+<tr><th>Length</th><td>8 bytes</td></tr>
+</table>
+</section>
+<section class="level-3">
+<h3>0x7E2</h3>
+<table class="fields">
+<tr><th>Length</th><td>8 bytes</td></tr>
+</table>
+</section>
+</section>
+<section class="level-2">
+<h2>UDS frames</h2>
+<section class="level-3">
+<h3>pack_voltage</h3>
+<table class="fields">
+<tr><th>Length</th><td>2 bytes</td></tr>
+<tr><th>Request</th><td>22 01 00</td></tr>
+<tr><th>Describes</th><td>the answer</td></tr>
+<tr><th>ECU</th><td>every ECU in the file</td></tr>
+</table>
+<table>
+<thead><tr><th>Bits</th><th>Signal</th><th>Scale</th><th>Unit</th><th>Signed</th><th>Order</th><th>Confidence</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>0/16</td><td><code>PackVoltage</code></td><td>×0.1</td><td>V</td><td>no</td><td><span class="badge end-default">BE</span></td><td><span class="badge conf-none">none</span></td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section class="level-3">
+<h3>cell_block_7</h3>
+<table class="fields">
+<tr><th>Length</th><td>2 bytes</td></tr>
+<tr><th>Request</th><td>22 04 07</td></tr>
+<tr><th>Describes</th><td>the answer</td></tr>
+<tr><th>ECU</th><td>BMS</td></tr>
+</table>
+<table>
+<thead><tr><th>Bits</th><th>Signal</th><th>Scale</th><th>Unit</th><th>Signed</th><th>Order</th><th>Confidence</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>0/16</td><td><code>CellMillivolts</code></td><td>—</td><td>mV</td><td>no</td><td><span class="badge end-default">BE</span></td><td><span class="badge conf-none">none</span></td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section class="level-3">
+<h3>vin</h3>
+<table class="fields">
+<tr><th>Length</th><td>17 bytes</td></tr>
+<tr><th>Request</th><td>22 F1 90</td></tr>
+<tr><th>Describes</th><td>the answer</td></tr>
+<tr><th>ECU</th><td>BMS</td></tr>
+</table>
+<table>
+<thead><tr><th>Bits</th><th>Signal</th><th>Scale</th><th>Unit</th><th>Signed</th><th>Order</th><th>Confidence</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>0/136</td><td><code>VIN</code></td><td>—</td><td></td><td>no</td><td><span class="badge end-default">BE</span></td><td><span class="badge conf-none">none</span></td><td></td></tr>
+</tbody>
+</table>
+</section>
+</section>

@@ -2,6 +2,7 @@
 
 import type { ChecksumAlgorithm as CA } from "../../utils/analysis/checksums";
 import type { CatalogueProtocol, Frame, FrameChecksum, Mux, MuxCase, NodeDef, Signal } from "../../types/catalogModel";
+import type { UdsSide } from "../../generated/UdsSide";
 
 // Re-export checksum type for consumers
 export type ChecksumAlgorithm = CA;
@@ -16,6 +17,7 @@ export type TomlNodeType =
   | "can-frame"
   | "modbus-frame"
   | "serial-frame"
+  | "uds-frame"
   | "node"
   | "mux"
   | "mux-case";
@@ -68,8 +70,21 @@ export interface SerialConfig {
   // NOTE: encoding comes from SerialProtocolConfig ([frame.serial.config]), not here
 }
 
+/** A UDS frame's own keys, bytes as the user types them. */
+export interface UdsFrameConfig {
+  protocol: "uds";
+  key: string;
+  name?: string;
+  node?: string;
+  request: string;
+  side: UdsSide;
+  response?: string;
+  sessions?: string;
+  security?: string;
+}
+
 /** Union of all protocol configs (discriminated by 'protocol' field) */
-export type ProtocolConfig = CANConfig | ModbusConfig | SerialConfig;
+export type ProtocolConfig = CANConfig | ModbusConfig | SerialConfig | UdsFrameConfig;
 
 /** A node of the editor's tree: a path into the document and the part of the
  *  served model it shows. */

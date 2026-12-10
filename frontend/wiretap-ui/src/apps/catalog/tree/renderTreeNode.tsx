@@ -3,7 +3,7 @@
 import React from "react";
 import {
   ChevronDown, ChevronRight, Link2, Layers,
-  Network, Server, Cable, Zap, Lock, ClipboardList, User, Shuffle, MapPin,
+  Network, Server, Cable, Stethoscope, Zap, Lock, ClipboardList, User, Shuffle, MapPin,
   type LucideIcon,
 } from "lucide-react";
 import { iconMd, iconSm } from "../../../styles/spacing";
@@ -11,6 +11,7 @@ import i18n from "../../../i18n";
 import { hoverLight } from "../../../styles";
 import { textMuted, textSecondary } from "../../../styles/colourTokens";
 import { formatFrameId as formatId } from "../../../utils/frameIds";
+import { spacedHex } from "../../../utils/byteUtils";
 import type { TomlNode } from "../types";
 import { nodeLabel } from "./treeUtils";
 import { IconButton } from "../../../components/Button";
@@ -37,6 +38,7 @@ const NODE_ICON: Record<string, { Icon: LucideIcon; cls: string }> = {
   "can-frame":     { Icon: Network,  cls: "text-green" },
   "modbus-frame":  { Icon: Server,   cls: "text-amber" },
   "serial-frame":  { Icon: Cable,    cls: "text-purple" },
+  "uds-frame":     { Icon: Stethoscope, cls: "text-cyan" },
   signal:          { Icon: Zap,           cls: "text-amber" },
   checksum:        { Icon: Lock,          cls: textMuted },
   meta:            { Icon: ClipboardList, cls: textMuted },
@@ -142,7 +144,16 @@ export function createRenderTreeNode({
                   <span>{node.key}</span>
                 </span>
               );
-            })() : node.type === "mux" && mux ? (() => {
+            })() : node.type === "uds-frame" && frame ? (
+              <span className="flex items-center gap-1.5">
+                {frame.udsRequest && (
+                  <Badge size="sm" mono className="font-semibold tabular-nums">
+                    {spacedHex(frame.udsRequest)}
+                  </Badge>
+                )}
+                <span>{node.key}</span>
+              </span>
+            ) : node.type === "mux" && mux ? (() => {
               const truncatedNote = note(30);
               return (
                 <span className="flex flex-col">

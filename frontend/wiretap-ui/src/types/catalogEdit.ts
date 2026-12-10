@@ -12,3 +12,7 @@ export type { MuxFields } from "../generated/MuxFields";
 export type { SerialChecksumFields } from "../generated/SerialChecksumFields";
 export type { SerialConfigFields } from "../generated/SerialConfigFields";
 export type { SignalFields } from "../generated/SignalFields";
+export type { TunnelFields } from "../generated/TunnelFields";
+export type { UdsConfigFields } from "../generated/UdsConfigFields";
+export type { UdsEntryFields } from "../generated/UdsEntryFields";
+export type { UdsTableName } from "../generated/UdsTableName";

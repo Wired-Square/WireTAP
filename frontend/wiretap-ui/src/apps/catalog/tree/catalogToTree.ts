@@ -4,14 +4,15 @@
 // path into the document (what the edit ops target) and the part of the model
 // it shows. Nothing is renamed or re-derived here.
 
-import type { Catalog, Frame, Signal, Mux, FrameChecksum, NodeDef } from "../../../types/catalogModel";
-import type { TomlNode, TomlNodeType, ProtocolType } from "../types";
+import type { Catalog, Frame, Signal, Mux, FrameChecksum, NodeDef, Protocol } from "../../../types/catalogModel";
+import type { TomlNode, TomlNodeType } from "../types";
 import i18n from "../../../i18n";
 
-const FRAME_NODE_TYPE: Record<ProtocolType, TomlNodeType> = {
+const FRAME_NODE_TYPE: Record<Protocol, TomlNodeType> = {
   can: "can-frame",
   modbus: "modbus-frame",
   serial: "serial-frame",
+  uds: "uds-frame",
 };
 
 const startBitOf = (n: TomlNode) => n.metadata?.mux?.startBit ?? n.metadata?.signal?.startBit ?? 0;
@@ -59,7 +60,7 @@ function checksumNode(checksum: FrameChecksum, index: number, framePath: string[
   };
 }
 
-function frameNode(frame: Frame, protocol: ProtocolType): TomlNode {
+function frameNode(frame: Frame, protocol: Protocol): TomlNode {
   const framePath = ["frame", protocol, frame.key];
   const children: TomlNode[] = [];
   if (frame.mux) children.push(muxNode(frame.mux, framePath, [], !!frame.inheritedFields?.includes("mux")));
@@ -84,9 +85,9 @@ function nodeSection(nodes: NodeDef[]): TomlNode {
   };
 }
 
-const PROTOCOLS: ProtocolType[] = ["can", "modbus", "serial"];
+const PROTOCOLS: Protocol[] = ["can", "modbus", "serial", "uds"];
 
-/** `meta` first, then `frame` (a section per protocol with frames) and `node`. */
+/** `meta` first, then `frame` (a section per protocol with frames, UDS frames apart by key) and `node`. */
 export function catalogToTree(catalog: Catalog): TomlNode[] {
   const tree: TomlNode[] = [{ key: "meta", type: "meta", path: ["meta"] }];
   const sections = PROTOCOLS.flatMap((protocol): TomlNode[] => {

@@ -943,6 +943,7 @@ mod tests {
             ("catalog/modbus.toml", "catalog/modbus.catalog.json"),
             ("catalog/serial.toml", "catalog/serial.catalog.json"),
             ("catalog/uds.toml", "catalog/uds.catalog.json"),
+            ("catalog/uds-pack.toml", "catalog/uds-pack.catalog.json"),
         ] {
             assert_serves(toml, served_json);
         }
@@ -1234,5 +1235,133 @@ mod tests {
     fn saving_metadata_keeps_a_crlf_file_crlf() {
         let original = META_WITH_COMMENTS.replace('\n', "\r\n");
         assert_eq!(set_meta_version(&original), original.replace("version = 1 #", "version = 2 #"));
+    }
+
+    /// Every op a golden case sent, in order, wherever its result holds them.
+    fn ops_in(value: &serde_json::Value) -> Vec<serde_json::Value> {
+        match value {
+            serde_json::Value::Object(map) if map.contains_key("op") => vec![value.clone()],
+            serde_json::Value::Object(map) => map.values().flat_map(ops_in).collect(),
+            serde_json::Value::Array(items) => items.iter().flat_map(ops_in).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// `udsAuthoring.json`'s case named from `prefix`: its fixture parsed before, and after its ops.
+    fn uds_authored(prefix: &str) -> (serde_json::Value, serde_json::Value) {
+        let golden: serde_json::Value = serde_json::from_str(&fixture("catalog/udsAuthoring.json")).expect("golden");
+        let case = golden["cases"].as_array().unwrap().iter().find(|c| c["name"].as_str().unwrap().starts_with(prefix)).expect(prefix);
+        let original = fixture(case["input"]["fixture"].as_str().unwrap());
+        let edited = command("catalog.edits", serde_json::json!({ "content": original, "ops": ops_in(&case["expected"]) }));
+        (parsed(original.into()), parsed(edited))
+    }
+
+    fn uds_frame<'a>(model: &'a serde_json::Value, key: &str) -> &'a serde_json::Value {
+        model["frames"].as_array().unwrap().iter().find(|f| f["protocol"] == "uds" && f["key"] == key).unwrap_or(&serde_json::Value::Null)
+    }
+
+    fn tunnel_of(model: &serde_json::Value, key: &str) -> serde_json::Value {
+        let frame = model["frames"].as_array().unwrap().iter().find(|f| f["protocol"] == "can" && f["key"] == key).expect(key);
+        frame["tunnel"].clone()
+    }
+
+    #[test]
+    fn the_editors_uds_frame_saves_land_as_the_form_said() {
+        let without_flags = |mut model: serde_json::Value| {
+            model["frames"].as_array_mut().unwrap().iter_mut().for_each(|f| {
+                f.as_object_mut().unwrap().remove("inheritedFields");
+            });
+            model
+        };
+        let (before, after) = uds_authored("Saving every UDS frame unchanged");
+        assert_eq!(without_flags(after), without_flags(before));
+
+        let (_, after) = uds_authored("Adding a UDS frame");
+        let soc = uds_frame(&after, "soc");
+        assert_eq!(
+            (&soc["udsRequest"], &soc["udsNode"], &soc["name"], &soc["udsSessions"], &soc["udsSecurity"], &soc["length"], &soc["notes"]),
+            (&serde_json::json!([0x22, 1, 1]), &serde_json::json!("BMS"), &serde_json::json!("State of charge"), &serde_json::json!([3]), &serde_json::json!(1), &serde_json::json!(1), &serde_json::json!(["Percent"])),
+        );
+
+        let (_, after) = uds_authored("Renaming a UDS frame");
+        assert!(uds_frame(&after, "cell_block_7").is_null());
+        let moved = uds_frame(&after, "cell_block_8");
+        assert_eq!((&moved["udsRequest"], moved.get("udsNode")), (&serde_json::json!([0x22, 4, 8]), None));
+        assert_eq!(moved["signals"][0]["name"], "CellMillivolts");
+
+        let (_, after) = uds_authored("A signal added to a UDS frame");
+        let names: Vec<_> = uds_frame(&after, "pack_voltage")["signals"].as_array().unwrap().iter().map(|s| s["name"].clone()).collect();
+        assert_eq!(names, ["PackVoltage", "PackCurrent"]);
+    }
+
+    #[test]
+    fn the_editors_tunnel_edits_land_as_the_form_said() {
+        let (_, after) = uds_authored("Editing an ISO-TP tunnel");
+        assert_eq!(
+            tunnel_of(&after, "0x7E0"),
+            serde_json::json!({ "protocol": "isoTp", "peer": 0x7E8, "addressing": "extended", "address": 0xF1, "functional": 0x7DF, "notes": ["Gateway"] }),
+        );
+
+        let (_, after) = uds_authored("Adding a tunnel to a frame without one");
+        assert_eq!(
+            tunnel_of(&after, "0x100"),
+            serde_json::json!({ "protocol": "modbusRtu", "deviceAddress": 3, "vendorFunctions": [0x41, 0x42], "allowBroadcast": true }),
+        );
+
+        let (_, after) = uds_authored("Removing a tunnel");
+        assert!(tunnel_of(&after, "0x7E0").is_null());
+
+        let (before, after) = uds_authored("An id the catalogue cannot read");
+        assert_eq!(after, before);
+    }
+
+    #[test]
+    fn the_editors_uds_table_edits_land_as_the_form_said() {
+        let (_, after) = uds_authored("The UDS defaults");
+        assert_eq!((&after["uds"]["defaultByteOrder"], &after["uds"]["dtcFormat"]), (&serde_json::json!("little"), &serde_json::json!("j2012")));
+        assert_eq!(after["effectiveDefaults"]["udsByteOrder"], "little");
+
+        let (_, after) = uds_authored("UDS table entries");
+        let tables = &after["uds"]["tables"];
+        assert_eq!(tables["sessions"]["2"]["name"], "Programming");
+        assert_eq!(tables["services"]["186"], serde_json::json!({ "name": "Vendor log read", "safety": "destructive", "notes": ["Erases the log"] }));
+        assert!(tables.get("nrcs").is_none(), "{tables}");
+        let bms = after["nodes"].as_array().unwrap().iter().find(|n| n["name"] == "BMS").unwrap();
+        assert_eq!(bms["uds"]["securityLevels"], serde_json::json!({ "3": { "name": "Workshop" } }));
+    }
+
+    /// `signalSaves.json`: what the signal dialog validated is valid, and what it sent applies.
+    #[test]
+    fn the_signal_dialogs_saves_validate_and_apply() {
+        let golden: serde_json::Value = serde_json::from_str(&fixture("catalog/signalSaves.json")).expect("golden");
+        for case in golden["cases"].as_array().unwrap() {
+            let name = case["name"].as_str().unwrap();
+            for input in case["expected"]["validated"].as_array().unwrap() {
+                let verdict = command("catalog.validateSignal", input.clone());
+                assert_eq!(verdict["errors"], serde_json::json!([]), "{name}");
+            }
+            let original = fixture(case["input"]["fixture"].as_str().unwrap());
+            let edited = command("catalog.edits", serde_json::json!({ "content": original, "ops": case["expected"]["ops"] }));
+            let signal = case["expected"]["ops"][0]["signal"]["name"].as_str().unwrap();
+            assert!(edited.as_str().unwrap().contains(&format!("name = \"{signal}\"")), "{name}: {edited}");
+            parsed(edited);
+        }
+    }
+
+    const INLINE_UDS_FRAME: &str = "[meta]\nname = \"u\"\nversion = 1\n\n[node.BMS]\n\n[frame.uds]\nvin = { node = \"BMS\", request = \"22 F1 90\", length = 17, vendor_key = \"kept\", signals = [{ name = \"VIN\", start_bit = 0, bit_length = 136 }] }\n";
+
+    #[test]
+    #[ignore = "wslib-wiretap-catalogue 0.5.0: SetFrame rewrites an inline frame as an empty table"]
+    fn saving_an_inline_uds_frame_keeps_its_other_keys_and_signals() {
+        let saved = command(
+            "catalog.edits",
+            serde_json::json!({
+                "content": INLINE_UDS_FRAME,
+                "ops": [{ "op": "SetFrame", "protocol": "uds", "key": "vin", "frame": { "node": "BMS", "request": "22 F1 90", "length": 17 } }],
+            }),
+        );
+        let saved = saved.as_str().unwrap();
+        assert!(saved.contains("vendor_key = \"kept\""), "{saved}");
+        assert_eq!(parsed(saved.into())["frames"][0]["signals"][0]["name"], "VIN", "{saved}");
     }
 }

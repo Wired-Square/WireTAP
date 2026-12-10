@@ -4,13 +4,14 @@
 // Catalog Editor's non-Tree view modes (Frames / Nodes), plus a protocol
 // filter applied to the tree before display.
 
-import type { TomlNode, ProtocolType } from "../types";
+import type { TomlNode } from "../types";
+import type { Protocol } from "../../../types/catalogModel";
 
 export type CatalogViewMode = "tree" | "frames" | "nodes";
 
 export type FrameGroup = { label: string; frames: TomlNode[] };
 
-const FRAME_TYPES = new Set(["can-frame", "modbus-frame", "serial-frame"]);
+const FRAME_TYPES = new Set(["can-frame", "modbus-frame", "serial-frame", "uds-frame"]);
 export const UNASSIGNED = "Unassigned";
 
 /**
@@ -20,7 +21,7 @@ export const UNASSIGNED = "Unassigned";
  * are preserved so expansion/selection paths still match. A no-op (returns the
  * same array) when no protocol is selected.
  */
-export function applyProtocolFilter(parsedTree: TomlNode[], protocol: ProtocolType | null): TomlNode[] {
+export function applyProtocolFilter(parsedTree: TomlNode[], protocol: Protocol | null): TomlNode[] {
   if (!protocol) return parsedTree;
   return parsedTree.map((node) =>
     node.key === "frame" && node.type === "section" && node.children
@@ -40,10 +41,17 @@ export function collectFrameNodes(parsedTree: TomlNode[]): TomlNode[] {
 
 const frameNumericId = (node: TomlNode) => node.metadata?.frame?.frameId ?? 0;
 
-/** The node a frame belongs to: CAN transmitter or Modbus slave (else Unassigned). */
+/** The node a frame belongs to: CAN transmitter, Modbus slave or UDS ECU (else Unassigned). */
 function nodeKey(node: TomlNode): string {
   const frame = node.metadata?.frame;
-  return (frame?.protocol === "modbus" ? frame.modbusNode : frame?.transmitter) ?? UNASSIGNED;
+  switch (frame?.protocol) {
+    case "modbus":
+      return frame.modbusNode ?? UNASSIGNED;
+    case "uds":
+      return frame.udsNode ?? UNASSIGNED;
+    default:
+      return frame?.transmitter ?? UNASSIGNED;
+  }
 }
 
 /**

@@ -50,10 +50,21 @@ Each catalogue can define frames for several protocols:
 | **CAN** | CAN and CAN FD bus communication |
 | **Serial** | Serial protocols framed by SLIP, a delimiter or Modbus RTU |
 | **Modbus** | Modbus registers read from one or more slaves |
+| **UDS** | Diagnostic answers (and requests) carried by an ISO-TP tunnel on a CAN frame, named by their request bytes |
+
+A UDS frame lives inside a catalogue of another protocol: it has its own group in the tree, keyed by name, and is added with **UDS** in the frame editor. It holds the request bytes its answer echoes, whether its layout describes the answer or the request, its ECU (every ECU in the file when none is chosen), and optionally a vendor response prefix, the sessions and security level it needs, and its signals.
+
+### Tunnels
+
+A CAN frame can carry another protocol in its payload: ISO-TP to a peer id (UDS or raw messages, with normal, extended or mixed addressing) or a Modbus RTU byte stream. Add, edit or remove a frame's tunnel from the Tunnel section of its view.
+
+### UDS Names
+
+When a catalogue speaks UDS, the Metadata view shows its UDS defaults (byte order, DTC format) and the names it gives every ECU's sessions, security levels, DTCs, vendor services and negative response codes; a node's view shows that ECU's own names, which win over the file's. A vendor service can declare a safety class: it is shown as the catalogue's claim, and WireTAP's own sends and scans never go by it.
 
 ### Nodes
 
-Nodes name the devices on the bus. A CAN frame can name its transmitting node; a Modbus register belongs to a slave node, which holds its device address.
+Nodes name the devices on the bus. A CAN frame can name its transmitting node; a Modbus register belongs to a slave node, which holds its device address; a UDS frame or ISO-TP tunnel names its ECU.
 
 ### Frames
 

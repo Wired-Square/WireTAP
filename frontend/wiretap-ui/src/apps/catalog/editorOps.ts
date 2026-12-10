@@ -5,8 +5,9 @@
 // typed ops (frames, signals, mux, meta, protocol configs) own what is written;
 // the generic ones write what they are given.
 
-import type { ProtocolType, ChecksumAlgorithm } from "./types";
+import type { ChecksumAlgorithm } from "./types";
 import { editCatalog, editCatalogOps } from "../../api/catalog";
+import type { Protocol } from "../../types/catalogModel";
 import type {
   CanConfigFields,
   EditOp,
@@ -16,6 +17,10 @@ import type {
   MuxFields,
   SerialConfigFields,
   SignalFields,
+  TunnelFields,
+  UdsConfigFields,
+  UdsEntryFields,
+  UdsTableName,
 } from "../../types/catalogEdit";
 
 function isNumericSegment(seg: string): boolean {
@@ -60,6 +65,25 @@ export const serialConfigOp = (config: SerialConfigFields): EditOp => ({ op: "Se
 
 export const modbusConfigOp = (config: ModbusConfigFields): EditOp => ({ op: "SetModbusConfig", config });
 
+export const udsConfigOp = (config: UdsConfigFields): EditOp => ({ op: "SetUdsConfig", config });
+
+/** An entry of the file's `uds` tables (`node` null) or a node's; no `entry` removes it. */
+export const udsEntryOp = (node: string | null, table: UdsTableName, key: number, entry: UdsEntryFields | null): EditOp => ({
+  op: "SetUdsEntry",
+  node,
+  table,
+  key,
+  entry,
+});
+
+// ============================================================================
+// Tunnels
+// ============================================================================
+
+export const tunnelOp = (key: string, tunnel: TunnelFields): EditOp => ({ op: "SetTunnel", key, tunnel });
+
+export const removeTunnelOp = (key: string): EditOp => deleteOp(["frame", "can", key, "tunnel"]);
+
 // ============================================================================
 // Frames
 // ============================================================================
@@ -67,7 +91,7 @@ export const modbusConfigOp = (config: ModbusConfigFields): EditOp => ({ op: "Se
 /** A new frame (`originalKey` null) or the whole of an existing one's own keys. */
 export function saveFrameToml(
   toml: string,
-  protocol: ProtocolType,
+  protocol: Protocol,
   key: string,
   frame: FrameFields,
   originalKey: string | null,
@@ -79,7 +103,7 @@ export function saveFrameToml(
   return editCatalogOps(toml, [op]);
 }
 
-export function deleteFrameToml(toml: string, protocol: ProtocolType, key: string): Promise<string> {
+export function deleteFrameToml(toml: string, protocol: Protocol, key: string): Promise<string> {
   return editCatalog(toml, { op: "DeleteAtPath", path: ["frame", protocol, key] });
 }
 

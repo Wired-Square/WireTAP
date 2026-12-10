@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import { describe, it, expect, vi } from "vitest";
 import { framesById } from "../utils/catalogFrames";
 import { catalogToTree } from "../apps/catalog/tree/catalogToTree";
+import { buildFrameGroups, UNASSIGNED } from "../apps/catalog/tree/frameGroups";
 import { getDecodedFrames, getUdsFrames, getUdsMessages, useDecoderStore } from "../stores/decoderStore";
 import type { DecodedSignalsEntry } from "../services/wsProtocol";
 import type { Catalog } from "../types/catalogModel";
@@ -32,10 +33,26 @@ describe("a catalogue that declares UDS content", () => {
     expect(byId.has(0x220100)).toBe(false);
   });
 
-  it("leaves its UDS frames out of the editor's tree", () => {
-    const tree = JSON.stringify(catalogToTree(uds()));
-    expect(tree).not.toContain("pack_voltage");
-    expect(tree).toContain("0x7E0");
+  it("gives its UDS frames their own group in the editor's tree, by key, apart from the CAN frame sharing a number", () => {
+    const sections = catalogToTree(uds()).find((n) => n.key === "frame")!.children!;
+    const group = (protocol: string) => sections.find((s) => s.key === protocol)!.children!.map((f) => [f.type, f.path.join(".")]);
+    expect(group("can")).toEqual([
+      ["can-frame", "frame.can.0x100"],
+      ["can-frame", "frame.can.0x22F190"],
+      ["can-frame", "frame.can.0x7E0"],
+    ]);
+    expect(group("uds")).toEqual([
+      ["uds-frame", "frame.uds.pack_voltage"],
+      ["uds-frame", "frame.uds.vin"],
+    ]);
+  });
+
+  it("lists a UDS frame under its ECU in the Nodes view", () => {
+    const groups = buildFrameGroups(catalogToTree(uds()), "nodes").map((g) => [g.label, g.frames.map((f) => f.key)]);
+    expect(groups).toEqual([
+      ["BMS", ["vin"]],
+      [UNASSIGNED, ["0x100", "0x7E0", "pack_voltage", "0x22F190"]],
+    ]);
   });
 
   it("opens the UDS tab, not the Modbus one, in the Decoder for an ISO-TP tunnel", () => {

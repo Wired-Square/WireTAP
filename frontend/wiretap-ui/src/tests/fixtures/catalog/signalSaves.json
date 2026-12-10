@@ -1,0 +1,206 @@
+{
+  "cases": [
+    {
+      "name": "Adding a signal to a UDS frame",
+      "input": {
+        "fixture": "catalog/uds.toml",
+        "open": {
+          "add": {
+            "idKey": "pack_voltage",
+            "ownerPath": [
+              "frame",
+              "uds",
+              "pack_voltage"
+            ]
+          }
+        },
+        "typed": {
+          "name": "Temp",
+          "startBit": "16",
+          "bitLength": "8"
+        }
+      },
+      "expected": {
+        "button": "Add Signal",
+        "validated": [
+          {
+            "name": "Temp",
+            "start_bit": 16,
+            "bit_length": 8
+          }
+        ],
+        "ops": [
+          {
+            "op": "UpsertSignal",
+            "ownerPath": [
+              "frame",
+              "uds",
+              "pack_voltage"
+            ],
+            "signal": {
+              "name": "Temp",
+              "startBit": 16,
+              "bitLength": 8,
+              "factor": 1,
+              "offset": 0,
+              "unit": "",
+              "signed": false
+            }
+          }
+        ],
+        "closed": true
+      }
+    },
+    {
+      "name": "Adding a signal to a CAN frame",
+      "input": {
+        "fixture": "catalog/uds.toml",
+        "open": {
+          "add": {
+            "idKey": "0x100",
+            "ownerPath": [
+              "frame",
+              "can",
+              "0x100"
+            ]
+          }
+        },
+        "typed": {
+          "name": "Temp",
+          "startBit": "16",
+          "bitLength": "8"
+        }
+      },
+      "expected": {
+        "button": "Add Signal",
+        "validated": [
+          {
+            "name": "Temp",
+            "start_bit": 16,
+            "bit_length": 8
+          }
+        ],
+        "ops": [
+          {
+            "op": "UpsertSignal",
+            "ownerPath": [
+              "frame",
+              "can",
+              "0x100"
+            ],
+            "signal": {
+              "name": "Temp",
+              "startBit": 16,
+              "bitLength": 8,
+              "factor": 1,
+              "offset": 0,
+              "unit": "",
+              "signed": false
+            }
+          }
+        ],
+        "closed": true
+      }
+    },
+    {
+      "name": "Updating an existing signal unchanged",
+      "input": {
+        "fixture": "catalog/uds.toml",
+        "open": {
+          "edit": {
+            "idKey": "0x100",
+            "index": 0,
+            "ownerPath": [
+              "frame",
+              "can",
+              "0x100"
+            ]
+          }
+        },
+        "typed": {}
+      },
+      "expected": {
+        "button": "Update Signal",
+        "validated": [
+          {
+            "name": "Alive",
+            "start_bit": 0,
+            "bit_length": 8
+          }
+        ],
+        "ops": [
+          {
+            "op": "UpsertSignal",
+            "ownerPath": [
+              "frame",
+              "can",
+              "0x100"
+            ],
+            "index": 0,
+            "signal": {
+              "name": "Alive",
+              "startBit": 0,
+              "bitLength": 8
+            }
+          }
+        ],
+        "closed": true
+      }
+    },
+    {
+      "name": "Adding a signal to a mux case",
+      "input": {
+        "fixture": "catalog/report-edges.toml",
+        "open": {
+          "add": {
+            "idKey": "0x18FF0010",
+            "ownerPath": [
+              "frame",
+              "can",
+              "0x18FF0010",
+              "mux",
+              "0-3"
+            ]
+          }
+        },
+        "typed": {
+          "name": "Spare",
+          "startBit": "16",
+          "bitLength": "8"
+        }
+      },
+      "expected": {
+        "button": "Add Signal",
+        "validated": [
+          {
+            "name": "Spare",
+            "start_bit": 16,
+            "bit_length": 8
+          }
+        ],
+        "ops": [
+          {
+            "op": "UpsertSignal",
+            "ownerPath": [
+              "frame",
+              "can",
+              "0x18FF0010",
+              "mux",
+              "0-3"
+            ],
+            "signal": {
+              "name": "Spare",
+              "startBit": 16,
+              "bitLength": 8,
+              "factor": 1,
+              "offset": 0,
+              "unit": "",
+              "signed": false
+            }
+          }
+        ],
+        "closed": true
+      }
+    }
+  ]
+}

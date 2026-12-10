@@ -7,7 +7,7 @@ import { Table } from "../../../components/Table";
 import { UdsOutcome } from "../../../components/UdsOutcome";
 import { formatDeltaUs, formatHumanUs } from "../../../utils/timeFormat";
 import { formatProtocolFrameId } from "../../../utils/frameIds";
-import { byteToHex } from "../../../utils/byteUtils";
+import { spacedHex } from "../../../utils/byteUtils";
 import type { UdsFrameValues, UdsMessage } from "../../../stores/decoderStore";
 import type { FrameIdFormat } from "../../../types/common";
 
@@ -17,8 +17,6 @@ interface DecoderUdsViewProps {
   displayFrameIdFormat: FrameIdFormat;
   useLocalTimezone: boolean;
 }
-
-const spacedHex = (bytes: number[]) => bytes.map(byteToHex).join(" ");
 
 const withUnit = (value: string, unit?: string | null) => (unit ? `${value} ${unit}` : value);
 

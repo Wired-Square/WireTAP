@@ -147,6 +147,8 @@ interface BitPreviewProps {
   bytesPerRowOverride?: number;
 }
 
+const rangeKey = (r: BitRange) => `${r.type || "signal"}|${r.name ?? ""}|${r.start_bit}|${r.bit_length}`;
+
 export default function BitPreview({
   numBytes,
   ranges,
@@ -196,6 +198,9 @@ export default function BitPreview({
   const [dragEnd, setDragEnd] = useState<number | null>(null);
   const [isMouseDown, setIsMouseDown] = useState(false);
 
+  // Keyed by content: callers rebuild `ranges` every render, and a new colour map
+  // each time would loop through `onColorMapping` and the caller's state.
+  const rangesKey = ranges.map(rangeKey).join("\n");
   const { colorByKey, legendEntries } = useMemo(() => {
     // Stick to cool blues/teals so claimed bits share a family of colours (avoid red except for overlaps).
     const signalPalette = [
@@ -217,16 +222,13 @@ export default function BitPreview({
       "bg-signal-fuchsia-1",
     ];
 
-    const makeKey = (r: BitRange) =>
-      `${r.type || "signal"}|${r.name ?? ""}|${r.start_bit}|${r.bit_length}`;
-
     const map = new Map<string, string>();
     const legend: { key: string; label: string; className: string }[] = [];
     let signalIdx = 0;
     let muxIdx = 0;
 
     ranges.forEach((r) => {
-      const key = makeKey(r);
+      const key = rangeKey(r);
       if (map.has(key)) return;
 
       let className: string;
@@ -247,7 +249,8 @@ export default function BitPreview({
     });
 
     return { colorByKey: map, legendEntries: legend };
-  }, [ranges, t]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rangesKey, t]);
 
   // Use a ref to store onColorMapping to avoid infinite loops when parent passes
   // an inline function. We only want to call it when colorByKey actually changes.
@@ -256,7 +259,7 @@ export default function BitPreview({
 
   useEffect(() => {
     if (onColorMappingRef.current) {
-      onColorMappingRef.current((range) => colorByKey.get(`${range.type || "signal"}|${range.name ?? ""}|${range.start_bit}|${range.bit_length}`));
+      onColorMappingRef.current((range) => colorByKey.get(rangeKey(range)));
     }
   }, [colorByKey]);
 
@@ -388,11 +391,7 @@ export default function BitPreview({
             const currentOverlaps = bitIdx >= currentStartBit && bitIdx < currentStartBit + currentBitLength;
             const isOverlap = (currentOverlaps && overlappingRanges.length > 0) || overlappingRanges.length > 1;
 
-            const rangeKey =
-              rangeAtBit && colorByKey.size > 0
-                ? `${rangeAtBit.type || "signal"}|${rangeAtBit.name ?? ""}|${rangeAtBit.start_bit}|${rangeAtBit.bit_length}`
-                : null;
-            const rangeColorClass = rangeKey ? colorByKey.get(rangeKey) : undefined;
+            const rangeColorClass = rangeAtBit ? colorByKey.get(rangeKey(rangeAtBit)) : undefined;
 
             // Available bit style - use custom colour if provided, otherwise default grey
             const availableStyle = binaryZeroColour

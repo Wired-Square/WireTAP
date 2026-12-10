@@ -3,31 +3,33 @@
 
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Network, Server, Cable } from "lucide-react";
+import { Network, Server, Cable, Stethoscope } from "lucide-react";
 import { iconMd, iconLg } from "../../../styles/spacing";
 import { caption, textMedium } from "../../../styles";
 import type {
-  ProtocolType,
   ProtocolConfig,
   CANConfig,
   ModbusConfig,
   SerialConfig,
+  UdsFrameConfig,
   FrameBaseFields,
   SlaveOption,
 } from "../types";
+import type { Protocol } from "../../../types/catalogModel";
 import { defaultFrameConfig } from "./frameEditUtils";
-import { CANConfigSection, ModbusConfigSection, SerialConfigSection } from "./protocol-editors";
+import { CANConfigSection, ModbusConfigSection, SerialConfigSection, UdsConfigSection } from "./protocol-editors";
 import { protocolLabel } from "../../../utils/profileTraits";
 import { SecondaryButton, PrimaryButton, Input, Select, Checkbox, Textarea } from "../../../components/forms";
 
-const PROTOCOLS: { type: ProtocolType; Icon: React.ComponentType<{ className?: string }> }[] = [
+const PROTOCOLS: { type: Protocol; Icon: React.ComponentType<{ className?: string }> }[] = [
   { type: "can", Icon: Network },
   { type: "modbus", Icon: Server },
   { type: "serial", Icon: Cable },
+  { type: "uds", Icon: Stethoscope },
 ];
 
 export interface FrameEditFields {
-  protocol: ProtocolType;
+  protocol: Protocol;
   config: ProtocolConfig;
   base: FrameBaseFields;
   // For Modbus, we need a separate key since it's not derived from config
@@ -81,7 +83,7 @@ export default function FrameEditView({
   const resolvedSubtitle = subtitle ?? t("frameEditView.addSubtitle");
   const resolvedAction = primaryActionLabel ?? t("frameEditView.addButton");
   const handleProtocolChange = useCallback(
-    (newProtocol: ProtocolType) => {
+    (newProtocol: Protocol) => {
       setFields({
         ...fields,
         protocol: newProtocol,
@@ -116,6 +118,13 @@ export default function FrameEditView({
 
   const handleSerialConfigChange = useCallback(
     (config: SerialConfig) => {
+      setFields({ ...fields, config });
+    },
+    [fields, setFields]
+  );
+
+  const handleUdsConfigChange = useCallback(
+    (config: UdsFrameConfig) => {
       setFields({ ...fields, config });
     },
     [fields, setFields]
@@ -164,13 +173,21 @@ export default function FrameEditView({
             onChange={handleSerialConfigChange}
           />
         );
+      case "uds":
+        return (
+          <UdsConfigSection
+            config={fields.config as UdsFrameConfig}
+            onChange={handleUdsConfigChange}
+            availableNodes={availablePeers}
+          />
+        );
       default:
         return null;
     }
   };
 
   const currentProtocol = PROTOCOLS.find((p) => p.type === fields.protocol);
-  const displayName = (type: ProtocolType) => (type === "serial" ? t("frameEditView.serialRs485") : protocolLabel(type));
+  const displayName = (type: Protocol) => (type === "serial" ? t("frameEditView.serialRs485") : protocolLabel(type));
 
   return (
     <div className="max-w-4xl">
@@ -186,7 +203,7 @@ export default function FrameEditView({
             <label className={`block ${textMedium} mb-3`}>
               {t("frameEditView.protocolLabel")}
             </label>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-4 gap-3">
               {PROTOCOLS.map(({ type, Icon }) => {
                 const isSelected = fields.protocol === type;
                 return (
@@ -248,15 +265,15 @@ export default function FrameEditView({
               <Input
                 type="number"
                 min="0"
-                max={fields.protocol === "can" ? 64 : 256}
+                max={fields.protocol === "can" ? 64 : fields.protocol === "uds" ? undefined : 256}
                 value={fields.base.length}
                 onChange={(e) => handleBaseChange({ length: parseInt(e.target.value) || 0 })}
                 size="lg"
               />
             </div>
 
-            {/* Transmitter (Peer) — Modbus uses the per-register Slave instead. */}
-            {fields.protocol !== "modbus" && (
+            {/* Transmitter (Peer) — Modbus uses the per-register Slave instead, UDS its node. */}
+            {fields.protocol !== "modbus" && fields.protocol !== "uds" && (
               <div>
                 <label className={`block ${textMedium} mb-2`}>
                   {t("frameEditView.transmitterLabel")}
@@ -276,37 +293,38 @@ export default function FrameEditView({
               </div>
             )}
 
-            {/* Interval (ms) */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className={`block ${textMedium}`}>
-                  {t("frameEditView.intervalLabel")}
-                </label>
-                {defaults?.interval !== undefined && (
-                  <label className={`flex items-center gap-2 ${caption}`}>
-                    <Checkbox
-                      checked={fields.isIntervalInherited ?? false}
-                      onChange={(e) => handleIntervalInheritedChange(e.target.checked)}
-                      size="sm"
-                    />
-                    {t("frameEditView.useDefault", { value: defaults.interval })}
+            {fields.protocol !== "uds" && (
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className={`block ${textMedium}`}>
+                    {t("frameEditView.intervalLabel")}
                   </label>
-                )}
+                  {defaults?.interval !== undefined && (
+                    <label className={`flex items-center gap-2 ${caption}`}>
+                      <Checkbox
+                        checked={fields.isIntervalInherited ?? false}
+                        onChange={(e) => handleIntervalInheritedChange(e.target.checked)}
+                        size="sm"
+                      />
+                      {t("frameEditView.useDefault", { value: defaults.interval })}
+                    </label>
+                  )}
+                </div>
+                <Input
+                  type="number"
+                  min="0"
+                  value={fields.base.interval ?? ""}
+                  onChange={(e) =>
+                    handleBaseChange({
+                      interval: e.target.value ? parseInt(e.target.value) : undefined,
+                    })
+                  }
+                  disabled={fields.isIntervalInherited}
+                  size="lg"
+                  placeholder={t("frameEditView.intervalPlaceholder")}
+                />
               </div>
-              <Input
-                type="number"
-                min="0"
-                value={fields.base.interval ?? ""}
-                onChange={(e) =>
-                  handleBaseChange({
-                    interval: e.target.value ? parseInt(e.target.value) : undefined,
-                  })
-                }
-                disabled={fields.isIntervalInherited}
-                size="lg"
-                placeholder={t("frameEditView.intervalPlaceholder")}
-              />
-            </div>
+            )}
 
             {/* Notes */}
             <div>
