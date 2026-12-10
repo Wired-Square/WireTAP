@@ -1,22 +1,26 @@
 // ui/src/apps/catalog/views/MetaView.tsx
 
 import { useTranslation } from "react-i18next";
-import { FileText, Pencil, Network, Cable, Check } from "lucide-react";
+import { FileText, Pencil, Network, Cable, Check, Stethoscope } from "lucide-react";
 import { iconMd, iconXs, iconLg, flexRowGap2 } from "../../../styles/spacing";
 import { labelSmallMuted, monoBody, bgSurface, captionMuted, sectionHeaderText } from "../../../styles";
 import type { Catalog } from "../../../types/catalogModel";
-import { hasFrames } from "../model";
+import { hasFrames, usesUds } from "../model";
+import { protocolLabel } from "../../../utils/profileTraits";
+import UdsTablesSection, { type UdsTablesSectionProps } from "./UdsTablesSection";
 import { IconButton } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 export type MetaViewProps = {
   catalog: Catalog | null;
   onEditMeta: () => void;
-};
+  onEditUdsConfig: () => void;
+} & Pick<UdsTablesSectionProps, "onEditEntry" | "onRemoveEntry">;
 
-export default function MetaView({ catalog, onEditMeta }: MetaViewProps) {
+export default function MetaView({ catalog, onEditMeta, onEditUdsConfig, onEditEntry, onRemoveEntry }: MetaViewProps) {
   const { t } = useTranslation("catalog");
   if (!catalog) return null;
-  const { meta, can: canConfig, serial: serialConfig, modbus: modbusConfig, effectiveDefaults } = catalog;
+  const { meta, can: canConfig, serial: serialConfig, modbus: modbusConfig, uds: udsConfig, effectiveDefaults } = catalog;
+  const speaksUds = usesUds(catalog);
   return (
     <div className="space-y-6">
       {/* Header with actions */}
@@ -140,7 +144,30 @@ export default function MetaView({ catalog, onEditMeta }: MetaViewProps) {
             </div>
           )}
         </ProtocolConfigCard>
+
+        {speaksUds && (
+          <ProtocolConfigCard
+            icon={<Stethoscope className={`${iconMd} text-cyan`} />}
+            iconBg="bg-info"
+            name={protocolLabel("uds")}
+            isConfigured={!!udsConfig}
+            action={
+              <IconButton onClick={onEditUdsConfig} title={t("uds.configTitle")}>
+                <Pencil className={`${iconMd} text-secondary`} />
+              </IconButton>
+            }
+          >
+            <div className="text-xs text-muted">
+              <span>{t("metaView.byteOrder", { order: effectiveDefaults.udsByteOrder })}</span>
+              {udsConfig?.dtcFormat && <span> • {t("uds.dtcFormatIs", { format: t(`uds.dtcFormats.${udsConfig.dtcFormat}`) })}</span>}
+            </div>
+          </ProtocolConfigCard>
+        )}
       </div>
+
+      {speaksUds && (
+        <UdsTablesSection tables={udsConfig?.tables} node={null} onEditEntry={onEditEntry} onRemoveEntry={onRemoveEntry} />
+      )}
     </div>
   );
 }
@@ -152,6 +179,7 @@ function ProtocolConfigCard({
   name,
   isConfigured,
   hasFrames,
+  action,
   children,
 }: {
   icon: React.ReactNode;
@@ -159,6 +187,7 @@ function ProtocolConfigCard({
   name: string;
   isConfigured: boolean;
   hasFrames?: boolean;
+  action?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const { t } = useTranslation("catalog");
@@ -191,6 +220,7 @@ function ProtocolConfigCard({
         </div>
         {children}
       </div>
+      {action}
     </Card>
   );
 }

@@ -12,6 +12,9 @@ import { useCatalogEditorStore } from "../../../stores/catalogEditorStore";
 import { formatFrameId } from "../utils";
 import { Button, IconButton } from "../../../components/Button";
 import { Card } from "../../../components/Card";
+import { usesUds } from "../model";
+import UdsTablesSection, { type UdsTablesSectionProps } from "./UdsTablesSection";
+
 export type NodeViewProps = {
   selectedNode: TomlNode;
   onSelectPath: (path: string[]) => void;
@@ -23,7 +26,7 @@ export type NodeViewProps = {
   onRequestDeleteRegister?: (key: string) => void;
   onRequestDeleteSignal?: (idKey: string, index: number, parentPath: string[], signalName?: string) => void;
   displayFrameIdFormat?: "hex" | "decimal";
-};
+} & Pick<UdsTablesSectionProps, "onEditEntry" | "onRemoveEntry">;
 
 type FrameSignal = {
   name: string;
@@ -83,6 +86,8 @@ export default function NodeView({
   onRequestDeleteRegister,
   onRequestDeleteSignal,
   displayFrameIdFormat = "hex",
+  onEditEntry,
+  onRemoveEntry,
 }: NodeViewProps) {
   const { t } = useTranslation("catalog");
   const nodeName = selectedNode.key;
@@ -286,6 +291,15 @@ export default function NodeView({
           ))
         )}
       </div>
+
+      {!isModbus && usesUds(catalog) && (
+        <UdsTablesSection
+          tables={selectedNode.metadata?.nodeDef?.uds}
+          node={nodeName}
+          onEditEntry={onEditEntry}
+          onRemoveEntry={onRemoveEntry}
+        />
+      )}
     </div>
   );
 }

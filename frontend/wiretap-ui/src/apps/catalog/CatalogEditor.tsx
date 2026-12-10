@@ -25,6 +25,7 @@ import { formatFrameId } from "./utils";
 import { createRenderTreeNode } from "./tree/renderTreeNode";
 import { buildFrameGroups, applyProtocolFilter } from "./tree/frameGroups";
 import EditorViewRouter from "./views/EditorViewRouter";
+import type { FrameSignalsSectionProps } from "./views/FrameSignalsSection";
 import TextModeView from "./views/TextModeView";
 import DiffView from "./views/DiffView";
 import EmptySelectionView from "./views/EmptySelectionView";
@@ -374,6 +375,20 @@ function CatalogEditorInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expandedNodes, selectedNode, displayFrameIdFormat]);
 
+  const frameSignalProps = (selectedNode: TomlNode): FrameSignalsSectionProps => ({
+    selectedNode,
+    editingSignal: forms.editingSignal,
+    onAddSignal: handlers.handleAddSignal,
+    onEditSignal: handlers.handleEditSignal,
+    onRequestDeleteSignal: handlers.requestDeleteSignal,
+    onAddMux: handlers.handleAddMux,
+    onEditMux: handlers.handleEditMux,
+    onDeleteMux: handlers.handleDeleteMux,
+    onAddCase: handlers.handleAddCase,
+    onSelectNode: (node) => setSelectedPath(node.path),
+  });
+  const udsTableProps = { onEditEntry: handlers.handleEditUdsEntry, onRemoveEntry: handlers.handleRemoveUdsEntry };
+
   // The protocol badges narrow the displayed tree to one protocol's frames.
   const displayTree = useMemo(
     () => applyProtocolFilter(parsedTree, selectedProtocol),
@@ -540,8 +555,14 @@ function CatalogEditorInner() {
                   <SelectionHeader
                     selectedNode={selectedNode}
                     formatFrameId={formatFrameIdForDisplay}
-                    onEdit={selectedNode.type === "can-frame" ? () => handlers.handleEditFrame(selectedNode) : undefined}
-                    onDelete={selectedNode.type === "can-frame" ? () => handlers.handleDeleteId(selectedNode.key) : undefined}
+                    onEdit={selectedNode.type === "can-frame" || selectedNode.type === "uds-frame" ? () => handlers.handleEditFrame(selectedNode) : undefined}
+                    onDelete={
+                      selectedNode.type === "can-frame"
+                        ? () => handlers.handleDeleteId(selectedNode.key)
+                        : selectedNode.type === "uds-frame"
+                          ? () => handlers.handleRequestDeleteGeneric(selectedNode.path, selectedNode.key)
+                          : undefined
+                    }
                   />
 
                   <EditorViewRouter
@@ -552,21 +573,17 @@ function CatalogEditorInner() {
                       onRequestDelete: handlers.handleRequestDeleteGeneric,
                     }}
                     canFrameProps={{
-                      selectedNode,
+                      ...frameSignalProps(selectedNode),
                       displayFrameIdFormat,
-                      editingSignal: forms.editingSignal,
-                      onAddSignal: handlers.handleAddSignal,
-                      onEditSignal: handlers.handleEditSignal,
-                      onRequestDeleteSignal: handlers.requestDeleteSignal,
-                      onAddMux: handlers.handleAddMux,
-                      onEditMux: handlers.handleEditMux,
-                      onDeleteMux: handlers.handleDeleteMux,
-                      onAddCase: handlers.handleAddCase,
-                      onSelectNode: (node: any) => setSelectedPath(node.path),
+                      onEditTunnel: handlers.handleEditTunnel,
+                      onRemoveTunnel: handlers.handleRemoveTunnel,
                     }}
+                    udsFrameProps={frameSignalProps(selectedNode)}
                     metaProps={{
                       catalog,
                       onEditMeta: () => openDialog("config"),
+                      onEditUdsConfig: handlers.handleEditUdsConfig,
+                      ...udsTableProps,
                     }}
                     muxProps={{
                       selectedNode,
@@ -606,6 +623,7 @@ function CatalogEditorInner() {
                       onRequestDeleteRegister: (key) => handlers.handleDeleteFrame("modbus", key),
                       onRequestDeleteSignal: (idKey, index, parentPath, signalName) =>
                         handlers.requestDeleteSignal(idKey, index, parentPath, signalName),
+                      ...udsTableProps,
                     }}
                     modbusFrameProps={{
                       onEditFrame: handlers.handleEditFrame,

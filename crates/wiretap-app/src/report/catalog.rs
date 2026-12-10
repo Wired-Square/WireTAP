@@ -6,8 +6,11 @@
 use crate::causes::with_causes;
 use wslib_wiretap_catalogue::model::{Confidence, Endianness, Protocol, Signal};
 use wslib_wiretap_catalogue::summary::{CatalogueSummary, FrameRow, MuxRow, SignalRow};
+use wslib_wiretap_catalogue::uds_frame::UdsSide;
 
-use super::{Block, Cell, Doc, ReportFormat, ReportLocale};
+use super::{spaced_hex, Block, Cell, Doc, ReportFormat, ReportLocale};
+
+const PROTOCOLS: [Protocol; 4] = [Protocol::Can, Protocol::Modbus, Protocol::Serial, Protocol::Uds];
 
 /// The report on a catalogue's text, a legacy `[id]` table read as CAN.
 pub fn render(text: &str, format: ReportFormat, l: &ReportLocale) -> Result<String, String> {
@@ -20,7 +23,7 @@ pub fn report(summary: &CatalogueSummary, l: &ReportLocale) -> Doc {
     let name = if name.is_empty() { l.label("reports:catalogue.untitled") } else { name.to_string() };
     let title = l.t("reports:catalogue.title", &[("name", &name)]);
     let mut blocks = vec![Block::Section(l.label("reports:summary"), vec![Block::Fields(overview(summary, l))])];
-    for protocol in [Protocol::Can, Protocol::Modbus, Protocol::Serial] {
+    for protocol in PROTOCOLS {
         let frames: Vec<Block> = summary
             .frames
             .iter()
@@ -53,14 +56,11 @@ fn order_name(order: Endianness, l: &ReportLocale) -> String {
 
 fn overview(summary: &CatalogueSummary, l: &ReportLocale) -> Vec<(String, String)> {
     let c = &summary.counts;
-    let present: Vec<(Protocol, usize)> = [
-        (Protocol::Can, c.frames.can),
-        (Protocol::Modbus, c.frames.modbus),
-        (Protocol::Serial, c.frames.serial),
-    ]
-    .into_iter()
-    .filter(|(_, n)| *n > 0)
-    .collect();
+    let present: Vec<(Protocol, usize)> = PROTOCOLS
+        .into_iter()
+        .zip([c.frames.can, c.frames.modbus, c.frames.serial, c.frames.uds])
+        .filter(|(_, n)| *n > 0)
+        .collect();
     let total = present.iter().map(|(_, n)| n).sum();
     let mut frames = l.count("reports:count.frame", total);
     if present.len() > 1 {
@@ -139,6 +139,16 @@ fn frame(row: &FrameRow, l: &ReportLocale) -> Block {
     }
     if let Some(t) = &row.transmitter {
         fields.push(field("reports:catalogue.field.transmitter", t.clone()));
+    }
+    if let Some(request) = &row.uds_request {
+        fields.push(field("reports:catalogue.field.request", spaced_hex(request)));
+        let side = match row.uds_side.unwrap_or(UdsSide::Response) {
+            UdsSide::Request => "reports:catalogue.side.request",
+            UdsSide::Response => "reports:catalogue.side.response",
+        };
+        fields.push(field("reports:catalogue.field.describes", l.label(side)));
+        let ecu = row.uds_node.clone().unwrap_or_else(|| l.label("reports:catalogue.everyEcu"));
+        fields.push(field("reports:catalogue.field.ecu", ecu));
     }
     if let Some(i) = row.interval {
         let interval = l.t("reports:milliseconds", &[("value", &l.grouped(i.ms as usize))]);
@@ -301,6 +311,24 @@ mod tests {
         assert!(text.contains("Frames:      1 frame\n"), "{text}");
         assert!(text.contains("Length: 1 byte\n"), "{text}");
         assert!(text.contains("Bus:    0\n"), "{text}");
+    }
+
+    #[test]
+    fn a_uds_frame_is_reported_apart_with_its_request_and_ecu() {
+        let text = render(
+            "[meta]\nname = \"u\"\n[node.BMS]\n[frame.can.\"0x22F190\"]\nlength = 1\n[frame.uds.vin]\nnode = \"BMS\"\nrequest = \"22 F1 90\"\n[frame.uds.write]\nrequest = \"2E 01 00\"\nside = \"request\"\n",
+            ReportFormat::Markdown,
+        );
+        assert!(text.contains("- **Frames:** 3 frames (1 CAN, 2 UDS)"), "{text}");
+        for line in [
+            "## UDS frames\n",
+            "### vin\n",
+            "- **Request:** 22 F1 90\n- **Describes:** the answer\n- **ECU:** BMS\n",
+            "- **Request:** 2E 01 00\n- **Describes:** the request\n- **ECU:** every ECU in the file\n",
+        ] {
+            assert!(text.contains(line), "{line} in {text}");
+        }
+        assert!(text.find("## CAN frames").unwrap() < text.find("## UDS frames").unwrap(), "{text}");
     }
 
     #[test]

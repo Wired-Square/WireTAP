@@ -1,11 +1,12 @@
 // ui/src/apps/catalog/views/frameEditUtils.ts
 
-import type { ProtocolConfig, ProtocolType } from "../types";
-import type { Catalog, Frame } from "../../../types/catalogModel";
+import type { ProtocolConfig } from "../types";
+import type { Catalog, Frame, Protocol } from "../../../types/catalogModel";
 import type { FrameFields } from "../../../types/catalogEdit";
 import type { FrameEditFields } from "./FrameEditView";
+import { byteToHex, hexToBytes, spacedHex } from "../../../utils/byteUtils";
 
-export function defaultFrameConfig(protocol: ProtocolType): ProtocolConfig {
+export function defaultFrameConfig(protocol: Protocol): ProtocolConfig {
   switch (protocol) {
     case "can":
       return { protocol, id: "" };
@@ -13,10 +14,12 @@ export function defaultFrameConfig(protocol: ProtocolType): ProtocolConfig {
       return { protocol, register_type: "holding" };
     case "serial":
       return { protocol, frame_id: "" };
+    case "uds":
+      return { protocol, key: "", request: "", side: "response" };
   }
 }
 
-export function createDefaultFrameFields(protocol: ProtocolType): FrameEditFields {
+export function createDefaultFrameFields(protocol: Protocol): FrameEditFields {
   return {
     protocol,
     config: defaultFrameConfig(protocol),
@@ -25,14 +28,14 @@ export function createDefaultFrameFields(protocol: ProtocolType): FrameEditField
   };
 }
 
-export function frameDefaultInterval(catalog: Catalog | null, protocol: ProtocolType): number | undefined {
+export function frameDefaultInterval(catalog: Catalog | null, protocol: Protocol): number | undefined {
   return (protocol === "can" ? catalog?.can?.defaultInterval : protocol === "modbus" ? catalog?.modbus?.defaultInterval : undefined) ?? undefined;
 }
 
-/** The form for an existing frame, every value as the model resolves it; a UDS frame has none yet. */
-export function frameEditFieldsFor(frame: Frame, catalog: Catalog | null): FrameEditFields | undefined {
+/** The form for an existing frame, every value as the model resolves it. */
+export function frameEditFieldsFor(frame: Frame, catalog: Catalog | null): FrameEditFields {
   const { protocol } = frame;
-  if (protocol === "uds") return undefined;
+  if (protocol === "uds") return udsEditFieldsFor(frame);
   const base = {
     length: protocol === "modbus" ? frame.modbusRegisterCount ?? 1 : frame.length,
     transmitter: frame.transmitter ?? undefined,
@@ -75,6 +78,24 @@ export function frameEditFieldsFor(frame: Frame, catalog: Catalog | null): Frame
   }
 }
 
+function udsEditFieldsFor(frame: Frame): FrameEditFields {
+  return {
+    protocol: "uds",
+    base: { length: frame.length, notes: frame.notes },
+    config: {
+      protocol: "uds",
+      key: frame.key,
+      name: frame.name === frame.key ? undefined : frame.name ?? undefined,
+      node: frame.udsNode ?? undefined,
+      request: spacedHex(frame.udsRequest ?? []),
+      side: frame.udsSide ?? "response",
+      response: frame.udsResponse ? spacedHex(frame.udsResponse) : undefined,
+      sessions: frame.udsSessions?.length ? spacedHex(frame.udsSessions) : undefined,
+      security: frame.udsSecurity == null ? undefined : byteToHex(frame.udsSecurity),
+    },
+  };
+}
+
 /** The model resolves a register's slave without saying whether the frame names
  *  one; an address the legacy fallback would not give must be the frame's own. */
 function ownNodeAddress(frame: Frame, catalog: Catalog | null): number | undefined {
@@ -91,6 +112,8 @@ export function frameKeyOf(fields: FrameEditFields): string {
       return fields.modbusFrameKey?.trim() ?? "";
     case "serial":
       return config.frame_id?.trim() ?? "";
+    case "uds":
+      return config.key.trim();
   }
 }
 
@@ -110,6 +133,18 @@ export function frameFieldsOf(fields: FrameEditFields): FrameFields {
       return { ...common, registerNumber: config.register_number, nodeAddress: config.node_address, registerType: config.register_type };
     case "serial":
       return common;
+    case "uds":
+      return {
+        length: base.length,
+        notes: base.notes,
+        name: config.name,
+        node: config.node,
+        request: config.request,
+        side: config.side,
+        response: config.response,
+        session: hexToBytes(config.sessions ?? ""),
+        security: config.security ? hexToBytes(config.security)[0] : undefined,
+      };
   }
 }
 

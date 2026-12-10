@@ -6,7 +6,7 @@
 use wiretap_analysis::notes::ByteNote;
 use wiretap_analysis::roles::{Direction, Endianness, MultiBytePattern, MuxSelector, PatternKind, Trend};
 
-use super::ReportLocale;
+use super::{spaced_hex, ReportLocale};
 
 const MAX_CASE_SUMMARIES: usize = 4;
 const MAX_LISTED_CASES: usize = 6;
@@ -33,10 +33,6 @@ pub fn case_lines(l: &ReportLocale, notes: &[ByteNote], selector: MuxSelector) -
     notes.iter().map(|n| text(l, n, selector, true)).collect()
 }
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ")
-}
-
 type Words<'a> = &'a dyn Fn(&str, &[(&str, &str)]) -> String;
 
 fn text(l: &ReportLocale, note: &ByteNote, selector: MuxSelector, short: bool) -> String {
@@ -59,7 +55,7 @@ fn text(l: &ReportLocale, note: &ByteNote, selector: MuxSelector, short: bool) -
         }
         ByteNote::Burst { mux } => long(if *mux { "burstMux" } else { "burst" }, &[]),
         ByteNote::Identical { sample_count, payload } => {
-            long("identical", &[("samples", &sample_count.to_string()), ("payload", &hex(payload))])
+            long("identical", &[("samples", &sample_count.to_string()), ("payload", &spaced_hex(payload))])
         }
         ByteNote::Multiplexed { selector: MuxSelector::TwoByte, cases } => {
             long("multiplexedTwoByte", &[("cases", &cases.len().to_string())])

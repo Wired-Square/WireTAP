@@ -8,3 +8,6 @@ export type { ModbusConfigSectionProps } from "./ModbusConfigSection";
 
 export { default as SerialConfigSection } from "./SerialConfigSection";
 export type { SerialConfigSectionProps } from "./SerialConfigSection";
+
+export { default as UdsConfigSection } from "./UdsConfigSection";
+export type { UdsConfigSectionProps } from "./UdsConfigSection";

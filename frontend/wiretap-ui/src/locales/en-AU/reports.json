@@ -19,7 +19,8 @@
     "canfd": "CAN FD",
     "modbus": "Modbus",
     "modbusRtu": "Modbus RTU",
-    "serial": "Serial"
+    "serial": "Serial",
+    "uds": "UDS"
   },
   "catalogue": {
     "title": "Catalogue Report — {{name}}",
@@ -61,7 +62,10 @@
       "bus": "Bus",
       "notes": "Notes",
       "inherited": "Inherited",
-      "defaultCase": "Default case"
+      "defaultCase": "Default case",
+      "request": "Request",
+      "describes": "Describes",
+      "ecu": "ECU"
     },
     "column": {
       "bits": "Bits",
@@ -73,7 +77,12 @@
       "confidence": "Confidence",
       "enum": "Enum",
       "notes": "Notes"
-    }
+    },
+    "side": {
+      "request": "the request",
+      "response": "the answer"
+    },
+    "everyEcu": "every ECU in the file"
   },
   "changes": {
     "title": "Payload Changes Report",

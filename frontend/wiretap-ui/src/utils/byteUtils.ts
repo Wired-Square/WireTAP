@@ -27,6 +27,11 @@ export function bytesToHex(bytes: number[]): string {
   return bytes.map(byteToHex).join('');
 }
 
+/** Bytes as upper-case hex pairs separated by spaces, as UDS writes them: `22 F1 90`. */
+export function spacedHex(bytes: readonly number[]): string {
+  return bytes.map(byteToHex).join(' ');
+}
+
 /**
  * Convert a single byte to ASCII character, or '.' for non-printable bytes.
  * Printable range: 0x20 (space) to 0x7E (~)

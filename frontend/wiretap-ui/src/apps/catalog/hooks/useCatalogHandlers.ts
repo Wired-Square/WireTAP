@@ -5,6 +5,7 @@ import { useFileHandlers } from "./handlers/useFileHandlers";
 import { useSignalHandlers } from "./handlers/useSignalHandlers";
 import { useMuxHandlers } from "./handlers/useMuxHandlers";
 import { useFrameHandlers } from "./handlers/useFrameHandlers";
+import { useUdsHandlers } from "./handlers/useUdsHandlers";
 import type { SignalFields, MuxFields } from "../../../types/catalogEdit";
 import type { FrameEditFields } from "../views/FrameEditView";
 import type { AppSettings } from "../../../hooks/useSettings";
@@ -86,6 +87,8 @@ export function useCatalogHandlers(params: UseCatalogHandlersParams) {
     setEditingFrameOriginalKey: params.setEditingFrameOriginalKey,
   });
 
+  const udsHandlers = useUdsHandlers();
+
   return {
     // File operations
     ...fileHandlers,
@@ -98,5 +101,8 @@ export function useCatalogHandlers(params: UseCatalogHandlersParams) {
 
     // Frame, node, and config operations
     ...frameHandlers,
+
+    // Tunnels and UDS tables
+    ...udsHandlers,
   };
 }

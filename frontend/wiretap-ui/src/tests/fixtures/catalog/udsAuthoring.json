@@ -1,0 +1,427 @@
+{
+  "cases": [
+    {
+      "name": "Saving every UDS frame unchanged",
+      "input": {
+        "fixture": "catalog/uds-pack.toml"
+      },
+      "expected": [
+        {
+          "fields": {
+            "protocol": "uds",
+            "base": {
+              "length": 2
+            },
+            "config": {
+              "protocol": "uds",
+              "key": "cell_block_7",
+              "node": "BMS",
+              "request": "22 04 07",
+              "side": "response"
+            }
+          },
+          "ops": [
+            {
+              "op": "SetFrame",
+              "protocol": "uds",
+              "key": "cell_block_7",
+              "frame": {
+                "length": 2,
+                "node": "BMS",
+                "request": "22 04 07",
+                "side": "response",
+                "session": []
+              }
+            }
+          ]
+        },
+        {
+          "fields": {
+            "protocol": "uds",
+            "base": {
+              "length": 2
+            },
+            "config": {
+              "protocol": "uds",
+              "key": "pack_voltage",
+              "request": "22 01 00",
+              "side": "response"
+            }
+          },
+          "ops": [
+            {
+              "op": "SetFrame",
+              "protocol": "uds",
+              "key": "pack_voltage",
+              "frame": {
+                "length": 2,
+                "request": "22 01 00",
+                "side": "response",
+                "session": []
+              }
+            }
+          ]
+        },
+        {
+          "fields": {
+            "protocol": "uds",
+            "base": {
+              "length": 17
+            },
+            "config": {
+              "protocol": "uds",
+              "key": "vin",
+              "node": "BMS",
+              "request": "22 F1 90",
+              "side": "response"
+            }
+          },
+          "ops": [
+            {
+              "op": "SetFrame",
+              "protocol": "uds",
+              "key": "vin",
+              "frame": {
+                "length": 17,
+                "node": "BMS",
+                "request": "22 F1 90",
+                "side": "response",
+                "session": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Adding a UDS frame: the form the editor starts from, filled in",
+      "input": {
+        "fixture": "catalog/uds-pack.toml",
+        "config": {
+          "key": "soc",
+          "name": "State of charge",
+          "node": "BMS",
+          "request": "22 01 01",
+          "side": "response",
+          "sessions": "03",
+          "security": "01"
+        },
+        "length": 1,
+        "notes": "Percent"
+      },
+      "expected": {
+        "start": {
+          "protocol": "uds",
+          "config": {
+            "protocol": "uds",
+            "key": "",
+            "request": "",
+            "side": "response"
+          },
+          "base": {
+            "length": 0
+          }
+        },
+        "ops": [
+          {
+            "op": "AddFrame",
+            "protocol": "uds",
+            "key": "soc",
+            "frame": {
+              "length": 1,
+              "notes": "Percent",
+              "name": "State of charge",
+              "node": "BMS",
+              "request": "22 01 01",
+              "side": "response",
+              "session": [
+                3
+              ],
+              "security": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Renaming a UDS frame and moving it to another request",
+      "input": {
+        "fixture": "catalog/uds-pack.toml",
+        "key": "cell_block_7",
+        "edit": {
+          "key": "cell_block_8",
+          "request": "22 04 08",
+          "node": ""
+        }
+      },
+      "expected": [
+        {
+          "op": "SetFrame",
+          "protocol": "uds",
+          "key": "cell_block_8",
+          "renameFrom": "cell_block_7",
+          "frame": {
+            "length": 2,
+            "node": "",
+            "request": "22 04 08",
+            "side": "response",
+            "session": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "A signal added to a UDS frame",
+      "input": {
+        "fixture": "catalog/uds-pack.toml",
+        "key": "pack_voltage"
+      },
+      "expected": [
+        {
+          "op": "UpsertSignal",
+          "ownerPath": [
+            "frame",
+            "uds",
+            "pack_voltage"
+          ],
+          "signal": {
+            "name": "PackCurrent",
+            "startBit": 16,
+            "bitLength": 16,
+            "factor": 1,
+            "offset": 0,
+            "unit": "",
+            "signed": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Editing an ISO-TP tunnel: extended addressing, a functional id, raw",
+      "input": {
+        "fixture": "catalog/uds.toml",
+        "key": "0x7E0",
+        "edit": {
+          "addressing": "extended",
+          "address": "F1",
+          "peerAddress": "",
+          "functional": "0x7DF",
+          "carries": "raw",
+          "node": "",
+          "notes": "Gateway"
+        }
+      },
+      "expected": [
+        {
+          "op": "SetTunnel",
+          "key": "0x7E0",
+          "tunnel": {
+            "protocol": "isoTp",
+            "peer": 2024,
+            "carries": "raw",
+            "addressing": "extended",
+            "address": 241,
+            "functional": 2015,
+            "vendorFunctions": [],
+            "allowBroadcast": false,
+            "notes": [
+              "Gateway"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Adding a tunnel to a frame without one: ISO-TP carrying UDS, then Modbus RTU",
+      "input": {
+        "fixture": "catalog/uds.toml",
+        "key": "0x100",
+        "isoTp": {
+          "peer": "0x108",
+          "node": "BMS"
+        },
+        "modbusRtu": {
+          "protocol": "modbusRtu",
+          "deviceAddress": "3",
+          "vendorFunctions": "41 42",
+          "allowBroadcast": true
+        }
+      },
+      "expected": {
+        "fresh": {
+          "protocol": "isoTp",
+          "peer": "",
+          "carries": "uds",
+          "node": "",
+          "addressing": "normal",
+          "address": "",
+          "peerAddress": "",
+          "functional": "",
+          "deviceAddress": "",
+          "vendorFunctions": "",
+          "allowBroadcast": false,
+          "notes": ""
+        },
+        "isoTp": [
+          {
+            "op": "SetTunnel",
+            "key": "0x100",
+            "tunnel": {
+              "protocol": "isoTp",
+              "peer": 264,
+              "carries": "uds",
+              "node": "BMS",
+              "addressing": "normal",
+              "vendorFunctions": [],
+              "allowBroadcast": false,
+              "notes": []
+            }
+          }
+        ],
+        "modbusRtu": [
+          {
+            "op": "SetTunnel",
+            "key": "0x100",
+            "tunnel": {
+              "protocol": "modbusRtu",
+              "carries": "uds",
+              "addressing": "normal",
+              "deviceAddress": 3,
+              "vendorFunctions": [
+                65,
+                66
+              ],
+              "allowBroadcast": true,
+              "notes": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An id the catalogue cannot read is refused before any op",
+      "input": {
+        "fixture": "catalog/uds.toml",
+        "key": "0x7E0",
+        "peer": "seven"
+      },
+      "expected": {
+        "ops": [],
+        "errors": [
+          {
+            "field": "tunnel",
+            "message": "\"seven\" is not an id the catalogue can read"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Removing a tunnel",
+      "input": {
+        "fixture": "catalog/uds.toml",
+        "key": "0x7E0"
+      },
+      "expected": [
+        {
+          "op": "DeleteAtPath",
+          "path": [
+            "frame",
+            "can",
+            "0x7E0",
+            "tunnel"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The UDS defaults",
+      "input": {
+        "fixture": "catalog/uds.toml",
+        "config": {
+          "defaultByteOrder": "little",
+          "dtcFormat": "j2012"
+        }
+      },
+      "expected": [
+        {
+          "op": "SetUdsConfig",
+          "config": {
+            "defaultByteOrder": "little",
+            "dtcFormat": "j2012"
+          }
+        }
+      ]
+    },
+    {
+      "name": "UDS table entries: a new file-wide session, a node's level moved to another key, a vendor service's safety, a refusal code removed",
+      "input": {
+        "fixture": "catalog/uds-pack.toml"
+      },
+      "expected": {
+        "forms": [
+          {
+            "key": "0x01",
+            "name": "Workshop",
+            "safety": "",
+            "notes": ""
+          },
+          {
+            "key": "0xBA",
+            "name": "Vendor log read",
+            "safety": "readOnly",
+            "notes": ""
+          }
+        ],
+        "ops": [
+          {
+            "op": "SetUdsEntry",
+            "node": null,
+            "table": "session",
+            "key": 2,
+            "entry": {
+              "name": "Programming",
+              "notes": []
+            }
+          },
+          {
+            "op": "SetUdsEntry",
+            "node": "BMS",
+            "table": "security",
+            "key": 1,
+            "entry": null
+          },
+          {
+            "op": "SetUdsEntry",
+            "node": "BMS",
+            "table": "security",
+            "key": 3,
+            "entry": {
+              "name": "Workshop",
+              "notes": []
+            }
+          },
+          {
+            "op": "SetUdsEntry",
+            "node": null,
+            "table": "service",
+            "key": 186,
+            "entry": {
+              "name": "Vendor log read",
+              "safety": "destructive",
+              "notes": [
+                "Erases the log"
+              ]
+            }
+          },
+          {
+            "op": "SetUdsEntry",
+            "node": null,
+            "table": "nrc",
+            "key": 49,
+            "entry": null
+          }
+        ]
+      }
+    }
+  ]
+}

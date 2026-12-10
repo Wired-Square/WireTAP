@@ -5,7 +5,16 @@ import { tlog } from '../api/settings';
 import { emit } from '@tauri-apps/api/event';
 import { WINDOW_EVENTS } from '../events/registry';
 import type { CatalogSavedPayload } from '../events/registry';
-import type { EditMode, TomlNode, ValidationError, HeaderFieldFormat, ProtocolType, SlaveOption } from '../apps/catalog/types';
+import type { EditMode, TomlNode, ValidationError, HeaderFieldFormat, SlaveOption } from '../apps/catalog/types';
+import type { Protocol } from '../types/catalogModel';
+import type { UdsTableName } from '../types/catalogEdit';
+
+/** An entry of a `uds` table: the file's (`node` null) or a node's; `key` null for a new one. */
+export interface UdsEntryTarget {
+  node: string | null;
+  table: UdsTableName;
+  key: number | null;
+}
 import type { Catalog, Endianness, FrameChecksum } from '../types/catalogModel';
 import type { MetaFields, SerialChecksumFields } from '../types/catalogEdit';
 import type { FramingMode } from '../generated/FramingMode';
@@ -84,7 +93,7 @@ export interface CatalogEditorState {
   ui: {
     viewMode: CatalogViewMode;
     /** Active protocol filter from the badges (null = all protocols). */
-    selectedProtocol: ProtocolType | null;
+    selectedProtocol: Protocol | null;
     availablePeers: string[];
     /** Declared slave nodes (name + address) for the Modbus Slave picker. */
     availableSlaves: SlaveOption[];
@@ -118,6 +127,9 @@ export interface CatalogEditorState {
       muxEdit: boolean;
       validationErrors: boolean;
       config: boolean; // Unified config dialog (replaces canConfig, serialConfig, modbusConfig)
+      tunnelEdit: boolean;
+      udsEntryEdit: boolean;
+      udsConfigEdit: boolean;
     };
     dialogPayload: {
       idToDelete: string | null;
@@ -132,6 +144,8 @@ export interface CatalogEditorState {
       editingCaseMuxPath: string[] | null;
       editingCaseOriginalValue: string | null;
       editingNodeOriginalName: string | null;
+      tunnelFrameKey: string | null;
+      udsEntryTarget: UdsEntryTarget | null;
     };
   };
 
@@ -244,7 +258,7 @@ export interface CatalogEditorState {
 
   // Actions - UI
   setViewMode: (mode: CatalogViewMode) => void;
-  setSelectedProtocol: (protocol: ProtocolType | null) => void;
+  setSelectedProtocol: (protocol: Protocol | null) => void;
   setAvailablePeers: (peers: string[]) => void;
   setAvailableSlaves: (slaves: SlaveOption[]) => void;
 
@@ -372,6 +386,9 @@ const initialDialogs = {
   muxEdit: false,
   validationErrors: false,
   config: false, // Unified config dialog
+  tunnelEdit: false,
+  udsEntryEdit: false,
+  udsConfigEdit: false,
 };
 
 const initialDialogPayload = {
@@ -387,6 +404,8 @@ const initialDialogPayload = {
   editingCaseMuxPath: null,
   editingCaseOriginalValue: null,
   editingNodeOriginalName: null,
+  tunnelFrameKey: null,
+  udsEntryTarget: null,
 };
 
 export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({

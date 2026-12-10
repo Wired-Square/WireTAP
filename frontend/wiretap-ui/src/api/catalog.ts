@@ -9,6 +9,7 @@ import type { EditOp } from "../types/catalogEdit";
 // the sharing store's runtime subtree landing in every panel that mounts it.
 import type { CatalogSyncStatus } from "./catalogShare";
 import type { DiffLine } from "../generated/DiffLine";
+import type { SignalInput } from "../generated/SignalInput";
 
 export type { DiffLine };
 
@@ -119,8 +120,7 @@ export async function validateFrameWs(input: FrameValidationInput): Promise<Vali
   return (await wsTransport.command<ValidationResult>("catalog.validateFrame", input)).errors;
 }
 
-/** Validate signal form fields (snake_case keys, matching the editor form). */
-export async function validateSignalWs(signal: object): Promise<ValidationError[]> {
+export async function validateSignalWs(signal: SignalInput): Promise<ValidationError[]> {
   return (await wsTransport.command<ValidationResult>("catalog.validateSignal", signal)).errors;
 }
 

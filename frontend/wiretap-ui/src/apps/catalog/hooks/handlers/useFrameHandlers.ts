@@ -21,7 +21,7 @@ import type { EditOp } from "../../../../types/catalogEdit";
 import type { FrameEditFields } from "../../views/FrameEditView";
 import { createDefaultFrameFields, frameEditFieldsFor, frameFieldsOf, frameKeyOf } from "../../views/frameEditUtils";
 import { frameAt } from "../../model";
-import type { ProtocolType } from "../../types";
+import type { Protocol } from "../../../../types/catalogModel";
 import { showRefusal } from "./refusal";
 
 export interface UseFrameHandlersParams {
@@ -93,7 +93,7 @@ export function useFrameHandlers({
     clearValidation();
   };
 
-  const handleAddFrame = (protocol: ProtocolType = "can", seed?: { transmitter?: string; nodeAddress?: number }) => {
+  const handleAddFrame = (protocol: Protocol = "can", seed?: { transmitter?: string; nodeAddress?: number }) => {
     const fields = createDefaultFrameFields(protocol);
     if (seed?.transmitter) fields.base.transmitter = seed.transmitter;
     if (seed?.nodeAddress !== undefined && fields.config.protocol === "modbus") fields.config.node_address = seed.nodeAddress;
@@ -102,8 +102,7 @@ export function useFrameHandlers({
 
   const handleEditFrame = (node: { path: string[] }) => {
     const frame = frameAt(catalog, node.path);
-    const fields = frame && frameEditFieldsFor(frame, catalog);
-    if (fields) openFrameEditor(fields, frame.key);
+    if (frame) openFrameEditor(frameEditFieldsFor(frame, catalog), frame.key);
   };
 
   const handleSaveFrame = async () => {
@@ -117,8 +116,9 @@ export function useFrameHandlers({
 
     const existingKeys = (catalog?.frames ?? []).filter((f) => f.protocol === frameFields.protocol).map((f) => f.key);
     const cfg = frameFields.config;
-    const allErrors = await validateFrameWs({
-      protocol: frameFields.protocol,
+    // A UDS frame's rules are the edit op's own: it refuses what `validate` would report.
+    const allErrors = cfg.protocol === "uds" ? [] : await validateFrameWs({
+      protocol: cfg.protocol,
       key: frameKey,
       length: frameFields.base.length,
       transmitter: frameFields.base.transmitter,
@@ -148,7 +148,7 @@ export function useFrameHandlers({
     }
   };
 
-  const handleDeleteFrame = async (protocol: ProtocolType, key: string) => {
+  const handleDeleteFrame = async (protocol: Protocol, key: string) => {
     try {
       const newContent = await deleteFrameToml(catalogContent, protocol, key);
       setToml(newContent);

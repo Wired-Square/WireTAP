@@ -1194,6 +1194,116 @@
     "mirrorOf": "Mirror of {{source}}",
     "copyOf": "Copy of {{source}}",
     "editFrame": "Edit frame",
-    "deleteFrame": "Delete frame"
+    "deleteFrame": "Delete frame",
+    "udsFrame": "UDS Frame"
+  },
+  "udsFrame": {
+    "key": "Key",
+    "keyPlaceholder": "vin",
+    "name": "Name",
+    "namePlaceholder": "The key when blank",
+    "request": "Request bytes",
+    "requestHint": "The bytes its answer echoes, in hex: a service and its identifier.",
+    "side": "Describes",
+    "sides": {
+      "response": "The answer",
+      "request": "The request"
+    },
+    "node": "ECU",
+    "everyEcu": "Every ECU in the file",
+    "response": "Response prefix",
+    "responseHint": "Only for a vendor service whose answer does not start with the request's service plus 0x40.",
+    "sessions": "Sessions",
+    "sessionsHint": "The session ids it needs, in hex.",
+    "security": "Security level",
+    "length": "Length",
+    "lengthBytes_one": "{{count}} byte",
+    "lengthBytes_other": "{{count}} bytes"
+  },
+  "tunnel": {
+    "heading": "Tunnel",
+    "headingOf": "Tunnel: {{protocol}}",
+    "add": "Add tunnel",
+    "edit": "Edit tunnel",
+    "remove": "Remove tunnel",
+    "removeTitle": "Remove Tunnel",
+    "removeMessage": "Remove the tunnel from <name>{{name}}</name>? The frame itself stays.",
+    "addTitle": "Add a tunnel to {{key}}",
+    "editTitle": "Tunnel on {{key}}",
+    "protocol": "Protocol",
+    "protocols": {
+      "isoTp": "ISO-TP",
+      "modbusRtu": "Modbus RTU"
+    },
+    "peer": "Peer id",
+    "peerHint": "The id that answers: responses, and flow control for requests.",
+    "carries": "Carries",
+    "payloads": {
+      "uds": "UDS",
+      "raw": "Raw messages"
+    },
+    "node": "ECU",
+    "addressing": "Addressing",
+    "addressings": {
+      "normal": "Normal",
+      "extended": "Extended",
+      "mixed": "Mixed"
+    },
+    "address": "Address byte",
+    "peerAddress": "Peer address byte",
+    "peerAddressHint": "The address byte when blank.",
+    "functional": "Functional id",
+    "deviceAddress": "Device address",
+    "deviceAddressHint": "Blank syncs on any valid address.",
+    "anyAddress": "Any",
+    "vendorFunctions": "Vendor function codes",
+    "allowBroadcast": "Master broadcasts to address 0",
+    "yes": "Yes",
+    "no": "No",
+    "badId": "\"{{text}}\" is not an id the catalogue can read"
+  },
+  "uds": {
+    "fileTables": "UDS names for every ECU",
+    "nodeTables": "UDS names for this ECU",
+    "fileWide": "Every ECU in the file",
+    "tables": {
+      "session": "Sessions",
+      "security": "Security levels",
+      "dtc": "DTCs",
+      "service": "Vendor services",
+      "nrc": "Negative response codes"
+    },
+    "addEntry": "Add",
+    "editEntry": "Edit entry",
+    "removeEntry": "Remove entry",
+    "noEntries": "None named.",
+    "addEntryTitle": "Add to {{table}}",
+    "editEntryTitle": "Edit in {{table}}",
+    "key": "Key",
+    "keyHint": "In hex: one byte, or three for a DTC.",
+    "keyRequired": "Enter the entry's key in hex.",
+    "name": "Name",
+    "safety": "Safety",
+    "safetyUndeclared": "Not declared",
+    "safetyClass": {
+      "readOnly": "Read-only",
+      "stateChanging": "State-changing",
+      "destructive": "Destructive"
+    },
+    "declaredSafety": "Catalogue says {{class}}",
+    "declaredSafetyDescription": "Declared by the catalogue for this vendor service. Shown only: sends and scans go by the service's own class.",
+    "configTitle": "UDS defaults",
+    "defaultByteOrder": "Default byte order",
+    "byteOrders": {
+      "big": "Big-endian",
+      "little": "Little-endian"
+    },
+    "dtcFormat": "DTC format",
+    "dtcFormats": {
+      "iso14229": "ISO 14229",
+      "j2012": "SAE J2012"
+    },
+    "dtcFormatIs": "DTCs: {{format}}",
+    "unset": "Default"
   }
 }

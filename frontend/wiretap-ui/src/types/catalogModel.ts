@@ -19,3 +19,5 @@ export type { NodeDef } from "../generated/NodeDef";
 export type { Protocol } from "../generated/Protocol";
 export type { SerialConfig } from "../generated/SerialConfig";
 export type { Signal } from "../generated/Signal";
+export type { FrameTunnel } from "../generated/FrameTunnel";
+export type { UdsTables } from "../generated/UdsTables";

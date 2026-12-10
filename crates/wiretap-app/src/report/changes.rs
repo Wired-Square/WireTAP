@@ -6,7 +6,7 @@ use wiretap_analysis::roles::{Endianness, Trend};
 use wiretap_analysis::{changes_counts, ByteColumn, ByteRole, FrameKey, MultiBytePattern, MuxSelector, PatternKind};
 
 use super::notes::{case_lines, frame_lines, mux_value};
-use super::{frame_label, protocol_rank, Block, Cell, Doc, ReportLocale};
+use super::{frame_label, protocol_rank, spaced_hex, Block, Cell, Doc, ReportLocale};
 use crate::byte_roles::{ChangesFrame, PayloadChanges};
 
 fn protocol(frame: &ChangesFrame) -> &str {
@@ -64,7 +64,7 @@ pub fn report(changes: &PayloadChanges, l: &ReportLocale) -> Doc {
                 Cell::Code(ids.join(" ↔ ")),
                 Cell::Plain(l.percent(g.match_percentage)),
                 Cell::Plain(l.grouped(g.sample_count)),
-                Cell::Code(hex(&g.sample_payload)),
+                Cell::Code(spaced_hex(&g.sample_payload)),
             ]
         })
         .collect();
@@ -85,10 +85,6 @@ pub fn report(changes: &PayloadChanges, l: &ReportLocale) -> Doc {
         frames.into_iter().map(|f| frame(f, multi_bus, l)).collect(),
     ));
     Doc::new(l, l.label("reports:changes.title"), blocks)
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ")
 }
 
 fn frame(f: &ChangesFrame, multi_bus: bool, l: &ReportLocale) -> Block {

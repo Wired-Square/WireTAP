@@ -1,14 +1,14 @@
 // ui/src/apps/catalog/layout/CatalogTreePanel.tsx
 
 import React, { useState } from "react";
-import { Cable, ChevronDown, ChevronRight, FoldVertical, Network, Plus, Server, UnfoldVertical, UserPlus } from "lucide-react";
+import { Cable, ChevronDown, ChevronRight, FoldVertical, Network, Plus, Server, Stethoscope, UnfoldVertical, UserPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { iconMd, iconSm, iconXs } from "../../../styles/spacing";
 import { emptyStateText, emptyStateHeading } from "../../../styles/typography";
 import ResizableSidebar from "../../../components/ResizableSidebar";
 import FindBar from "../components/FindBar";
-import type { TomlNode, ProtocolType } from "../types";
-import type { Catalog } from "../../../types/catalogModel";
+import type { TomlNode } from "../types";
+import type { Catalog, Protocol } from "../../../types/catalogModel";
 import { hasFrames } from "../model";
 import { UNASSIGNED, type CatalogViewMode, type FrameGroup } from "../tree/frameGroups";
 import { Button, IconButton } from "../../../components/Button";
@@ -35,8 +35,8 @@ export type CatalogTreePanelProps = {
   frameGroups: FrameGroup[];
 
   /** Active protocol filter from the badges (null = all). */
-  selectedProtocol: ProtocolType | null;
-  setSelectedProtocol: (protocol: ProtocolType | null) => void;
+  selectedProtocol: Protocol | null;
+  setSelectedProtocol: (protocol: Protocol | null) => void;
 
   /** Which protocols have a configuration or frames, for the badges. */
   catalog: Catalog | null;
@@ -82,13 +82,15 @@ export default function CatalogTreePanel({
 
   // Protocol filter badges — shown when a protocol has config or frames.
   // Clicking one filters the tree to that protocol (toggles off when re-clicked).
+  // UDS frames need no configuration of their own.
   const protocolBadges = ([
     { protocol: "can", Icon: Network },
     { protocol: "modbus", Icon: Server },
     { protocol: "serial", Icon: Cable },
+    { protocol: "uds", Icon: Stethoscope },
   ] as const)
-    .map((b) => ({ ...b, label: protocolLabel(b.protocol), configured: !!catalog?.[b.protocol] }))
-    .filter((b) => b.configured || hasFrames(catalog, b.protocol));
+    .map((b) => ({ ...b, label: protocolLabel(b.protocol), configured: b.protocol === "uds" || !!catalog?.[b.protocol] }))
+    .filter((b) => (b.protocol !== "uds" && b.configured) || hasFrames(catalog, b.protocol));
   const hasAnyBadge = protocolBadges.length > 0;
 
   // Collapsed content - just the action buttons as icons

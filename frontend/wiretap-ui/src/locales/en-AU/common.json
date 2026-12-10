@@ -355,7 +355,8 @@
   "protocols": {
     "modbus": "Modbus",
     "modbus_rtu": "Modbus RTU",
-    "serial": "Serial"
+    "serial": "Serial",
+    "uds": "UDS"
   },
   "status": {
     "running": "Running",

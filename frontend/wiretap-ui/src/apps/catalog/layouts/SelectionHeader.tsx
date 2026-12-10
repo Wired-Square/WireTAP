@@ -34,6 +34,8 @@ function labelForNode(node: TomlNode, t: TFunction): string {
       return t("selection.metadata");
     case "can-frame":
       return t("selection.canFrame");
+    case "uds-frame":
+      return t("selection.udsFrame");
     case "modbus-frame":
       // A register decodes one signal; more than one makes it a register group.
       return t(modbusSignalCount(node) > 1 ? "selection.registerGroup" : "selection.register");
