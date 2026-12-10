@@ -269,6 +269,7 @@
     "wholeCapture": "⟦Whole capture⟧",
     "newestFrames_one": "⟦Newest {{count}} frame⟧",
     "newestFrames_other": "⟦Newest {{count}} frames⟧",
+    "namedBy": "⟦Named by {{catalog}}⟧",
     "refresh": "⟦Read the capture again⟧",
     "close": "⟦Close⟧",
     "loading": "⟦Reading UDS conversations…⟧",
@@ -287,6 +288,9 @@
     "pending": "⟦Pending⟧",
     "flowControlled": "⟦Flow-controlled⟧",
     "flowControlledCounts": "⟦{{requests}} / {{responses}}⟧",
+    "tunnel": "⟦Tunnel⟧",
+    "declared": "⟦Declared⟧",
+    "declaredDescription": "⟦The catalogue declares this tunnel; the traffic alone did not settle the pair, so its counts come from the transcript.⟧",
     "withAddressByte": "⟦{{id}} (address byte 0x{{byte}})⟧",
     "unsettled": "⟦Unsettled ids: possibilities, not findings⟧",
     "unsettledDescription": "⟦These ids exchanged UDS, but no one partner was settled: too few answered requests, or more than one partner. The partners listed are possible, most exchanges first.⟧",
@@ -307,6 +311,8 @@
       "stateChanging": "⟦State-changing⟧",
       "destructive": "⟦Destructive⟧"
     },
+    "declaredSafety": "⟦Catalogue says {{class}}⟧",
+    "declaredSafetyDescription": "⟦Declared by the catalogue for this vendor service. Shown only: sends and scans go by the class beside it.⟧",
     "outcomeHeading": "⟦Outcome⟧",
     "outcome": {
       "positive": "⟦Positive⟧",
@@ -317,9 +323,11 @@
       "timedOut": "⟦Timed out⟧",
       "unfinished": "⟦Capture ended first⟧"
     },
+    "catalogueRefusal": "⟦({{name}})⟧",
     "pendingResponses_one": "⟦after {{count}} pending answer⟧",
     "pendingResponses_other": "⟦after {{count}} pending answers⟧",
     "response": "⟦Response⟧",
+    "decoded": "⟦Decoded⟧",
     "latency": "⟦Latency⟧",
     "unsolicited_one": "⟦{{count}} ECU message answering no request⟧",
     "unsolicited_other": "⟦{{count}} ECU messages answering no request⟧",

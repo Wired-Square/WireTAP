@@ -2,6 +2,9 @@
 import type { DecodedSignalValue } from "./DecodedSignalValue";
 import type { UdsSide } from "./UdsSide";
 
+/**
+ * One message decoded through a `[frame.uds.<key>]`.
+ */
 export type DecodedUdsRecord = { 
 /**
  * The `[frame.uds.<key>]` it decoded through.

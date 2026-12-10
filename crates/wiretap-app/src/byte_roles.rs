@@ -22,6 +22,7 @@ use wiretap_analysis::draft::Draft;
 use crate::checksum_discovery::DEFAULT_SAMPLE_LIMIT;
 use crate::capture_db;
 use crate::report::{held, ReportFormat, ReportLocale};
+use wslib_wiretap_catalogue::Catalogue;
 
 /// One protocol's mirror groups.
 #[derive(Debug, Clone, Serialize)]
@@ -177,17 +178,53 @@ pub async fn frame_order_cmd(
     Ok(Drafted { result, draft })
 }
 
-/// The UDS conversations in a capture's newest `newest` frames, or all of them;
-/// shared with MCP `get_uds_conversations`.
-pub async fn uds_conversations(capture_id: &str, newest: Option<usize>) -> Result<UdsTraffic, String> {
-    capture_db::analyse(capture_id, async move |c| uds_traffic(c, newest).await)
-        .await?
-        .map_err(capture_db::source_error)
+/// The UDS conversations in a capture's newest `newest` frames, or all of them,
+/// read with `catalog` when given; shared with MCP `get_uds_conversations`.
+pub async fn uds_conversations(
+    capture_id: &str,
+    newest: Option<usize>,
+    catalog: Option<&Catalogue>,
+) -> Result<UdsTraffic, String> {
+    capture_db::analyse(capture_id, async move |c| {
+        uds_traffic(c, newest, catalog).await
+    })
+    .await?
+    .map_err(capture_db::source_error)
 }
 
+/// A capture's UDS conversations, and the file of the catalogue they were read
+/// with, when it has one.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct UdsConversations {
+    pub traffic: UdsTraffic,
+    pub catalog: Option<String>,
+}
+
+/// Read with the catalogue of the session streaming into the capture, if it has one.
 #[tauri::command(rename_all = "snake_case")]
-pub async fn uds_conversations_cmd(capture_id: String, newest: Option<usize>) -> Result<UdsTraffic, String> {
-    uds_conversations(&capture_id, newest).await
+pub async fn uds_conversations_cmd(
+    capture_id: String,
+    newest: Option<usize>,
+) -> Result<UdsConversations, String> {
+    let attached = crate::ws::dispatch::capture_catalog(&capture_id);
+    let catalog = attached.as_ref().map(|(_, catalog)| catalog.as_ref());
+    Ok(UdsConversations {
+        traffic: uds_conversations(&capture_id, newest, catalog).await?,
+        catalog: attached.and_then(|(path, catalog)| catalog_name(&catalog, path.as_deref())),
+    })
+}
+
+/// A catalogue's display name as `list_catalogs` gives it: its `meta.name`, else
+/// its file name.
+pub fn catalog_name(catalog: &Catalogue, path: Option<&str>) -> Option<String> {
+    let name = catalog.meta.name.trim();
+    if !name.is_empty() {
+        return Some(name.to_string());
+    }
+    let path = std::path::Path::new(path?);
+    Some(path.file_name()?.to_string_lossy().into_owned())
 }
 
 /// The Payload Changes report on what `payload_changes_cmd` last returned for this window.

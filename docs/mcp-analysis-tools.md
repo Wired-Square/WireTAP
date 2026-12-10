@@ -87,6 +87,11 @@ session with no frame capture, or no catalogue attached, is an error that says
 which. The Decoder's own view filters do not apply: this is what the catalogue
 says the latest frames mean.
 
+`uds` lists what the catalogue's UDS tunnels carried in the same frames: the newest
+decode of each `[frame.uds.<key>]`, as `{ frame, name, node, channel, side, signals,
+timestampUs }`, `side` the message that carried it. A request still open when the
+window ends is not decoded. With `frame_id`, `uds` is empty.
+
 ### `get_live_frame_map`
 The newest frame per identity in a session's capture, keyed as Discovery keys
 them — `"can:256"`, `"modbus:5013"` — each `{ bytes, bus, is_extended, is_fd,
@@ -204,6 +209,24 @@ capture's newest `newest` frames (100000 by default) and returns each
 conversation's newest `limit` requests (200 by default); `exchangeCount` is how
 many were found.
 
+With a catalogue — `catalog` by filename or display name, else the one attached to
+the session — the answer names it as `catalog`, and:
+
+- a pair on a tunnel the catalogue declares to carry UDS (`[frame.can.<id>.tunnel]`,
+  `protocol = "iso_tp"`, `carries = "uds"`) is read as a conversation whether or not
+  detection settled it, and leaves `unsettled`. Its `channel` is `{ key, node,
+  detected }`: `detected` false says only the catalogue named the pair, and then
+  the evidence counts its transcript (flow control is not counted);
+- each exchange has `catalogued`: the `[frame.uds.<key>]` naming the request
+  (`frame`, `frameName`), the names the node's `[node.<name>.uds]` tables give, else
+  `[meta.uds]` (`service` for a vendor service, `session`, `securityLevel`,
+  `refusal` for the negative response code, and each named DTC in `dtcs`), the
+  decoded `records` of the request and its answer, and `declaredSafety`: what the
+  catalogue declares for a vendor service. That is shown, never acted on; `safety`
+  stays the library's class, and no send or scan goes by the declaration.
+
+Without a catalogue the answer is as it was.
+
 ### `describe_capture_analysis` and `describe_catalog`
 The export reports as Markdown text. `describe_capture_analysis` takes the
 `get_discovery_analysis` parameters and returns the Payload Changes report followed
@@ -254,9 +277,17 @@ Parses a `catalog` (filename or display name) and diffs it against the source:
 - `confidence` — a `{ high, medium, low, unset }` rollup over directly-defined
   catalog signals (mirror/copy-inherited duplicates are excluded so each definition
   counts once).
+- `tunnels` — each ISO-TP tunnel's request, peer and functional ids (`role`), with
+  its `tunnel` key, `node` and how often the id was seen. These ids carry the
+  tunnel's messages: they are neither catalog frames nor `uncatalogued`, and
+  `catalog_frames` leaves the tunnel frames out.
 - `uds` — the catalog's UDS frames by key (name, node, request bytes, signals),
   apart from the bus frames: a UDS frame's id is its request bytes, so it is never
-  judged present or missing against frame ids.
+  judged against frame ids. On a capture, each has `answered`: its requests
+  answered positively on the catalog's tunnels, read as `get_uds_conversations`
+  reads them with the catalog, within the time bounds and `bus`. A WireTAP backend
+  profile gives no ordered, timed frames, so there `uds_judged` is false and
+  `answered` is left out.
 
 `include_byte_roles` (default **false**) additionally attaches each present frame's
 byte profile as `byte_roles`, in the `frame_byte_profile` shape without the frame
@@ -368,14 +399,18 @@ session, bus and pair of ids, and it goes when the session does; a second reques
 the same ECU waits for the first.
 
 - **`uds_tester_present { …parties }`**,
-  **`uds_read_data_by_identifier { …parties, dids }`** and
-  **`uds_read_dtc_information { …parties, report?, status_mask? }`** — one request
-  and its final answer: `{ outcome, response?, service?, code?, meaning?, bytes }`
-  with `outcome` `positive` (and the decoded `response`), `negative` (and the `code`
-  and its `meaning`), `malformed` or `timeout`; `bytes` is the final message.
+  **`uds_read_data_by_identifier { …parties, dids, catalog? }`** and
+  **`uds_read_dtc_information { …parties, report?, status_mask?, catalog? }`** — one
+  request and its final answer: `{ outcome, response?, service?, code?, meaning?,
+  bytes }` with `outcome` `positive` (and the decoded `response`), `negative` (and the
+  `code` and its `meaning`), `malformed` or `timeout`; `bytes` is the final message.
   responsePending answers are waited out. `report` is `number_by_status_mask`,
   `by_status_mask` (default) or `supported_dtcs`; `status_mask` defaults to 255.
-- **`uds_scan_dids { …parties, first, last }`**, **`uds_scan_services { …parties }`**
+  With a catalogue (`catalog`, else the session's attached one) the answer adds
+  `catalog` and `catalogued`, as `get_uds_conversations` gives it, for the node the
+  catalogue declares on a tunnel from `tester_id` to `ecu_id`; with no such tunnel,
+  only the catalogue's file-wide frames and tables apply.
+- **`uds_scan_dids { …parties, first, last, catalog? }`**, **`uds_scan_services { …parties }`**
   and **`uds_scan_addresses { session_id, bus?, extended?, first, last }`** — run in
   the background and return `{ scan_id }`. The service scan sends each read-only
   service id bare and reads its refusal. The address scan sends a tester present to
@@ -385,7 +420,8 @@ the same ECU waits for the first.
 - **`get_uds_scan_progress { scan_id }`** — read tool. `{ scanId, status, progress
   { done, total, found, stoppedEarly }, findings { kind, found }, error }`; `status`
   is `scanning`, `complete`, `stopped` or `failed`. A DID scan's findings leave out
-  the DIDs refused as out of range.
+  the DIDs refused as out of range; with a catalogue, a DID it declares a read frame
+  for carries that frame's `name`. A catalogue never changes what a scan sends.
 - **`uds_scan_stop { scan_id }`** — stops once the probe in flight is answered;
   the findings so far stay readable.
 

@@ -213,7 +213,7 @@ fn render() -> BTreeMap<PathBuf, String> {
     r.visit::<crate::byte_roles::PayloadChanges>();
     r.visit::<wiretap_analysis::SerialStructure>();
     r.visit::<crate::framing_detect::FramingDetectionResult>();
-    r.visit::<wiretap_analysis::diagnostics::UdsTraffic>();
+    r.visit::<crate::byte_roles::UdsConversations>();
     r.visit::<crate::adhoc::SignalRef>();
     r.visit::<crate::adhoc::RankRequest>();
     r.visit::<crate::adhoc::RankedHypotheses>();
@@ -735,6 +735,43 @@ fn analysis_results_serialise_as_declared() {
     }
 }
 
+/// A vendor read with every catalogue table named, and a DID read decoded.
+fn catalogued_exchange() -> wiretap_analysis::diagnostics::Exchange {
+    use wiretap_analysis::diagnostics::{Catalogued, Exchange};
+    use wslib_uds::{Outcome, Transaction};
+    let catalog = wslib_wiretap_catalogue::Catalogue::parse(include_str!(
+        "../../../frontend/wiretap-ui/src/tests/fixtures/catalog/uds-pack.toml"
+    ))
+    .unwrap();
+    let request = vec![0x22, 0x01, 0x00];
+    let response = vec![0x62, 0x01, 0x00, 0x0F, 0xA0];
+    let mut catalogued = Catalogued::of(&catalog, Some("BMS"), &request, Some(&response));
+    catalogued.service = Some("Vendor log read".into());
+    catalogued.declared_safety = Some(wslib_wiretap_catalogue::DeclaredSafety::new(
+        wslib_uds::Safety::ReadOnly,
+    ));
+    catalogued.session = Some("BMS extended".into());
+    catalogued.security_level = Some("Workshop".into());
+    catalogued.refusal = Some("No such DID here".into());
+    catalogued.dtcs = vec![wiretap_analysis::diagnostics::NamedDtc {
+        dtc: 0x01_23_45,
+        name: "Cell over-temperature".into(),
+    }];
+    let transaction = Transaction {
+        request,
+        requested_at_us: 2,
+        pending_responses: 0,
+        outcome: Outcome::Answered {
+            response,
+            latency_us: 900,
+        },
+    };
+    Exchange {
+        catalogued: Some(catalogued),
+        ..Exchange::of(transaction)
+    }
+}
+
 #[test]
 fn uds_traffic_serialises_as_declared() {
     use wiretap_analysis::diagnostics::*;
@@ -756,7 +793,9 @@ fn uds_traffic_serialises_as_declared() {
             safety: Safety::ReadOnly,
             negative: matches!(outcome, Outcome::Answered { .. }).then(|| "requestOutOfRange (0x31)".into()),
             transaction: Transaction { request: vec![0x22, 0xBE, 0xEF], requested_at_us: 1, pending_responses: 0, outcome },
+            catalogued: None,
         })
+        .chain([catalogued_exchange()])
         .collect();
     let traffic = UdsTraffic {
         conversations: vec![Conversation {
@@ -772,6 +811,11 @@ fn uds_traffic_serialises_as_declared() {
                 flow_controlled_responses: 0,
             },
             transcript: Transcript { exchanges, unsolicited: vec![vec![0x7E, 0x00]], notices: vec![] },
+            channel: Some(UdsChannel {
+                key: "0x7E0".into(),
+                node: Some("BMS".into()),
+                detected: false,
+            }),
         }],
         unsettled: vec![UnsettledId {
             bus: 1,
@@ -790,10 +834,19 @@ fn uds_traffic_serialises_as_declared() {
         assert_declared::<Conversation>(conversation);
         assert_declared::<wslib_uds::Conversation>(&conversation["parties"]);
         assert_declared::<Transcript>(&conversation["transcript"]);
+        assert_declared::<UdsChannel>(&conversation["channel"]);
         for exchange in each(&conversation["transcript"], "exchanges") {
             assert_declared::<Exchange>(exchange);
             assert_declared::<Transaction>(&exchange["transaction"]);
             assert_declared::<Outcome>(&exchange["transaction"]["outcome"]);
+        }
+        let catalogued = &conversation["transcript"]["exchanges"][6]["catalogued"];
+        assert_declared::<Catalogued>(catalogued);
+        each(catalogued, "dtcs").for_each(assert_declared::<NamedDtc>);
+        for record in each(catalogued, "records") {
+            assert_declared::<DecodedUdsRecord>(record);
+            each(record, "signals")
+                .for_each(assert_declared::<wiretap_analysis::decoded::DecodedSignalValue>);
         }
     }
     for unsettled in each(&json, "unsettled") {

@@ -11,6 +11,7 @@
 //! - [`hypothesis`] — candidate bit fields over one frame's payload, ranked
 //!   against its byte roles. Reached by path: its `CandidateReason` is not
 //!   [`structure`]'s.
+//! - [`decoded`] — a decoded signal as the decoded stream and the UDS transcript serve it.
 //! - [`order`] — message order per bus: interval groups, cycle start ids and
 //!   sequences, mux and burst timing, and the ids seen on more than one bus.
 //! - [`mirror`] — mirror groups: ids carrying the same changing payload together.
@@ -45,6 +46,7 @@
 
 pub mod checksum;
 pub mod dashboard;
+pub mod decoded;
 pub mod diagnostics;
 pub mod draft;
 pub mod hypothesis;

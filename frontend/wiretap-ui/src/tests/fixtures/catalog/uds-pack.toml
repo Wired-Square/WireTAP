@@ -1,0 +1,83 @@
+# A pack's UDS: two tunnels to two nodes, the file's name tables and one
+# node's own, and UDS frames for three DIDs.
+[meta]
+name = "uds-pack"
+version = 1
+default_frame = "can"
+
+[meta.uds]
+default_byte_order = "big"
+
+[meta.uds.session."0x03"]
+name = "Extended"
+
+[meta.uds.nrc."0x31"]
+name = "No such DID here"
+
+[meta.uds.dtc."0x012345"]
+name = "Cell over-temperature"
+
+[meta.uds.service."0xBA"]
+name = "Vendor log read"
+safety = "read_only"
+
+[node.BMS]
+
+[node.BMS.uds.session."0x03"]
+name = "BMS extended"
+
+[node.BMS.uds.security."0x01"]
+name = "Workshop"
+
+[node.PCS]
+
+[frame.can."0x7E0"]
+length = 8
+
+[frame.can."0x7E0".tunnel]
+protocol = "iso_tp"
+peer = "0x7E8"
+carries = "uds"
+node = "BMS"
+
+[frame.can."0x7E2"]
+length = 8
+
+[frame.can."0x7E2".tunnel]
+protocol = "iso_tp"
+peer = "0x7EA"
+carries = "uds"
+node = "PCS"
+
+[frame.uds.vin]
+node = "BMS"
+request = "22 F1 90"
+length = 17
+
+[[frame.uds.vin.signals]]
+name = "VIN"
+start_bit = 0
+bit_length = 136
+format = "ascii"
+
+[frame.uds.pack_voltage]
+request = "22 01 00"
+length = 2
+
+[[frame.uds.pack_voltage.signals]]
+name = "PackVoltage"
+start_bit = 0
+bit_length = 16
+factor = 0.1
+unit = "V"
+
+[frame.uds.cell_block_7]
+node = "BMS"
+request = "22 04 07"
+length = 2
+
+[[frame.uds.cell_block_7.signals]]
+name = "CellMillivolts"
+start_bit = 0
+bit_length = 16
+unit = "mV"

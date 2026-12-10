@@ -26,9 +26,11 @@ export function UdsOutcome({ exchange }: { exchange: UdsExchange }) {
   const { t } = useTranslation("discovery");
   const { text, className } = outcomeText(exchange, t);
   const { pendingResponses } = exchange.transaction;
+  const refusal = exchange.catalogued?.refusal;
   return (
     <span className={className}>
       {text}
+      {refusal && <span className={textMuted}> {t("udsConversations.catalogueRefusal", { name: refusal })}</span>}
       {pendingResponses > 0 && (
         <span className={textMuted}> {t("udsConversations.pendingResponses", { count: pendingResponses })}</span>
       )}

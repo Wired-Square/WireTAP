@@ -16,7 +16,9 @@ use std::time::{Duration, Instant};
 use once_cell::sync::Lazy;
 use serde::ser::{SerializeMap, Serializer};
 use serde::Serialize;
+use wiretap_analysis::diagnostics::{channel_between, uds_channels, Catalogued};
 use wslib_uds::{Client, DtcRequest, Event, NonEmpty, ReadOnly, Request, SubFunction, Timing};
+use wslib_wiretap_catalogue::Catalogue;
 
 use isotp::{Link, Route};
 pub use scan::{report as scan_report, start as start_scan, stop as stop_scan, Plan};
@@ -31,6 +33,12 @@ pub struct Parties {
 }
 
 impl Parties {
+    /// The node `catalog` names on the tunnel between these parties.
+    pub fn node(&self, catalog: &Catalogue) -> Option<String> {
+        channel_between(&uds_channels(catalog), self.tester, self.ecu, self.extended)
+            .and_then(|c| c.node.clone())
+    }
+
     async fn check(&self) -> Result<(), String> {
         check_ids(self.extended, [self.tester, self.ecu])?;
         if self.tester == self.ecu {
@@ -61,10 +69,12 @@ async fn check_session(session_id: &str) -> Result<(), String> {
 
 /// A request's final event, and the message that ended it: `None` for a
 /// timeout or a suppressed answer.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Reply {
     pub event: Event,
     pub bytes: Option<Vec<u8>>,
+    /// Only when asked with a catalogue.
+    pub catalogued: Option<Catalogued>,
 }
 
 impl Serialize for Reply {
@@ -93,6 +103,9 @@ impl Serialize for Reply {
             other => map.serialize_entry("outcome", &format!("{other:?}"))?,
         }
         map.serialize_entry("bytes", &self.bytes)?;
+        if let Some(catalogued) = &self.catalogued {
+            map.serialize_entry("catalogued", catalogued)?;
+        }
         map.end()
     }
 }
@@ -112,7 +125,10 @@ const RECHECK: Duration = Duration::from_millis(20);
 const TRANSPORT_DELAY: Duration = Duration::from_millis(150);
 
 pub(super) fn timing() -> Timing {
-    Timing { margin: TRANSPORT_DELAY, ..Timing::default() }
+    Timing {
+        margin: TRANSPORT_DELAY,
+        ..Timing::default()
+    }
 }
 
 /// Waits out responsePending answers and messages that answer something else.
@@ -178,7 +194,11 @@ impl Tester {
             .send_read_only(request, Instant::now())
             .map_err(|busy| busy.to_string())?;
         let (event, bytes) = await_final(&mut self.client, &mut self.link).await;
-        Ok(Reply { event, bytes })
+        Ok(Reply {
+            event,
+            bytes,
+            catalogued: None,
+        })
     }
 }
 
@@ -221,17 +241,41 @@ pub async fn tester_present(parties: &Parties) -> Result<Reply, String> {
 }
 
 /// Several DIDs go in one request.
-pub async fn read_data_by_identifier(parties: &Parties, dids: Vec<u16>) -> Result<Reply, String> {
+pub async fn read_data_by_identifier(
+    parties: &Parties,
+    dids: Vec<u16>,
+    catalog: Option<&Catalogue>,
+) -> Result<Reply, String> {
     let dids = NonEmpty::new(dids).map_err(|_| "name at least one DID".to_string())?;
-    ask(parties, read_only(Request::ReadDataByIdentifier { dids })).await
+    ask_named(parties, Request::ReadDataByIdentifier { dids }, catalog).await
 }
 
-pub async fn read_dtc_information(parties: &Parties, report: DtcRequest) -> Result<Reply, String> {
+pub async fn read_dtc_information(
+    parties: &Parties,
+    report: DtcRequest,
+    catalog: Option<&Catalogue>,
+) -> Result<Reply, String> {
     let request = Request::ReadDtcInformation {
         report,
         suppress_positive_response: false,
     };
-    ask(parties, read_only(request)).await
+    ask_named(parties, request, catalog).await
+}
+
+/// `ask`, the reply named and decoded by `catalog`, as the node on the
+/// parties' tunnel reads it.
+async fn ask_named(
+    parties: &Parties,
+    request: Request,
+    catalog: Option<&Catalogue>,
+) -> Result<Reply, String> {
+    let bytes = request.encode();
+    let mut reply = ask(parties, read_only(request)).await?;
+    reply.catalogued = catalog.map(|catalog| {
+        let node = parties.node(catalog);
+        Catalogued::of(catalog, node.as_deref(), &bytes, reply.bytes.as_deref())
+    });
+    Ok(reply)
 }
 
 /// Drops the session's testers and stops its scans.

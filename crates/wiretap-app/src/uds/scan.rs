@@ -1,6 +1,6 @@
 //! Scans run one probe at a time on a task of their own, and stop between probes.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::ops::RangeInclusive;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -8,11 +8,14 @@ use std::time::Instant;
 
 use once_cell::sync::Lazy;
 use serde::Serialize;
+use wiretap_analysis::diagnostics::did_names;
 use wslib_isotp::{Reassembler, Segmenter, StMin, Step};
 use wslib_uds::{
     AddressProbe, AddressScan, Client, DidFinding, DidScan, DidVerdict, ReadOnlyServiceScan,
     ScanProgress, ServiceFinding,
 };
+
+use wslib_wiretap_catalogue::Catalogue;
 
 use super::isotp::{framing, Route};
 use super::tap::{self, Listen, Tap};
@@ -38,7 +41,7 @@ pub struct Answered {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "found", rename_all = "camelCase")]
 pub enum Findings {
-    Dids(Vec<DidFinding>),
+    Dids(Vec<FoundDid>),
     Services(Vec<ServiceFinding>),
     Addresses(Vec<Answered>),
 }
@@ -53,10 +56,20 @@ pub struct ScanReport {
     pub error: Option<String>,
 }
 
+/// A DID's verdict, and its name when the scan's catalogue gives one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct FoundDid {
+    #[serde(flatten)]
+    pub finding: DidFinding,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
 pub enum Plan {
     Dids {
         parties: Parties,
         scan: DidScan,
+        names: BTreeMap<u16, String>,
     },
     Services {
         parties: Parties,
@@ -74,13 +87,22 @@ pub enum Plan {
 const NOTHING_TO_SCAN: &str = "the range is empty: its first id is above its last";
 
 impl Plan {
-    pub fn dids(parties: Parties, dids: RangeInclusive<u16>) -> Result<Self, String> {
+    /// `catalog` names what is found; what is probed is the range alone.
+    pub fn dids(
+        parties: Parties,
+        dids: RangeInclusive<u16>,
+        catalog: Option<&Catalogue>,
+    ) -> Result<Self, String> {
         if dids.is_empty() {
             return Err(NOTHING_TO_SCAN.into());
         }
+        let names = catalog
+            .map(|catalog| did_names(catalog, parties.node(catalog).as_deref(), dids.clone()))
+            .unwrap_or_default();
         Ok(Self::Dids {
             parties,
             scan: DidScan::new(dids),
+            names,
         })
     }
 
@@ -128,7 +150,7 @@ impl Plan {
     /// `false` once there is nothing left to probe.
     async fn step(&mut self) -> Result<bool, String> {
         match self {
-            Self::Dids { parties, scan } => {
+            Self::Dids { parties, scan, .. } => {
                 let Some(probe) = scan.next_probe() else {
                     return Ok(false);
                 };
@@ -173,12 +195,15 @@ impl Plan {
 
     fn report(&self, scan_id: &str, status: ScanStatus, error: Option<String>) -> ScanReport {
         let (progress, findings) = match self {
-            Self::Dids { scan, .. } => {
+            Self::Dids { scan, names, .. } => {
                 let found = scan
                     .findings()
                     .iter()
                     .filter(|f| f.verdict != DidVerdict::Absent)
-                    .copied();
+                    .map(|&finding| FoundDid {
+                        finding,
+                        name: names.get(&finding.did).cloned(),
+                    });
                 (scan.progress(), Findings::Dids(found.collect()))
             }
             Self::Services { scan, .. } => (
