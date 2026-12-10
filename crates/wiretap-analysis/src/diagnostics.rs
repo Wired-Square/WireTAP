@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use serde::Serialize;
-use wslib_isotp::{IndistinctSides, IsoTpTap, Side, TapEvent, TapNotice, TimedFrame};
+use wslib_isotp::{IndistinctSides, IsoTpTap, Side, TapConfig, TapEvent, TapNotice, TimedFrame};
 use wslib_uds::{
     answers, identify, orient, Answer, Observed, Outcome, Safety, Sender, Timing, Tracker,
     Transaction, Unsettled,
@@ -105,41 +105,85 @@ fn transcribe(
     parties: &wslib_uds::Conversation,
     frames: &[TimedFrame],
 ) -> Result<Transcript, IndistinctSides> {
-    let mut tap = IsoTpTap::new(parties.tap_config(frames))?;
-    let mut tracker = Tracker::new();
+    let mut reader = ConversationReader::new(parties.tap_config(frames))?;
     let mut transcript = Transcript::default();
-    for event in frames.iter().flat_map(|frame| tap.push(frame)) {
-        match event {
-            TapEvent::Message(message) => {
-                let sender = match message.from {
-                    Side::A => Sender::Tester,
-                    Side::B => Sender::Ecu,
-                };
-                for seen in tracker.observe(sender, &message.data, message.last_at_us) {
-                    transcript.record(seen);
-                }
-            }
-            TapEvent::Notice(notice) => transcript.notices.push(notice),
+    for heard in frames.iter().flat_map(|frame| reader.push(frame)) {
+        match heard {
+            Heard::Observed(seen) => transcript.record(seen),
+            Heard::Notice(notice) => transcript.notices.push(notice),
         }
     }
-    for seen in tracker.finish() {
+    for seen in reader.finish() {
         transcript.record(seen);
     }
     Ok(transcript)
 }
 
+/// One tester and its ECU read frame by frame: side A of the tap is the tester.
+#[derive(Debug)]
+pub struct ConversationReader {
+    tap: IsoTpTap,
+    tracker: Tracker,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Heard {
+    Observed(Observed),
+    Notice(TapNotice),
+}
+
+impl ConversationReader {
+    pub fn new(config: TapConfig) -> Result<Self, IndistinctSides> {
+        Ok(Self {
+            tap: IsoTpTap::new(config)?,
+            tracker: Tracker::new(),
+        })
+    }
+
+    pub fn push(&mut self, frame: &TimedFrame) -> Vec<Heard> {
+        let mut heard = Vec::new();
+        for event in self.tap.push(frame) {
+            match event {
+                TapEvent::Message(message) => {
+                    let sender = match message.from {
+                        Side::A => Sender::Tester,
+                        Side::B => Sender::Ecu,
+                    };
+                    let seen = self
+                        .tracker
+                        .observe(sender, &message.data, message.last_at_us);
+                    heard.extend(seen.into_iter().map(Heard::Observed));
+                }
+                TapEvent::Notice(notice) => heard.push(Heard::Notice(notice)),
+            }
+        }
+        heard
+    }
+
+    /// Ends the requests still open, at the end of the frames.
+    pub fn finish(&mut self) -> Vec<Observed> {
+        self.tracker.finish()
+    }
+}
+
 impl Transcript {
     fn record(&mut self, seen: Observed) {
         match seen {
-            Observed::Transaction(transaction) => self.exchanges.push(Exchange {
-                name: identify(&transaction.request)
-                    .map(|identity| identity.to_string())
-                    .unwrap_or_default(),
-                safety: Safety::of(&transaction.request),
-                negative: refusal(&transaction),
-                transaction,
-            }),
+            Observed::Transaction(transaction) => self.exchanges.push(Exchange::of(transaction)),
             Observed::Unsolicited { response, .. } => self.unsolicited.push(response),
+        }
+    }
+}
+
+impl Exchange {
+    pub fn of(transaction: Transaction) -> Self {
+        Self {
+            name: identify(&transaction.request)
+                .map(|identity| identity.to_string())
+                .unwrap_or_default(),
+            safety: Safety::of(&transaction.request),
+            negative: refusal(&transaction),
+            transaction,
         }
     }
 }

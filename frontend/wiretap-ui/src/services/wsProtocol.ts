@@ -217,6 +217,7 @@ export type { DecodedMirrorVerdict } from "../generated/DecodedMirrorVerdict";
 export type { DecodedSignalsEntry } from "../generated/DecodedSignalsEntry";
 export type { DecodedSignalValue } from "../generated/DecodedSignalValue";
 export type { DecodedTunnelMessage } from "../generated/DecodedTunnelMessage";
+export type { DecodedUdsMessage } from "../generated/DecodedUdsMessage";
 export type { UnroutedFrameMsg } from "../generated/UnroutedFrameMsg";
 
 const wsJsonDecoder = new TextDecoder();

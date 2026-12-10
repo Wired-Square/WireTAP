@@ -65,6 +65,25 @@
     "crcInvalidHint": "The trailing CRC-16 does not match. This message was framed from the Modbus length rules alone, so its boundaries may be wrong.",
     "empty": "No Modbus messages yet."
   },
+  "udsView": {
+    "tab": "UDS",
+    "values": "Latest values",
+    "frame": "Frame",
+    "signal": "Signal",
+    "value": "Value",
+    "updated": "Updated",
+    "exchanges": "Exchanges",
+    "time": "Time",
+    "ids": "Request → answer",
+    "service": "Service",
+    "unnamed": "Unknown service",
+    "unsolicited": "Answer to no request seen",
+    "outcome": "Outcome",
+    "decoded": "Decoded",
+    "response": "Response",
+    "latency": "Latency",
+    "empty": "No UDS messages yet."
+  },
   "contextMenu": {
     "dashboardFrame": "Dashboard Frame",
     "dashboardAllSignals": "Dashboard All Signals",

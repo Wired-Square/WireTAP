@@ -6,3 +6,4 @@ pub mod protocol;
 pub mod server;
 pub mod smp;
 pub mod tunnel_signals;
+pub mod uds_tunnel;

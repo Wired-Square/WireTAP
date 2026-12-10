@@ -426,6 +426,7 @@ fn coverage_is_snake_case_and_says_unset_for_none_and_absent_alike() {
                 "bus": 0,
             }],
             "confidence": { "high": 1, "medium": 0, "low": 0, "unset": 2 },
+            "uds": [],
         })
     );
 }
@@ -433,9 +434,10 @@ fn coverage_is_snake_case_and_says_unset_for_none_and_absent_alike() {
 const UDS: &str = include_str!("../../../frontend/wiretap-ui/src/tests/fixtures/catalog/uds.toml");
 
 /// A UDS frame's id is its packed request bytes, so it is neither present,
-/// missing nor counted: 0x22F190 here is the CAN frame of that id alone.
+/// missing nor counted with the bus frames: 0x22F190 here is the CAN frame of
+/// that id alone, and `vin` is listed apart by its key.
 #[test]
-fn coverage_leaves_a_catalogues_uds_frames_out() {
+fn coverage_keeps_a_catalogues_uds_frames_apart() {
     let catalog = Catalogue::parse(UDS).unwrap();
     let mut source = MemorySource::default();
     source.push("can", 0x100, false, vec![1]);
@@ -458,6 +460,26 @@ fn coverage_leaves_a_catalogues_uds_frames_out() {
     assert_eq!(
         report.confidence.unset, 2,
         "Alive and Bus_Value, not the UDS signals"
+    );
+    let uds = serde_json::to_value(&report.uds).unwrap();
+    assert_eq!(
+        uds,
+        json!([
+            {
+                "key": "pack_voltage",
+                "name": "pack_voltage",
+                "node": null,
+                "request": "22 01 00",
+                "signals": [{ "name": "PackVoltage", "confidence": "unset" }],
+            },
+            {
+                "key": "vin",
+                "name": "vin",
+                "node": "BMS",
+                "request": "22 F1 90",
+                "signals": [{ "name": "VIN", "confidence": "unset" }],
+            },
+        ])
     );
 }
 

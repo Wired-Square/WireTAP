@@ -18,10 +18,12 @@ function resetDecodeBuffers() {
   _unmatchedFrames = [];
   _filteredFrames = [];
   _tunnelTransactions = [];
+  _udsMessages = [];
+  _udsFrames = new Map();
 }
 
 /**
- * Transactions kept for the Modbus tab. Fixed rather than a setting: a tunnel
+ * Messages kept for the Modbus and UDS tabs each. Fixed rather than a setting: a tunnel
  * carries a handful of exchanges a second, so this is minutes of history, and
  * the tab is a live trace rather than a capture.
  */
@@ -41,6 +43,19 @@ function unroutedFrame(msg: DecodedSignalsEntry, timestamp: number): UnmatchedFr
     isRtr: "kind" in msg && msg.isRtr,
     isExtended: msg.isExtended,
     bus: msg.bus,
+  };
+}
+
+function decodedSignal(s: DecodedSignalValue, timestamp: number): DecodedSignal {
+  return {
+    name: s.name,
+    value: s.display,
+    unit: s.unit ?? undefined,
+    format: s.format ?? undefined,
+    rawValue: s.value,
+    muxValue: s.muxValue ?? undefined,
+    timestamp,
+    mirrorMismatch: s.mirrorMismatch,
   };
 }
 
@@ -70,6 +85,8 @@ let _decodedPerSource: LRUMap<string, DecodedFrame> = new LRUMap(SETTING_DEFAULT
 let _unmatchedFrames: UnmatchedFrame[] = [];
 let _filteredFrames: FilteredFrame[] = [];
 let _tunnelTransactions: TunnelTransaction[] = [];
+let _udsMessages: UdsMessage[] = [];
+let _udsFrames: Map<string, UdsFrameValues> = new Map();
 
 /** Direct access to the mutable decoded LRU map. Read-only. */
 export function getDecodedFrames(): LRUMap<number, DecodedFrame> { return _decoded; }
@@ -81,13 +98,17 @@ export function getUnmatchedFrames(): UnmatchedFrame[] { return _unmatchedFrames
 export function getFilteredFrames(): FilteredFrame[] { return _filteredFrames; }
 /** Direct access to the mutable tunnel transaction log, oldest first. Read-only. */
 export function getTunnelTransactions(): TunnelTransaction[] { return _tunnelTransactions; }
+/** The UDS messages read from ISO-TP tunnels, oldest first. Read-only. */
+export function getUdsMessages(): UdsMessage[] { return _udsMessages; }
+/** The latest values of each UDS frame, by its catalogue key: never by a bus id. Read-only. */
+export function getUdsFrames(): Map<string, UdsFrameValues> { return _udsFrames; }
 
 import { saveCatalog } from '../api';
 import { serialFrameConfigOf, type SerialFrameConfig } from '../utils/frameExport';
 import { exportFramesCatalog } from '../api/drafting';
 import { withAppError } from '../utils/appError';
 import type { Catalog, Frame } from '../types/catalogModel';
-import type { DecodedMirrorVerdict, DecodedSignalsEntry, DecodedTunnelMessage } from '../services/wsProtocol';
+import type { DecodedMirrorVerdict, DecodedSignalsEntry, DecodedSignalValue, DecodedTunnelMessage, DecodedUdsMessage } from '../services/wsProtocol';
 import type { ChecksumValidationResult } from '../api/checksums';
 import { selectionSetKeys, type SelectionSet } from '../utils/selectionSets';
 import type { HeaderFieldFormat } from '../apps/catalog/types';
@@ -219,6 +240,21 @@ export type TunnelTransaction = DecodedTunnelMessage & {
   timestampUs: number;
 };
 
+/** One UDS message from an ISO-TP tunnel, with the frame that finished it. */
+export type UdsMessage = DecodedUdsMessage & {
+  bus: number;
+  isExtended: boolean;
+  timestampUs: number;
+};
+
+/** A UDS frame's latest decoded values. */
+export type UdsFrameValues = {
+  frame: string;
+  name: string | null;
+  signals: DecodedSignal[];
+  timestampUs: number;
+};
+
 /**
  * Mirror validation result for one mirror frame — the wire type verbatim.
  *
@@ -234,6 +270,8 @@ interface DecoderState {
   /** The attached catalogue declares at least one tunnel frame — drives the
    *  Decoder's Modbus tab, which must exist before any message arrives. */
   hasTunnel: boolean;
+  /** The attached catalogue declares an ISO-TP tunnel carrying UDS — drives the UDS tab. */
+  hasUdsTunnel: boolean;
   frames: Map<string, Frame>;
   selectedFrames: Set<string>;
   seenIds: Set<string>;
@@ -363,6 +401,7 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
   // Initial state
   catalogPath: null,
   hasTunnel: false,
+  hasUdsTunnel: false,
   frames: new Map(),
   selectedFrames: new Set(),
   seenIds: new Set(),
@@ -431,6 +470,7 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
       // what has arrived: a tunnel on a quiet bus still gets its (empty) tab,
       // and clearing decoded values does not make the tab vanish underfoot.
       const hasTunnel = catalog.frames.some((f) => f.tunnel?.protocol === "modbusRtu");
+      const hasUdsTunnel = catalog.frames.some((f) => f.tunnel?.protocol === "isoTp" && f.tunnel.carries === "uds");
       const serialConfig = catalog.serial ? serialFrameConfigOf(catalog.serial) : null;
 
       // Preserve existing frame selection when reloading catalog
@@ -461,11 +501,16 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
       const modbusPollsJson = pollGroups.length > 0 ? JSON.stringify(pollGroups) : null;
 
       if (!hasTunnel) _tunnelTransactions = [];
+      if (!hasUdsTunnel) {
+        _udsMessages = [];
+        _udsFrames = new Map();
+      }
       set({
         frames: frameMap,
         selectedFrames: newSelected,
         catalogPath: path,
         hasTunnel,
+        hasUdsTunnel,
         seenIds,
         protocol: catalog.protocol,
         serialConfig,
@@ -557,7 +602,11 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
   // the panel's own length and id filters and merges: signals by muxValue:name so each
   // mux case persists, plus header fields, source address and mux selectors.
   applyDecodedBatch: (entries, backlog = false) => {
-    if (backlog) _tunnelTransactions = [];
+    if (backlog) {
+      _tunnelTransactions = [];
+      _udsMessages = [];
+      _udsFrames = new Map();
+    }
     if (entries.length === 0) {
       if (backlog) set({ decodedVersion: get().decodedVersion + 1 });
       return;
@@ -570,6 +619,7 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
     const unmatched: UnmatchedFrame[] = [];
     const filtered: FilteredFrame[] = [];
     const tunnel: TunnelTransaction[] = [];
+    const uds: UdsMessage[] = [];
 
     const signalKey = (signal: DecodedSignal) =>
       signal.muxValue !== undefined ? `${signal.muxValue}:${signal.name}` : signal.name;
@@ -596,6 +646,19 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
 
       for (const t of msg.tunnel ?? []) {
         tunnel.push({ ...t, frameId: id, carrierProtocol: msg.protocol, isExtended: msg.isExtended, bus: msg.bus, timestampUs: msg.t });
+      }
+      for (const u of msg.uds ?? []) {
+        uds.push({ ...u, bus: msg.bus, isExtended: msg.isExtended, timestampUs: msg.t });
+        for (const record of u.records) {
+          const signals = new Map((_udsFrames.get(record.frame)?.signals ?? []).map((s) => [s.name, s]));
+          for (const s of record.signals) signals.set(s.name, decodedSignal(s, timestamp));
+          _udsFrames.set(record.frame, { frame: record.frame, name: record.name, signals: [...signals.values()], timestampUs: msg.t });
+        }
+      }
+      // The ECU's id is rarely a catalogue frame: a frame that only finished a
+      // UDS message has no values of its own.
+      if (msg.uds && !msg.tunnel && msg.signals.length === 0 && msg.selectors.length === 0 && msg.headerFields.length === 0) {
+        continue;
       }
 
       const headerFields: HeaderFieldValue[] = msg.headerFields.map((h) => ({
@@ -634,16 +697,7 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
       }
 
       for (const s of msg.signals) {
-        const sig: DecodedSignal = {
-          name: s.name,
-          value: s.display,
-          unit: s.unit ?? undefined,
-          format: s.format ?? undefined,
-          rawValue: s.value,
-          muxValue: s.muxValue ?? undefined,
-          timestamp,
-          mirrorMismatch: s.mirrorMismatch,
-        };
+        const sig = decodedSignal(s, timestamp);
         mergedSignals.set(signalKey(sig), sig);
         if (frameBytes && sig.muxValue !== undefined) {
           if (!rawBytesByMux) rawBytesByMux = new Map();
@@ -693,6 +747,7 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
     appendCapped(_unmatchedFrames, unmatched, limits.maxUnmatched);
     appendCapped(_filteredFrames, filtered, limits.maxFiltered);
     appendCapped(_tunnelTransactions, tunnel, MAX_TUNNEL_TRANSACTIONS);
+    appendCapped(_udsMessages, uds, MAX_TUNNEL_TRANSACTIONS);
 
     set({
       decodedVersion: get().decodedVersion + 1,

@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { Loader2, RefreshCw, Stethoscope, X } from "lucide-react";
 import {
   bgDataView,
@@ -14,9 +13,6 @@ import {
   emptyStateText,
   iconSm,
   sectionHeaderText,
-  textDataAmber,
-  textDataGreen,
-  textDanger,
   textMuted,
   textPrimary,
 } from "../../../../styles";
@@ -25,10 +21,11 @@ import { Badge, type BadgeTone } from "../../../../components/Badge";
 import { Button, IconButton } from "../../../../components/Button";
 import { Card } from "../../../../components/Card";
 import { Table } from "../../../../components/Table";
+import { UdsOutcome } from "../../../../components/UdsOutcome";
 import { useFrameIdFormat } from "../../../../hooks/useFrameIdFormat";
 import { byteToHex } from "../../../../utils/byteUtils";
 import { formatDeltaUs, formatHumanUs } from "../../../../utils/timeFormat";
-import type { UdsBusConversation, UdsEndpoint, UdsExchange, UdsSafety, UdsTraffic, UdsUnsettledId } from "../../../../api/uds";
+import type { UdsBusConversation, UdsEndpoint, UdsSafety, UdsTraffic, UdsUnsettledId } from "../../../../api/uds";
 import { useDiscoveryToolboxStore, type UdsConversationsResult } from "../../../../stores/discoveryToolboxStore";
 
 type Props = {
@@ -250,22 +247,6 @@ function UnsettledCard({ unsettled }: { unsettled: UdsUnsettledId[] }) {
   );
 }
 
-function outcomeText(exchange: UdsExchange, t: TFunction): { text: string; className: string } {
-  const { outcome } = exchange.transaction;
-  switch (outcome.kind) {
-    case "answered":
-      return exchange.negative
-        ? { text: t("udsConversations.outcome.negative", { code: exchange.negative }), className: textDataAmber }
-        : { text: t("udsConversations.outcome.positive"), className: textDataGreen };
-    case "malformed":
-      return { text: t("udsConversations.outcome.malformed"), className: textDanger };
-    case "timedOut":
-      return { text: t("udsConversations.outcome.timedOut"), className: textDanger };
-    default:
-      return { text: t(`udsConversations.outcome.${outcome.kind}`), className: textMuted };
-  }
-}
-
 function Transcript({ conversation, useLocalTimezone }: { conversation: UdsBusConversation; useLocalTimezone: boolean }) {
   const { t } = useTranslation("discovery");
   const { parties, transcript } = conversation;
@@ -297,7 +278,6 @@ function Transcript({ conversation, useLocalTimezone }: { conversation: UdsBusCo
               const { transaction } = exchange;
               const { outcome } = transaction;
               const answer = outcome.kind === "answered" || outcome.kind === "malformed" ? outcome : null;
-              const { text, className } = outcomeText(exchange, t);
               return (
                 <tr key={index}>
                   <td className="font-mono whitespace-nowrap">{formatHumanUs(transaction.requestedAtUs, useLocalTimezone)}</td>
@@ -308,14 +288,8 @@ function Transcript({ conversation, useLocalTimezone }: { conversation: UdsBusCo
                       {t(`udsConversations.safetyClass.${exchange.safety}`)}
                     </Badge>
                   </td>
-                  <td className={className}>
-                    {text}
-                    {transaction.pendingResponses > 0 && (
-                      <span className={textMuted}>
-                        {" "}
-                        {t("udsConversations.pendingResponses", { count: transaction.pendingResponses })}
-                      </span>
-                    )}
+                  <td>
+                    <UdsOutcome exchange={exchange} />
                   </td>
                   <td className="font-mono truncate max-w-56" title={answer ? spacedHex(answer.response) : undefined}>
                     {answer && spacedHex(answer.response)}

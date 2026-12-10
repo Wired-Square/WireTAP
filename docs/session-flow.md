@@ -1298,10 +1298,10 @@ re-decodes every frame. Two surfaces, both over this WebSocket:
   message with **one entry per frame**, routed by the catalogue. A playback
   seek or direction change resets the mirror and tunnel state, as
   `reset_frame_offset` does:
-  - decoded — `{ frameId, maskedFrameId, bus, t, bytes[], signals[], selectors[], headerFields[], sourceAddress, mirror?, tunnel?, checksum? }`,
+  - decoded — `{ frameId, maskedFrameId, bus, t, bytes[], signals[], selectors[], headerFields[], sourceAddress, mirror?, tunnel?, uds?, checksum? }`,
     with no `kind`;
   - `kind: "unmatched"` — no catalogue frame decoded it and it completed no
-    tunnel message;
+    tunnel or UDS message;
   - `kind: "short"` — under the serial catalogue's `min_frame_length`, so not
     decoded at all.
 
@@ -1365,7 +1365,7 @@ allow_broadcast = true                # optional; lets address 0 start a message
 Reassembly is `wslib_modbus::ModbusRtuStream`, held in
 `ws/dispatch.rs` as `TUNNEL_DECODERS` beside `MIRROR_TRACKERS` and built at
 `catalog.attach`. Only a Modbus RTU tunnel gets one: an ISO-TP tunnel
-(`protocol = "iso_tp"`) is ignored here, and its frames decode as plain CAN.
+(`protocol = "iso_tp"`) never reaches it, and is read as below.
 
 **It is also the serial port's framer.** There used to be a second, weaker RTU
 implementation in `io/serial/framer.rs`: it tried every length from 4 upwards and
@@ -1483,6 +1483,40 @@ be** — the MCP `get_decoded_signals` tool reports selectors too.
 Registers are catalogued as ordinary `[frame.modbus.*]` entries in the same
 file, `disabled = true` so the Modbus poller never drives what the tunnel only
 observes.
+
+#### ISO-TP tunnels carrying UDS
+
+```toml
+[frame.can."0x7E0".tunnel]
+protocol = "iso_tp"
+peer = "0x7E8"        # the ECU's answers and its flow control
+carries = "uds"
+node = "BMS"          # whose [frame.uds.*] frames decode it; absent = node-less frames only
+
+[frame.uds.vin]
+node = "BMS"
+request = "22 F1 90"
+length = 17
+```
+
+Each channel the catalogue resolves (`Catalogue::isotp_channels`, `carries =
+"uds"` only) is read in `ws/uds_tunnel.rs` by
+`wiretap_analysis::diagnostics::ConversationReader` — the tap and tracker
+`uds_traffic` reads a capture with — one per bus and channel, fed the CAN frames
+on its request and peer ids. It lives on the session's `TUNNEL_DECODERS` entry
+beside the RTU streams, so it is reset and capped with them. A finished exchange
+(or an ECU message no open request was waiting for) rides the frame that
+finished it as `uds[]`: the channel and its ids, Stage B's exchange record
+(`UdsExchange`: name, safety, refusal, outcome), and `records[]`, what the
+request and answer decoded to through `[frame.uds.<key>]`
+(`Catalogue::uds_did_read` splits a read of several DIDs; otherwise
+`uds_frame`). Those signals are **not** merged into the carrier's `signals`: a
+UDS frame's `frame_id` is packed request bytes, so the Decoder keeps its values
+by frame key (`getUdsFrames`) and the Dashboard never sees them. The Decoder's
+**UDS** tab — latest values per UDS frame, then the exchanges — exists while the
+catalogue declares such a tunnel; a frame that only finished a UDS message adds
+no decoded row of its own. A timed-out request is reported when the channel's
+next frame arrives, and functional request ids are not read yet.
 
 ### Mirror validation
 

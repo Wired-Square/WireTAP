@@ -254,6 +254,9 @@ Parses a `catalog` (filename or display name) and diffs it against the source:
 - `confidence` — a `{ high, medium, low, unset }` rollup over directly-defined
   catalog signals (mirror/copy-inherited duplicates are excluded so each definition
   counts once).
+- `uds` — the catalog's UDS frames by key (name, node, request bytes, signals),
+  apart from the bus frames: a UDS frame's id is its request bytes, so it is never
+  judged present or missing against frame ids.
 
 `include_byte_roles` (default **false**) additionally attaches each present frame's
 byte profile as `byte_roles`, in the `frame_byte_profile` shape without the frame
