@@ -4,7 +4,8 @@
     "modbusByteOrder": "big",
     "modbusRegisterBase": 1,
     "modbusWordOrder": "little",
-    "serialByteOrder": "little"
+    "serialByteOrder": "little",
+    "udsByteOrder": "big"
   },
   "frames": [
     {

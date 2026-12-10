@@ -102,7 +102,8 @@ export function useFrameHandlers({
 
   const handleEditFrame = (node: { path: string[] }) => {
     const frame = frameAt(catalog, node.path);
-    if (frame) openFrameEditor(frameEditFieldsFor(frame, catalog), frame.key);
+    const fields = frame && frameEditFieldsFor(frame, catalog);
+    if (fields) openFrameEditor(fields, frame.key);
   };
 
   const handleSaveFrame = async () => {
@@ -295,11 +296,11 @@ export function useFrameHandlers({
     ops.push(
       enabledConfigs.can
         ? canConfigOp({
-            default_byte_order: forms.canDefaultEndianness,
-            default_interval: forms.canDefaultInterval,
-            default_extended: forms.canDefaultExtended,
-            default_fd: forms.canDefaultFd,
-            frame_id_mask: forms.canFrameIdMask,
+            defaultByteOrder: forms.canDefaultEndianness,
+            defaultInterval: forms.canDefaultInterval,
+            defaultExtended: forms.canDefaultExtended,
+            defaultFd: forms.canDefaultFd,
+            frameIdMask: forms.canFrameIdMask,
             fields: Object.fromEntries(
               forms.canHeaderFields.map((f) => [f.name, { mask: f.mask, shift: f.shift, format: f.format }]),
             ),
@@ -310,12 +311,12 @@ export function useFrameHandlers({
       enabledConfigs.serial
         ? serialConfigOp({
             encoding: forms.serialEncoding,
-            byte_order: forms.serialByteOrder,
-            header_length: forms.serialHeaderLength,
-            frame_id_mask: catalog?.serial?.frameIdMask ?? undefined,
-            min_frame_length: catalog?.serial?.minFrameLength ?? undefined,
+            byteOrder: forms.serialByteOrder,
+            headerLength: forms.serialHeaderLength,
+            frameIdMask: catalog?.serial?.frameIdMask ?? undefined,
+            minFrameLength: catalog?.serial?.minFrameLength ?? undefined,
             fields: Object.fromEntries(
-              forms.serialHeaderFields.map((f) => [f.name, { mask: f.mask, start_byte: f.startByte, bytes: f.bytes, byte_order: f.endianness, format: f.format }]),
+              forms.serialHeaderFields.map((f) => [f.name, { mask: f.mask, startByte: f.startByte, bytes: f.bytes, byteOrder: f.endianness, format: f.format }]),
             ),
             checksum: forms.serialChecksum ?? undefined,
           })
@@ -324,11 +325,11 @@ export function useFrameHandlers({
     ops.push(
       enabledConfigs.modbus
         ? modbusConfigOp({
-            device_address: catalog?.modbus?.deviceAddress,
-            register_base: forms.modbusRegisterBase,
-            default_interval: forms.modbusDefaultInterval,
-            default_byte_order: forms.modbusDefaultByteOrder,
-            default_word_order: forms.modbusDefaultWordOrder,
+            deviceAddress: catalog?.modbus?.deviceAddress,
+            registerBase: forms.modbusRegisterBase,
+            defaultInterval: forms.modbusDefaultInterval,
+            defaultByteOrder: forms.modbusDefaultByteOrder,
+            defaultWordOrder: forms.modbusDefaultWordOrder,
           })
         : deleteOp(["meta", "modbus"]),
     );

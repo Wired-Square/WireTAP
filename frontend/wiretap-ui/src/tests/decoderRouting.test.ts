@@ -52,7 +52,7 @@ const unrouted = (over: Partial<UnroutedFrameMsg> = {}): UnroutedFrameMsg => ({
 });
 
 const tunnelMessage: DecodedTunnelMessage = {
-  protocol: "modbus_rtu", direction: "response", directionBasis: "layout", device: 1, function: 4,
+  protocol: "modbusRtu", direction: "response", directionBasis: "layout", device: 1, function: 4,
   functionLabel: "0x04", payload: "registers", values: [1], coils: [], data: [], raw: [1],
   frames: 2, crcValid: true, latencyUs: 4_000, register: null, quantity: null, exception: null,
   exceptionLabel: null, frame: null,
@@ -147,7 +147,7 @@ describe("decoderStore.applyDecodedBatch", () => {
 
   it("keeps the protocol of the frame that carried a transaction", () => {
     apply([decoded({ protocol: "modbus_rtu", tunnel: [tunnelMessage] })]);
-    expect(getTunnelTransactions()).toMatchObject([{ carrierProtocol: "modbus_rtu", protocol: "modbus_rtu" }]);
+    expect(getTunnelTransactions()).toMatchObject([{ carrierProtocol: "modbus_rtu", protocol: "modbusRtu" }]);
   });
 
   it("replaces the Modbus rows with an attach's backlog rather than adding to them", () => {

@@ -9,15 +9,15 @@ import type { MuxFields, SignalFields } from "../../../types/catalogEdit";
 
 export const NEW_SIGNAL_FIELDS: SignalFields = {
   name: "",
-  start_bit: 0,
-  bit_length: 8,
+  startBit: 0,
+  bitLength: 8,
   factor: 1,
   offset: 0,
   unit: "",
   signed: false,
 };
 
-export const NEW_MUX_FIELDS: MuxFields = { name: "", start_bit: 0, bit_length: 8 };
+export const NEW_MUX_FIELDS: MuxFields = { name: "", startBit: 0, bitLength: 8 };
 
 export function useCatalogForms() {
   // Signal editing state

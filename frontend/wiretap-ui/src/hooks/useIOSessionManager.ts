@@ -66,7 +66,7 @@ export interface LoadOptions {
   delimiter?: number[];
   maxFrameLength?: number;
   emitRawBytes?: boolean;
-  /** Modbus RTU framing settings, when framingEncoding is "modbus_rtu" */
+  /** Modbus RTU framing settings, when framingEncoding is "modbusRtu" */
   modbusValidateCrc?: boolean;
   modbusDeviceAddress?: number;
   modbusVendorFunctions?: number[];

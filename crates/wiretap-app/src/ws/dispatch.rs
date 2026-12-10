@@ -1,5 +1,6 @@
 // Copyright 2026 Wired Square Pty Ltd
 
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, RwLock};
 
@@ -90,8 +91,9 @@ pub fn set_serial_rtu_options(session_id: &str, mut options: wslib_wiretap_catal
 /// Held and locked like [`MIRROR_TRACKERS`], for the same reason: the per-batch
 /// work happens outside the map's lock.
 struct SessionTunnels {
-    /// What the catalogue declares, by frame id. Immutable after attach, so it
-    /// sits outside the lock — a non-tunnel frame costs one lookup, no mutex.
+    /// The Modbus RTU tunnels the catalogue declares, by frame id. Immutable
+    /// after attach, so it sits outside the lock — a non-tunnel frame costs one
+    /// lookup, no mutex.
     declared: HashMap<u32, wslib_wiretap_catalogue::FrameTunnel>,
     /// Live reassembly, one buffer per **(bus, frame id)**.
     ///
@@ -159,9 +161,9 @@ static TUNNEL_DECODERS: Lazy<RwLock<HashMap<String, SharedTunnels>>> =
 pub fn attach_catalog(session_id: &str, path: Option<String>, catalog: wslib_wiretap_catalogue::Catalogue) {
     let tracker = wslib_wiretap_catalogue::MirrorTracker::new(&catalog);
     let declared: HashMap<u32, wslib_wiretap_catalogue::FrameTunnel> = catalog
-        .frames
-        .iter()
+        .bus_frames()
         .filter_map(|f| Some((f.frame_id, f.tunnel.clone()?)))
+        .filter(|(_, t)| t.protocol == wslib_wiretap_catalogue::TunnelProtocol::ModbusRtu)
         .collect();
     let modbus_catalog = matches!(catalog.protocol, wslib_wiretap_catalogue::Protocol::Modbus);
     // Catalogue first, then tracker: a batch landing between the two writes
@@ -358,10 +360,14 @@ fn feed_tunnels(
     let Ok(mut active) = tunnels.active.lock() else {
         return Vec::new();
     };
-    active
-        .entry((frame.bus, masked_id))
-        .or_insert_with(|| catalog.tunnel_stream(declared))
-        .push(&frame.bytes)
+    let stream = match active.entry((frame.bus, masked_id)) {
+        Entry::Occupied(e) => e.into_mut(),
+        Entry::Vacant(e) => match catalog.tunnel_stream(declared) {
+            Some(stream) => e.insert(stream),
+            None => return Vec::new(),
+        },
+    };
+    stream.push(&frame.bytes)
 }
 
 /// How many reassembled tunnel messages one batch will render. Mirrors the
@@ -1407,6 +1413,51 @@ allow_broadcast = true
         assert_eq!(framed_by(tunnel_catalogue("")), [18]);
         let ruled = "[meta.modbus.function_code.0x60]\nlengths = [{ len = { count_at = 6, overhead = 9 } }]";
         assert_eq!(framed_by(tunnel_catalogue(ruled)), [19]);
+    }
+
+    /// An ISO-TP tunnel gets no Modbus RTU reassembler, and the UDS frames'
+    /// packed request bytes never stand in for a bus id.
+    #[test]
+    fn a_catalogue_declaring_uds_decodes_its_bus_frames_alone() {
+        let text =
+            include_str!("../../../../frontend/wiretap-ui/src/tests/fixtures/catalog/uds.toml");
+        assert_eq!(wslib_wiretap_catalogue::validate::validate(text), []);
+        let catalog = wslib_wiretap_catalogue::Catalogue::parse(text).expect("catalogue parses");
+        let session = "uds-catalogue";
+        attach_catalog(session, None, catalog.clone());
+        let tunnels = tunnel_decoders(session);
+        assert!(tunnels.is_none(), "nothing for the RTU reassembler");
+        let frames = [
+            can(0x7E0, 1_000, vec![0x03, 0x22, 0xF1, 0x90, 0, 0, 0, 0]),
+            can(
+                0x7E8,
+                2_000,
+                vec![0x10, 0x14, 0x62, 0xF1, 0x90, b'W', b'T', b'A'],
+            ),
+            can(0x100, 3_000, vec![7]),
+        ];
+        let json = encode_decoded_batch(
+            session,
+            &frames,
+            &catalog,
+            None,
+            tunnels.as_ref(),
+            true,
+            None,
+        );
+        detach_catalog(session);
+
+        let batch: Vec<serde_json::Value> = serde_json::from_slice(&json).expect("JSON array");
+        assert!(batch.iter().all(|e| e.get("tunnel").is_none()));
+        let alive = batch
+            .iter()
+            .find(|e| e["frameId"] == 0x100)
+            .expect("0x100 decodes");
+        assert_eq!(alive["signals"][0]["name"], "Alive");
+        assert_eq!(
+            catalog.frame(0x22F190).map(|f| f.protocol),
+            Some(wslib_wiretap_catalogue::Protocol::Can)
+        );
     }
 
     fn modbus_session() -> SessionTunnels {

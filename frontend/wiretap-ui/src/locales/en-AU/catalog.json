@@ -437,13 +437,13 @@
       "slip": "SLIP (RFC 1055)",
       "raw": "Raw (unframed)",
       "delimiter": "Delimiter",
-      "modbus_rtu": "Modbus RTU"
+      "modbusRtu": "Modbus RTU"
     },
     "encodingHints": {
       "slip": "Frames end at the SLIP END byte (0xC0)",
       "raw": "No framing - the byte stream is not split into frames",
       "delimiter": "Frames end at the delimiter set on the I/O profile",
-      "modbus_rtu": "Each frame is a whole Modbus RTU message, ending in its CRC"
+      "modbusRtu": "Each frame is a whole Modbus RTU message, ending in its CRC"
     },
     "encodingUnknown": "Choose a framing",
     "encodingUnknownHint": "This catalogue names no framing WireTAP can read. Choose one before saving."

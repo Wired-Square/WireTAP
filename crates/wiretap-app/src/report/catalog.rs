@@ -40,6 +40,7 @@ fn protocol_name(protocol: Protocol, l: &ReportLocale) -> String {
         Protocol::Can => "can",
         Protocol::Modbus => "modbus",
         Protocol::Serial => "serial",
+        Protocol::Uds => "uds",
     })
 }
 
@@ -79,6 +80,7 @@ fn overview(summary: &CatalogueSummary, l: &ReportLocale) -> Vec<(String, String
                 Protocol::Can => d.can_byte_order,
                 Protocol::Modbus => d.modbus_byte_order,
                 Protocol::Serial => d.serial_byte_order,
+                Protocol::Uds => d.uds_byte_order,
             };
             l.t(
                 "reports:catalogue.protocolByteOrder",
@@ -121,7 +123,7 @@ fn frame_title(row: &FrameRow, l: &ReportLocale) -> String {
             l.t("reports:catalogue.keyRegister", &[("key", &row.key), ("id", &id.to_string())])
         }
         (Protocol::Serial, Some(id)) => super::frame_label("serial", wiretap_analysis::FrameKey::new(id, false)),
-        (_, None) => row.key.clone(),
+        (Protocol::Uds, _) | (_, None) => row.key.clone(),
     };
     match &row.name {
         Some(name) if *name != row.key => format!("{id} — {name}"),

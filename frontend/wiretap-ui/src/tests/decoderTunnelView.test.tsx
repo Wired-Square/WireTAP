@@ -17,7 +17,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const base: TunnelTransaction = {
-  protocol: "modbus_rtu",
+  protocol: "modbusRtu",
   direction: "response",
   directionBasis: "layout",
   device: 1,

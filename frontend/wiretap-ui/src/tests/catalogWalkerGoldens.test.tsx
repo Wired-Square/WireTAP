@@ -148,7 +148,7 @@ const SITES: Site[] = [
     path: [...ownerPath],
     render: () => [
       SignalEditDialog,
-      { open: true, ownerPath: [...ownerPath], fields: { name: "New", start_bit: 16, bit_length: 8 }, setFields: noop, editingIndex, onCancel: noop, onSave: noop },
+      { open: true, ownerPath: [...ownerPath], fields: { name: "New", startBit: 16, bitLength: 8 }, setFields: noop, editingIndex, onCancel: noop, onSave: noop },
     ],
   })),
   ...(
@@ -162,7 +162,7 @@ const SITES: Site[] = [
     path: [...muxPath],
     render: () => [
       MuxEditDialog,
-      { open: true, currentMuxPath: [...muxPath], isAddingNestedMux: !existing, isEditingExistingMux: existing, fields: { name: "", start_bit: 0, bit_length: 8 }, setFields: noop, onCancel: noop, onSave: noop },
+      { open: true, currentMuxPath: [...muxPath], isAddingNestedMux: !existing, isEditingExistingMux: existing, fields: { name: "", startBit: 0, bitLength: 8 }, setFields: noop, onCancel: noop, onSave: noop },
     ],
   })),
 ];

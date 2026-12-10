@@ -2,7 +2,12 @@
 //
 // The `wslib-wiretap-catalogue` model as `catalog.parse` serves it, generated from Rust.
 
-export type { Catalog } from "../generated/Catalog";
+import type { Catalog as ServedCatalog } from "../generated/Catalog";
+import type { Protocol } from "../generated/Protocol";
+
+/** A catalogue's own protocol: never `uds`, which only a tunnel carries. */
+export type CatalogueProtocol = Exclude<Protocol, "uds">;
+export type Catalog = Omit<ServedCatalog, "protocol"> & { protocol: CatalogueProtocol };
 export type { DisplayHint } from "../generated/DisplayHint";
 export type { Endianness } from "../generated/Endianness";
 export type { Frame } from "../generated/Frame";

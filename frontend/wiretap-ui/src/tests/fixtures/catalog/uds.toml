@@ -1,0 +1,59 @@
+# A CAN catalogue that declares UDS content: an ISO-TP tunnel, UDS frames, and
+# a CAN frame whose id equals a UDS frame's packed request bytes.
+[meta]
+name = "uds"
+version = 1
+default_frame = "can"
+
+[meta.uds]
+default_byte_order = "big"
+
+[node.BMS]
+
+[frame.can.0x100]
+length = 1
+
+[[frame.can.0x100.signals]]
+name = "Alive"
+start_bit = 0
+bit_length = 8
+
+[frame.can.0x22F190]
+length = 1
+extended = true
+
+[[frame.can.0x22F190.signals]]
+name = "Bus_Value"
+start_bit = 0
+bit_length = 8
+
+[frame.can.0x7E0]
+length = 8
+
+[frame.can.0x7E0.tunnel]
+protocol = "iso_tp"
+peer = "0x7E8"
+carries = "uds"
+node = "BMS"
+
+[frame.uds.vin]
+node = "BMS"
+request = "22 F1 90"
+length = 17
+
+[[frame.uds.vin.signals]]
+name = "VIN"
+start_bit = 0
+bit_length = 136
+format = "ascii"
+
+[frame.uds.pack_voltage]
+request = "22 01 00"
+length = 2
+
+[[frame.uds.pack_voltage.signals]]
+name = "PackVoltage"
+start_bit = 0
+bit_length = 16
+factor = 0.1
+unit = "V"

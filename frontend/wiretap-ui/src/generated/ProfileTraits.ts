@@ -1,5 +1,6 @@
 // Generated from the Rust serde types by `npm run gen:types`. Do not edit.
 import type { FrameProtocol } from "./FrameProtocol";
+import type { FramingMode } from "./FramingMode";
 import type { TemporalMode } from "./TemporalMode";
 import type { TxBlock } from "./TxBlock";
 
@@ -11,6 +12,10 @@ export type ProfileTraits = {
  * The protocol a single-bus profile's one bus carries.
  */
 bus_protocol: FrameProtocol, multi_bus: boolean, tx_blocked: TxBlock | null, 
+/**
+ * A serial profile's saved framing, whichever spelling the file holds.
+ */
+framing: FramingMode | null, 
 /**
  * Temporal mode of the interface
  */

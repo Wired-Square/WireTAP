@@ -29,9 +29,10 @@ export function frameDefaultInterval(catalog: Catalog | null, protocol: Protocol
   return (protocol === "can" ? catalog?.can?.defaultInterval : protocol === "modbus" ? catalog?.modbus?.defaultInterval : undefined) ?? undefined;
 }
 
-/** The form for an existing frame, every value as the model resolves it. */
-export function frameEditFieldsFor(frame: Frame, catalog: Catalog | null): FrameEditFields {
+/** The form for an existing frame, every value as the model resolves it; a UDS frame has none yet. */
+export function frameEditFieldsFor(frame: Frame, catalog: Catalog | null): FrameEditFields | undefined {
   const { protocol } = frame;
+  if (protocol === "uds") return undefined;
   const base = {
     length: protocol === "modbus" ? frame.modbusRegisterCount ?? 1 : frame.length,
     transmitter: frame.transmitter ?? undefined,
@@ -99,14 +100,14 @@ export function frameFieldsOf(fields: FrameEditFields): FrameFields {
   const common: FrameFields = {
     length: base.length,
     transmitter: base.transmitter,
-    interval_ms: fields.isIntervalInherited ? undefined : base.interval,
+    intervalMs: fields.isIntervalInherited ? undefined : base.interval,
     notes: base.notes,
   };
   switch (config.protocol) {
     case "can":
-      return { ...common, extended: config.extended, fd: config.fd, bus: config.bus, copy: config.copy, mirror_of: config.mirror_of };
+      return { ...common, extended: config.extended, fd: config.fd, bus: config.bus, copy: config.copy, mirrorOf: config.mirror_of };
     case "modbus":
-      return { ...common, register_number: config.register_number, node_address: config.node_address, register_type: config.register_type };
+      return { ...common, registerNumber: config.register_number, nodeAddress: config.node_address, registerType: config.register_type };
     case "serial":
       return common;
   }

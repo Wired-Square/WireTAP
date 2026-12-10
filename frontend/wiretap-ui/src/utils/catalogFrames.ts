@@ -15,7 +15,7 @@ export function frameByKey(catalog: Catalog | null, protocol: Protocol, key: str
 export function framesById(catalog: Catalog): Map<number, Frame> {
   const byId = new Map<number, Frame>();
   for (const frame of catalog.frames) {
-    if (frame.frameId === NAME_KEYED_FRAME_ID) continue;
+    if (frame.frameId === NAME_KEYED_FRAME_ID || frame.protocol === "uds") continue;
     const seen = byId.get(frame.frameId);
     byId.set(frame.frameId, seen
       ? { ...seen, signals: [...seen.signals, ...frame.signals], mux: seen.mux ?? frame.mux }

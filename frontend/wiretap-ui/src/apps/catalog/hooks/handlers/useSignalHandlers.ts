@@ -32,13 +32,13 @@ export interface UseSignalHandlersParams {
 export function signalFieldsFor(signal: Signal): SignalFields {
   return {
     name: signal.name ?? "",
-    start_bit: signal.startBit ?? 0,
-    bit_length: signal.bitLength ?? 0,
+    startBit: signal.startBit ?? 0,
+    bitLength: signal.bitLength ?? 0,
     factor: signal.factor,
     offset: signal.offset,
     unit: signal.unit,
     signed: signal.signed,
-    byte_order: signal.endianness,
+    byteOrder: signal.endianness,
     min: signal.min,
     max: signal.max,
     format: signal.format,
@@ -115,7 +115,7 @@ export function useSignalHandlers({
   const handleSaveSignal = async () => {
     if (!currentIdForSignal) return;
 
-    const errors = await validateSignalWs({ ...signalFields, endianness: signalFields.byte_order });
+    const errors = await validateSignalWs({ ...signalFields, endianness: signalFields.byteOrder });
     if (errors.length > 0) {
       setValidation(errors);
       return;

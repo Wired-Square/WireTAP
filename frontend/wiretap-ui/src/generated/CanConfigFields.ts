@@ -10,7 +10,7 @@ export type CanConfigFields = {
 /**
  * Not written when it is decode's default and the file states none.
  */
-default_byte_order?: Endianness | null, default_interval?: number | null, default_extended?: boolean | null, default_fd?: boolean | null, frame_id_mask?: Mask | null, 
+defaultByteOrder?: Endianness | null, defaultInterval?: number | null, defaultExtended?: boolean | null, defaultFd?: boolean | null, frameIdMask?: Mask | null, 
 /**
  * A blank name, or a field with no mask or position, drops the field.
  */

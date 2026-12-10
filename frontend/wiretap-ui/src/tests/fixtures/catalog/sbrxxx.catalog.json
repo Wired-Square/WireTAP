@@ -8,7 +8,8 @@
     "modbusByteOrder": "big",
     "modbusRegisterBase": 0,
     "modbusWordOrder": "big",
-    "serialByteOrder": "little"
+    "serialByteOrder": "little",
+    "udsByteOrder": "big"
   },
   "frames": [
     {
@@ -1761,7 +1762,7 @@
       "transmitter": "Inverter",
       "tunnel": {
         "deviceAddress": 1,
-        "protocol": "modbus_rtu"
+        "protocol": "modbusRtu"
       }
     },
     {

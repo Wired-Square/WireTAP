@@ -21,7 +21,7 @@ async function savedOps(model: Partial<Catalog>, enabled = { can: true, serial: 
   const store = useCatalogEditorStore.getState();
   useCatalogEditorStore.setState((s) => ({ tree: { ...s.tree, catalog } }));
   store.seedConfigForms(catalog);
-  store.setMetaForm({ name: catalog.meta.name, version: catalog.meta.version, default_frame: catalog.meta.defaultFrame ?? undefined });
+  store.setMetaForm({ name: catalog.meta.name, version: catalog.meta.version, defaultFrame: catalog.meta.defaultFrame });
   const handlers = renderHookOnce(() => useFrameHandlers({}));
   await handlers.handleSaveConfig(enabled);
   const { calls } = vi.mocked(editCatalogOps).mock;
@@ -35,20 +35,20 @@ beforeEach(() => vi.mocked(editCatalogOps).mockClear());
 describe("saving the catalogue configuration", () => {
   it("keeps the file's legacy Modbus device address", async () => {
     const ops = await savedOps({ modbus: { deviceAddress: 7, registerBase: 0 } });
-    expect(opNamed(ops, "SetModbusConfig")).toMatchObject({ config: { device_address: 7, register_base: 0 } });
+    expect(opNamed(ops, "SetModbusConfig")).toMatchObject({ config: { deviceAddress: 7, registerBase: 0 } });
   });
 
   it("writes no Modbus device address or byte order the file does not have", async () => {
     const ops = await savedOps({ modbus: { registerBase: 0 } });
     expect(opNamed(ops, "SetModbusConfig")).toEqual({
       op: "SetModbusConfig",
-      config: { register_base: 0, device_address: undefined, default_interval: undefined, default_byte_order: undefined, default_word_order: undefined },
+      config: { registerBase: 0, deviceAddress: undefined, defaultInterval: undefined, defaultByteOrder: undefined, defaultWordOrder: undefined },
     });
   });
 
   it("keeps the file's default frame", async () => {
     const ops = await savedOps({ meta: { name: "d", version: 3, defaultFrame: "serial" } });
-    expect(ops[0]).toEqual({ op: "SetMeta", meta: { name: "d", version: 3, default_frame: "serial" } });
+    expect(ops[0]).toEqual({ op: "SetMeta", meta: { name: "d", version: 3, defaultFrame: "serial" } });
   });
 
   it("does not save a serial framing the file names but WireTAP cannot frame as SLIP", () => {
@@ -58,7 +58,7 @@ describe("saving the catalogue configuration", () => {
 
   it("keeps the file's minimum serial frame length and frame id mask", async () => {
     const ops = await savedOps({ serial: { encoding: "slip", minFrameLength: 4, frameIdMask: 0xff00 } });
-    expect(opNamed(ops, "SetSerialConfig")).toMatchObject({ config: { encoding: "slip", min_frame_length: 4, frame_id_mask: 0xff00 } });
+    expect(opNamed(ops, "SetSerialConfig")).toMatchObject({ config: { encoding: "slip", minFrameLength: 4, frameIdMask: 0xff00 } });
   });
 
   it("keeps a serial header field placed by start byte and bytes beside a masked one", async () => {
@@ -66,8 +66,8 @@ describe("saving the catalogue configuration", () => {
     const ops = await savedOps({ serial: { encoding: "slip", fields } });
     const saved = opNamed(ops, "SetSerialConfig") as Extract<EditOp, { op: "SetSerialConfig" }>;
     expect(JSON.parse(JSON.stringify(saved.config.fields))).toEqual({
-      id: { start_byte: -3, bytes: 2, byte_order: "little", format: "hex" },
-      kind: { mask: 0xff00, byte_order: "big", format: "hex" },
+      id: { startByte: -3, bytes: 2, byteOrder: "little", format: "hex" },
+      kind: { mask: 0xff00, byteOrder: "big", format: "hex" },
     });
   });
 
@@ -80,8 +80,8 @@ describe("saving the catalogue configuration", () => {
     expect(useCatalogEditorStore.getState().forms.serialChecksum?.endianness).toBe("big");
     const saved = opNamed(ops, "SetSerialConfig") as Extract<EditOp, { op: "SetSerialConfig" }>;
     expect(JSON.parse(JSON.stringify(saved.config.checksum))).toEqual({
-      name: "Frame CRC", algorithm: "crc_custom", start_byte: -2, byte_length: 2, calc_start_byte: 0, calc_end_byte: -2,
-      endianness: "big", polynomial: 0x1021, init: 0xffff, xor_out: 0, reflect_in: true, reflect_out: true, offset: 3, notes: ["one of two pairs"],
+      name: "Frame CRC", algorithm: "crc_custom", startByte: -2, byteLength: 2, calcStartByte: 0, calcEndByte: -2,
+      endianness: "big", polynomial: 0x1021, init: 0xffff, xorOut: 0, reflectIn: true, reflectOut: true, offset: 3, notes: ["one of two pairs"],
     });
   });
 

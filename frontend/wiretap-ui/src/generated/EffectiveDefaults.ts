@@ -8,4 +8,4 @@ export type EffectiveDefaults = { canByteOrder: Endianness, serialByteOrder: End
 /**
  * 0 unless `[meta.modbus] register_base = 1`.
  */
-modbusRegisterBase: number, };
+modbusRegisterBase: number, udsByteOrder: Endianness, };

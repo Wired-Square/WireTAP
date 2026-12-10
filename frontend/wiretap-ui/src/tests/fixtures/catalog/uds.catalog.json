@@ -1,0 +1,121 @@
+{
+  "effectiveDefaults": {
+    "canByteOrder": "little",
+    "modbusByteOrder": "big",
+    "modbusRegisterBase": 0,
+    "modbusWordOrder": "big",
+    "serialByteOrder": "little",
+    "udsByteOrder": "big"
+  },
+  "frames": [
+    {
+      "frameId": 256,
+      "inheritedFields": [
+        "extended"
+      ],
+      "isExtended": false,
+      "isFd": false,
+      "key": "0x100",
+      "length": 1,
+      "protocol": "can",
+      "signals": [
+        {
+          "bitLength": 8,
+          "name": "Alive",
+          "startBit": 0
+        }
+      ]
+    },
+    {
+      "frameId": 2290064,
+      "isExtended": true,
+      "isFd": false,
+      "key": "0x22F190",
+      "length": 1,
+      "protocol": "can",
+      "signals": [
+        {
+          "bitLength": 8,
+          "name": "Bus_Value",
+          "startBit": 0
+        }
+      ]
+    },
+    {
+      "frameId": 2016,
+      "inheritedFields": [
+        "extended"
+      ],
+      "isExtended": false,
+      "isFd": false,
+      "key": "0x7E0",
+      "length": 8,
+      "protocol": "can",
+      "signals": [],
+      "tunnel": {
+        "carries": "uds",
+        "node": "BMS",
+        "peer": 2024,
+        "protocol": "isoTp"
+      }
+    },
+    {
+      "frameId": 2228480,
+      "key": "pack_voltage",
+      "length": 2,
+      "name": "pack_voltage",
+      "protocol": "uds",
+      "signals": [
+        {
+          "bitLength": 16,
+          "factor": 0.1,
+          "name": "PackVoltage",
+          "startBit": 0,
+          "unit": "V"
+        }
+      ],
+      "udsRequest": [
+        34,
+        1,
+        0
+      ],
+      "udsSide": "response"
+    },
+    {
+      "frameId": 2290064,
+      "key": "vin",
+      "length": 17,
+      "name": "vin",
+      "protocol": "uds",
+      "signals": [
+        {
+          "bitLength": 136,
+          "format": "ascii",
+          "name": "VIN",
+          "startBit": 0
+        }
+      ],
+      "udsNode": "BMS",
+      "udsRequest": [
+        34,
+        241,
+        144
+      ],
+      "udsSide": "response"
+    }
+  ],
+  "meta": {
+    "defaultFrame": "can",
+    "name": "uds",
+    "version": 1
+  },
+  "nodes": [
+    {
+      "name": "BMS"
+    }
+  ],
+  "protocol": "can",
+  "uds": {
+    "defaultByteOrder": "big"
+  }
+}

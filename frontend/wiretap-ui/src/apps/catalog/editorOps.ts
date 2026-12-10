@@ -47,7 +47,7 @@ function normalizeSignalTarget(targetPath: string[], index: number | null): { ow
 // ── catalogue scaffolding ─────────────────────────────────────────────────────
 
 export function metaOp(meta: MetaFields): EditOp {
-  return { op: "SetMeta", meta: { name: meta.name, version: meta.version, default_frame: meta.default_frame } };
+  return { op: "SetMeta", meta };
 }
 
 export function deleteOp(path: string[]): EditOp {
@@ -75,7 +75,7 @@ export function saveFrameToml(
   const op: EditOp =
     originalKey === null
       ? { op: "AddFrame", protocol, key, frame }
-      : { op: "SetFrame", protocol, key, rename_from: originalKey === key ? undefined : originalKey, frame };
+      : { op: "SetFrame", protocol, key, renameFrom: originalKey === key ? undefined : originalKey, frame };
   return editCatalogOps(toml, [op]);
 }
 
@@ -89,16 +89,16 @@ export function deleteFrameToml(toml: string, protocol: ProtocolType, key: strin
 
 export function upsertSignalToml(toml: string, targetPath: string[], signal: SignalFields, index: number | null): Promise<string> {
   const { ownerPath, index: idx } = normalizeSignalTarget(targetPath, index);
-  return editCatalogOps(toml, [{ op: "UpsertSignal", owner_path: ownerPath, index: idx ?? undefined, signal }]);
+  return editCatalogOps(toml, [{ op: "UpsertSignal", ownerPath: ownerPath, index: idx ?? undefined, signal }]);
 }
 
 export function deleteSignalToml(toml: string, signalsParentPath: string[], index: number): Promise<string> {
   const { ownerPath, index: idx } = normalizeSignalTarget(signalsParentPath, index);
   return editCatalog(toml, {
     op: "RemoveArrayItem",
-    array_path: [...ownerPath, "signals"],
+    arrayPath: [...ownerPath, "signals"],
     index: idx ?? index,
-    remove_if_empty: false,
+    removeIfEmpty: false,
   });
 }
 
@@ -108,7 +108,7 @@ export function deleteSignalToml(toml: string, signalsParentPath: string[], inde
 
 /** A blank name is minted by the crate from the owner, start bit and length. */
 export function upsertMuxToml(toml: string, muxOwnerPath: string[], mux: MuxFields): Promise<string> {
-  return editCatalogOps(toml, [{ op: "SetMux", owner_path: muxOwnerPath, mux }]);
+  return editCatalogOps(toml, [{ op: "SetMux", ownerPath: muxOwnerPath, mux }]);
 }
 
 export function deleteMuxToml(toml: string, muxPath: string[]): Promise<string> {
@@ -121,8 +121,8 @@ export async function addMuxCaseToml(toml: string, muxPath: string[], caseValue:
       op: "SetTable",
       path: [...muxPath, caseValue],
       value: compact({ notes: notes || undefined }),
-      managed_keys: ["notes"],
-      error_if_exists: true,
+      managedKeys: ["notes"],
+      errorIfExists: true,
     });
     return { toml: next, didAdd: true };
   } catch {
@@ -144,12 +144,12 @@ export async function editMuxCaseToml(
   try {
     const next = await editCatalog(toml, {
       op: "RenameKey",
-      parent_path: muxPath,
+      parentPath: muxPath,
       old: oldCaseValue,
       new: newCaseValue,
-      set_value: compact({ notes: notes || undefined }),
-      managed_keys: ["notes"],
-      error_if_exists: true,
+      setValue: compact({ notes: notes || undefined }),
+      managedKeys: ["notes"],
+      errorIfExists: true,
     });
     return { toml: next, success: true };
   } catch (e) {
@@ -171,9 +171,9 @@ export function addNodeToml(
     op: "SetTable",
     path: ["node", nodeName],
     value: compact({ device_address: deviceAddress, notes: notes || undefined }),
-    managed_keys: ["device_address", "notes"],
-    sort_parent_numeric: true,
-    skip_if_exists: true,
+    managedKeys: ["device_address", "notes"],
+    sortParentNumeric: true,
+    skipIfExists: true,
   });
 }
 
@@ -191,14 +191,14 @@ export async function editNodeToml(
   try {
     const next = await editCatalog(toml, {
       op: "RenameKey",
-      parent_path: ["node"],
+      parentPath: ["node"],
       old: oldName,
       new: newName,
-      set_value: compact({ device_address: deviceAddress, notes: notes || undefined }),
-      managed_keys: ["device_address", "notes"],
-      sort_numeric: true,
-      update_transmitter_refs: true,
-      error_if_exists: true,
+      setValue: compact({ device_address: deviceAddress, notes: notes || undefined }),
+      managedKeys: ["device_address", "notes"],
+      sortNumeric: true,
+      updateTransmitterRefs: true,
+      errorIfExists: true,
     });
     return { toml: next, success: true };
   } catch (e) {
@@ -246,18 +246,18 @@ export function upsertChecksumToml(
   });
   return editCatalog(toml, {
     op: "UpsertArrayItem",
-    array_path: [...checksumParentPath, "checksum"],
+    arrayPath: [...checksumParentPath, "checksum"],
     value,
     index: index ?? undefined,
-    sort_keys: CHECKSUM_SORT_KEYS,
+    sortKeys: CHECKSUM_SORT_KEYS,
   });
 }
 
 export function deleteChecksumToml(toml: string, checksumParentPath: string[], index: number): Promise<string> {
   return editCatalog(toml, {
     op: "RemoveArrayItem",
-    array_path: [...checksumParentPath, "checksum"],
+    arrayPath: [...checksumParentPath, "checksum"],
     index,
-    remove_if_empty: true,
+    removeIfEmpty: true,
   });
 }

@@ -1,7 +1,7 @@
 // ui/src/apps/catalog/types.ts
 
 import type { ChecksumAlgorithm as CA } from "../../utils/analysis/checksums";
-import type { Frame, FrameChecksum, Mux, MuxCase, NodeDef, Signal } from "../../types/catalogModel";
+import type { CatalogueProtocol, Frame, FrameChecksum, Mux, MuxCase, NodeDef, Signal } from "../../types/catalogModel";
 
 // Re-export checksum type for consumers
 export type ChecksumAlgorithm = CA;
@@ -25,7 +25,7 @@ export type TomlNodeType =
 // ============================================================================
 
 /** Supported protocol types */
-export type ProtocolType = "can" | "modbus" | "serial";
+export type ProtocolType = CatalogueProtocol;
 
 /** The frame editor's fields common to every protocol. Modbus length is in registers. */
 export interface FrameBaseFields {
@@ -91,16 +91,6 @@ export interface TomlNode {
     /** Comes from the frame's `mirror_of` source, so it is edited there. */
     inherited?: boolean;
   };
-}
-
-export interface MetaFields {
-  name: string;
-  version: number;
-  default_frame?: ProtocolType;
-  // NOTE: Protocol-specific config is in [meta.<protocol>], not here
-  // - CAN: default_endianness, default_interval in [meta.can]
-  // - Modbus: device_address, register_base in [meta.modbus]
-  // - Serial: encoding in [meta.serial]
 }
 
 /** A selectable slave for the Modbus register editor: a node's display name and

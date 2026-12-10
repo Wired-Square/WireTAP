@@ -30,9 +30,9 @@ describe("deleteSignalToml", () => {
     expect(out).toBe("RESULT_TOML");
     expect(mockEdit).toHaveBeenCalledWith(BASE, {
       op: "RemoveArrayItem",
-      array_path: ["frame", "can", "0x123", "signals"],
+      arrayPath: ["frame", "can", "0x123", "signals"],
       index: 2,
-      remove_if_empty: false,
+      removeIfEmpty: false,
     });
   });
 
@@ -40,7 +40,7 @@ describe("deleteSignalToml", () => {
     await deleteSignalToml(BASE, ["frame", "can", "0x123", "mux", "case1"], 0);
     expect(mockEdit).toHaveBeenCalledWith(
       BASE,
-      expect.objectContaining({ array_path: ["frame", "can", "0x123", "mux", "case1", "signals"], index: 0 }),
+      expect.objectContaining({ arrayPath: ["frame", "can", "0x123", "mux", "case1", "signals"], index: 0 }),
     );
   });
 });
@@ -50,15 +50,15 @@ describe("upsertSignalToml", () => {
     await upsertSignalToml(
       BASE,
       ["frame", "can", "0x123", "mux", "case1", "signals", "2"],
-      { name: "B", start_bit: 8, bit_length: 8, byte_order: "little", notes: "two\nlines" },
+      { name: "B", startBit: 8, bitLength: 8, byteOrder: "little", notes: "two\nlines" },
       null,
     );
     expect(editCatalogOps).toHaveBeenCalledWith(BASE, [
       {
         op: "UpsertSignal",
-        owner_path: ["frame", "can", "0x123", "mux", "case1"],
+        ownerPath: ["frame", "can", "0x123", "mux", "case1"],
         index: 2,
-        signal: { name: "B", start_bit: 8, bit_length: 8, byte_order: "little", notes: "two\nlines" },
+        signal: { name: "B", startBit: 8, bitLength: 8, byteOrder: "little", notes: "two\nlines" },
       },
     ]);
   });

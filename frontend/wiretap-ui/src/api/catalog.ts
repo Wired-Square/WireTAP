@@ -134,7 +134,7 @@ export async function validateChecksumWs(checksum: object): Promise<ValidationEr
  * crate, via `toml_edit`) and return the new TOML. `op` is an `EditOp` payload
  * (see editorOps.ts); only the targeted entry changes, comments survive.
  */
-export async function editCatalog(content: string, op: Record<string, unknown>): Promise<string> {
+export async function editCatalog(content: string, op: EditOp): Promise<string> {
   return await wsTransport.command<string>("catalog.edit", { content, ...op });
 }
 

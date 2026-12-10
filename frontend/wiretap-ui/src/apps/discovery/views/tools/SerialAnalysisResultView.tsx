@@ -128,12 +128,12 @@ export default function SerialAnalysisResultView({ mode, onClose }: Props) {
           config = { mode: 'slip' };
           suggestedMinLength = Math.max(4, candidate.minFrameLength);
           break;
-        case 'modbus_rtu': {
+        case 'modbusRtu': {
           // The hint was scored against what is declared now, so it adds to it:
           // applying carries the codes and the broadcast the card just named.
           const hint = framingResults?.framingResult;
           config = {
-            mode: 'modbus_rtu',
+            mode: 'modbusRtu',
             validateCrc: true,
             deviceAddress: framingConfig?.deviceAddress,
             vendorFunctions: [...new Set([...(framingConfig?.vendorFunctions ?? []), ...(hint?.unframedFunctions ?? [])])],
@@ -150,6 +150,8 @@ export default function SerialAnalysisResultView({ mode, onClose }: Props) {
           };
           suggestedMinLength = Math.max(4, candidate.minFrameLength);
           break;
+        case 'raw':
+          return;
       }
 
       setMinFrameLength(suggestedMinLength);
