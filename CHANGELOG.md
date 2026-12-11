@@ -40,6 +40,7 @@ All notable changes to WireTAP will be documented in this file.
 - **Query reopens on the capture it was showing.** Closing and reopening the Query tab on a capture used to leave it on a session that had closed with the tab, its button showing an internal id; it now opens the capture again under its name, or shows no source if the capture was deleted meanwhile.
 - **The source picker reads Live while any session runs a device.** A device held by running sessions and a stopped one could show Stopped on the Devices tab; it now shows Live, and Stopped only once every session holding it has stopped.
 - **The Sessions graph names an MCP agent as one.** A session opened over MCP added an app node labelled with an internal `mcp_` id; the node now reads "MCP agent".
+- **The signal dialog refuses a bit length of 0.** A zero in the Catalogue Editor's bit length field was saved as 1; it is now refused with the same message as any other out-of-range length.
 - **A Virtual Device generating Modbus traffic opens a Modbus session.** Its session used to get a frames id, as a CAN source does; it now gets a Modbus one, as a Modbus device does.
 - **A stopped capture offers Play.** On a session opened on a capture or an imported file, the session menu used to offer "Resume IO stream" while stopped, although there is no device to resume; it now reads "Play", as it does while paused.
 - **The Sessions detail panel names an MCP agent as one.** Selecting an MCP agent's node used to show its internal `mcp_` id; the panel now reads "MCP agent", as the node does.
