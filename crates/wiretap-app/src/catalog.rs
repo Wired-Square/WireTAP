@@ -1348,10 +1348,20 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_checksum_dialogs_fields_validate() {
+        let golden: serde_json::Value = serde_json::from_str(&fixture("catalog/authoring.json")).expect("golden");
+        let case = golden["cases"].as_array().unwrap().iter().find(|c| c["name"] == "Checksum: endianness only past one byte").unwrap();
+        for input in case["input"].as_array().unwrap() {
+            assert_eq!(command("catalog.validateChecksum", input.clone())["errors"], serde_json::json!([]), "{input}");
+        }
+        let unplaced = serde_json::json!({ "name": "CRC", "algorithm": "crc8", "byteLength": 1, "calcStartByte": 0, "calcEndByte": 7 });
+        assert_ne!(command("catalog.validateChecksum", unplaced)["errors"], serde_json::json!([]));
+    }
+
     const INLINE_UDS_FRAME: &str = "[meta]\nname = \"u\"\nversion = 1\n\n[node.BMS]\n\n[frame.uds]\nvin = { node = \"BMS\", request = \"22 F1 90\", length = 17, vendor_key = \"kept\", signals = [{ name = \"VIN\", start_bit = 0, bit_length = 136 }] }\n";
 
     #[test]
-    #[ignore = "wslib-wiretap-catalogue 0.5.0: SetFrame rewrites an inline frame as an empty table"]
     fn saving_an_inline_uds_frame_keeps_its_other_keys_and_signals() {
         let saved = command(
             "catalog.edits",

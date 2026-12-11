@@ -18,6 +18,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tokio::sync::Mutex;
+use wslib_bits::hex::{format_bytes, Case};
 use wslib_framelink::{
     CancelOutcome, ImageSlot as FlImageSlot, OtaCancel, OtaEvent, OtaOptions, OtaStream, Transport,
 };
@@ -116,7 +117,7 @@ fn map_image_slot(s: FlImageSlot) -> ImageSlotInfo {
     ImageSlotInfo {
         slot: s.slot,
         version: s.version,
-        hash: hex::encode(&s.hash),
+        hash: format_bytes(&s.hash, "", Case::Lower),
         bootable: s.bootable,
         pending: s.pending,
         confirmed: s.confirmed,
@@ -226,12 +227,12 @@ fn serialise_event(ev: &OtaEvent) -> serde_json::Value {
             "bytes_sent": p.bytes_sent,
             "total_bytes": p.total_bytes,
             "percent": p.percent(),
-            "image_hash": p.image_hash.as_ref().map(hex::encode),
+            "image_hash": p.image_hash.as_ref().map(|h| format_bytes(h, "", Case::Lower)),
         }),
         OtaEvent::Activating => serde_json::json!({ "type": "Activating" }),
         OtaEvent::Activated { hash } => serde_json::json!({
             "type": "Activated",
-            "hash": hex::encode(hash),
+            "hash": format_bytes(&hash, "", Case::Lower),
         }),
         OtaEvent::Resetting => serde_json::json!({ "type": "Resetting" }),
         OtaEvent::ResetSent => serde_json::json!({ "type": "ResetSent" }),
@@ -245,7 +246,7 @@ fn serialise_event(ev: &OtaEvent) -> serde_json::Value {
         }),
         OtaEvent::Verified { active_hash } => serde_json::json!({
             "type": "Verified",
-            "active_hash": hex::encode(active_hash),
+            "active_hash": format_bytes(&active_hash, "", Case::Lower),
         }),
         OtaEvent::Confirming => serde_json::json!({ "type": "Confirming" }),
         OtaEvent::Confirmed => serde_json::json!({ "type": "Confirmed" }),

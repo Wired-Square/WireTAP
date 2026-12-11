@@ -181,11 +181,7 @@ impl From<&Frame> for UdsFrameCoverage {
             name: f.name.clone(),
             node: f.uds_node.clone(),
             request: f.uds_request.as_ref().map(|bytes| {
-                bytes
-                    .iter()
-                    .map(|b| format!("{b:02X}"))
-                    .collect::<Vec<_>>()
-                    .join(" ")
+                wslib_bits::hex::format_bytes(bytes, " ", wslib_bits::hex::Case::Upper)
             }),
             signals: signal_coverage(&f.own_signals()),
             answered: None,

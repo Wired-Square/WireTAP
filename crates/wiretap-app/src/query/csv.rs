@@ -9,7 +9,7 @@ fn byte(value: u8) -> String {
 }
 
 fn hex(payload: &[u8]) -> String {
-    payload.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ")
+    wslib_bits::hex::format_bytes(payload, " ", wslib_bits::hex::Case::Upper)
 }
 
 fn spaced(indices: &[u64]) -> String {

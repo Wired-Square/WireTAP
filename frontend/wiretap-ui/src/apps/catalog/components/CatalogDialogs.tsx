@@ -284,11 +284,11 @@ export default function CatalogDialogs({
           fields={{
             name: dialogPayload.checksumToEdit.checksum?.name || "",
             algorithm: (dialogPayload.checksumToEdit.checksum?.algorithm || "sum8") as ChecksumAlgorithm,
-            start_byte: dialogPayload.checksumToEdit.checksum?.start_byte ?? 0,
-            byte_length: dialogPayload.checksumToEdit.checksum?.byte_length ?? 1,
+            startByte: dialogPayload.checksumToEdit.checksum?.startByte ?? 0,
+            byteLength: dialogPayload.checksumToEdit.checksum?.byteLength ?? 1,
             endianness: dialogPayload.checksumToEdit.checksum?.endianness,
-            calc_start_byte: dialogPayload.checksumToEdit.checksum?.calc_start_byte ?? 0,
-            calc_end_byte: dialogPayload.checksumToEdit.checksum?.calc_end_byte ?? 1,
+            calcStartByte: dialogPayload.checksumToEdit.checksum?.calcStartByte ?? 0,
+            calcEndByte: dialogPayload.checksumToEdit.checksum?.calcEndByte ?? 1,
             notes: dialogPayload.checksumToEdit.checksum?.notes,
           }}
           setFields={(fields) => {

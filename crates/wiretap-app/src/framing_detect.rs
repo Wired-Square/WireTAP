@@ -142,7 +142,7 @@ mod desktop {
                 .collect(),
             delimiter_hex: delimiter
                 .as_ref()
-                .map(|d| d.iter().map(|b| format!("{b:02X}")).collect()),
+                .map(|d| wslib_bits::hex::format_bytes(d, "", wslib_bits::hex::Case::Upper)),
             delimiter,
             estimated_frame_count: c.frames.count,
             avg_frame_length: c.frames.avg.round() as usize,

@@ -6,7 +6,8 @@
 use wiretap_analysis::notes::ByteNote;
 use wiretap_analysis::roles::{Direction, Endianness, MultiBytePattern, MuxSelector, PatternKind, Trend};
 
-use super::{spaced_hex, ReportLocale};
+use super::ReportLocale;
+use wslib_bits::hex::{format_bytes, Case};
 
 const MAX_CASE_SUMMARIES: usize = 4;
 const MAX_LISTED_CASES: usize = 6;
@@ -55,7 +56,7 @@ fn text(l: &ReportLocale, note: &ByteNote, selector: MuxSelector, short: bool) -
         }
         ByteNote::Burst { mux } => long(if *mux { "burstMux" } else { "burst" }, &[]),
         ByteNote::Identical { sample_count, payload } => {
-            long("identical", &[("samples", &sample_count.to_string()), ("payload", &spaced_hex(payload))])
+            long("identical", &[("samples", &sample_count.to_string()), ("payload", &format_bytes(payload, " ", Case::Upper))])
         }
         ByteNote::Multiplexed { selector: MuxSelector::TwoByte, cases } => {
             long("multiplexedTwoByte", &[("cases", &cases.len().to_string())])

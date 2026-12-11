@@ -40,7 +40,7 @@ pub fn git_blob_sha(bytes: &[u8]) -> String {
     let mut hasher = Sha1::new();
     hasher.update(format!("blob {}\0", bytes.len()).as_bytes());
     hasher.update(bytes);
-    hex::encode(hasher.finalize())
+    wslib_bits::hex::format_bytes(&hasher.finalize(), "", wslib_bits::hex::Case::Lower)
 }
 
 /// Blob SHA of a file on disk, or `None` if it cannot be read.

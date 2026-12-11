@@ -107,6 +107,6 @@ describe("the signal dialog", () => {
   it("sends a bit length of 0 to the validator as 0, for it to refuse", async () => {
     useCatalogEditorStore.setState((s) => ({ tree: { ...s.tree, catalog: fixtureJson<Catalog>("catalog/uds.catalog.json") } }));
     const result = await save({ add: { idKey: "0x100", ownerPath: ["frame", "can", "0x100"] } }, { name: "Temp", startBit: "16", bitLength: "0" });
-    expect(result.validated).toMatchObject([{ bit_length: 0 }]);
+    expect(result.validated).toMatchObject([{ bitLength: 0 }]);
   });
 });

@@ -323,13 +323,8 @@
       },
       "expected": [
         {
-          "op": "DeleteAtPath",
-          "path": [
-            "frame",
-            "can",
-            "0x7E0",
-            "tunnel"
-          ]
+          "op": "SetTunnel",
+          "key": "0x7E0"
         }
       ]
     },

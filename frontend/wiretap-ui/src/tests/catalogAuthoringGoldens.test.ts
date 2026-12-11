@@ -146,8 +146,8 @@ const opCases: Case[] = [
   {
     name: "Checksum: endianness only past one byte",
     input: [
-      { name: "CRC", algorithm: "crc8", start_byte: 7, byte_length: 1, endianness: "big", calc_start_byte: 0, calc_end_byte: 7, notes: "" },
-      { name: "CRC16", algorithm: "crc16_modbus", start_byte: -2, byte_length: 2, endianness: "little", calc_start_byte: 0, calc_end_byte: -2, notes: "Modbus" },
+      { name: "CRC", algorithm: "crc8", startByte: 7, byteLength: 1, endianness: "big", calcStartByte: 0, calcEndByte: 7, notes: "" },
+      { name: "CRC16", algorithm: "crc16_modbus", startByte: -2, byteLength: 2, endianness: "little", calcStartByte: 0, calcEndByte: -2, notes: "Modbus" },
     ],
     run: async (cs) => [
       await sentBy(() => ops.upsertChecksumToml(TOML, ["frame", "can", "0x100"], cs[0], null)),

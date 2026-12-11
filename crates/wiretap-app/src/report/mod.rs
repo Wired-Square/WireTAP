@@ -261,11 +261,6 @@ pub fn frame_label(protocol: &str, key: FrameKey) -> String {
     }
 }
 
-/// Bytes as hex pairs separated by spaces: `22 F1 90`.
-pub(crate) fn spaced_hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ")
-}
-
 /// Protocols in the order the reports list them.
 pub fn protocol_rank(protocol: &str) -> u8 {
     match protocol {

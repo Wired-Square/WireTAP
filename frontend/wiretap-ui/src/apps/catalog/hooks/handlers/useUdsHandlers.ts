@@ -4,7 +4,7 @@
 import i18n from "../../../../i18n";
 import { useCatalogEditorStore, type UdsEntryTarget } from "../../../../stores/catalogEditorStore";
 import { editCatalogOps } from "../../../../api/catalog";
-import { removeTunnelOp, tunnelOp, udsConfigOp, udsEntryOp } from "../../editorOps";
+import { tunnelOp, udsConfigOp, udsEntryOp } from "../../editorOps";
 import { tunnelFieldsOf, udsEntryFieldsOf, udsKeyOf, type TunnelForm, type UdsEntryForm } from "../../udsForms";
 import type { EditOp, UdsConfigFields, UdsTableName } from "../../../../types/catalogEdit";
 import { showRefusal } from "./refusal";
@@ -36,7 +36,7 @@ export function useUdsHandlers() {
   const handleSaveTunnel = (frameKey: string, form: TunnelForm) =>
     apply("tunnel", async () => [tunnelOp(frameKey, await tunnelFieldsOf(form))], "tunnelEdit");
 
-  const handleRemoveTunnel = (frameKey: string) => apply("tunnel", () => [removeTunnelOp(frameKey)]);
+  const handleRemoveTunnel = (frameKey: string) => apply("tunnel", () => [tunnelOp(frameKey)]);
 
   const handleEditUdsEntry = (target: UdsEntryTarget) => {
     setDialogPayload({ udsEntryTarget: target });

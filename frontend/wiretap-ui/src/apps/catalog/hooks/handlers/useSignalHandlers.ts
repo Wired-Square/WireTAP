@@ -118,8 +118,8 @@ export function useSignalHandlers({
     const { name, startBit, bitLength, byteOrder, min, max, format, enum: enumMap } = signalFields;
     const errors = await validateSignalWs({
       name,
-      start_bit: startBit,
-      bit_length: bitLength,
+      startBit,
+      bitLength,
       endianness: byteOrder || undefined,
       min,
       max,
@@ -162,11 +162,11 @@ export function useSignalHandlers({
         checksum: {
           name: checksum.name ?? "",
           algorithm: checksum.algorithm,
-          start_byte: checksum.startByte,
-          byte_length: checksum.byteLength,
+          startByte: checksum.startByte,
+          byteLength: checksum.byteLength,
           endianness: checksum.endianness,
-          calc_start_byte: checksum.calcStartByte,
-          calc_end_byte: checksum.calcEndByte,
+          calcStartByte: checksum.calcStartByte,
+          calcEndByte: checksum.calcEndByte,
           notes: checksum.notes?.join("\n"),
         },
         checksumsParentPath: checksumsParentPath || ["frame", "can", idKey],

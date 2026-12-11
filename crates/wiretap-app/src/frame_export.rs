@@ -196,11 +196,7 @@ fn hex_dump(bytes: &[TimestampedByte]) -> String {
 }
 
 fn hex_dump_line(start: u64, line: &[u8]) -> String {
-    let hex = line
-        .iter()
-        .map(|b| format!("{b:02X}"))
-        .collect::<Vec<_>>()
-        .join(" ");
+    let hex = wslib_bits::hex::format_bytes(line, " ", wslib_bits::hex::Case::Upper);
     let ascii: String = line
         .iter()
         .map(|&b| {

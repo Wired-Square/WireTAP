@@ -10,22 +10,13 @@ import { frameAt } from "../model";
 import { CHECKSUM_ALGORITHMS } from "../checksums";
 import { useResolvedByteIndices } from "../../../hooks/useResolvedByteIndices";
 import { Card } from "../../../components/Card";
-export type ChecksumFields = {
-  name: string;
-  algorithm: ChecksumAlgorithm;
-  start_byte: number;
-  byte_length: number;
-  endianness?: "little" | "big";
-  calc_start_byte: number;
-  calc_end_byte: number;
-  notes?: string;
-};
+import type { ChecksumData } from "../editorOps";
 
 export type ChecksumEditDialogProps = {
   open: boolean;
   selectedNode: TomlNode;
-  fields: ChecksumFields;
-  setFields: (f: ChecksumFields) => void;
+  fields: ChecksumData;
+  setFields: (f: ChecksumData) => void;
   editingIndex: number | null;
   onCancel: () => void;
   onSave: () => void;
@@ -42,15 +33,15 @@ export default function ChecksumEditDialog({
 }: ChecksumEditDialogProps) {
   const { t } = useTranslation("catalog");
   const frameLength = useCatalogEditorStore((s) => (selectedNode && frameAt(s.tree.catalog, selectedNode.path)?.length) || 8);
-  const resolve = useResolvedByteIndices([fields.start_byte, fields.calc_start_byte, fields.calc_end_byte], [frameLength]);
+  const resolve = useResolvedByteIndices([fields.startByte, fields.calcStartByte, fields.calcEndByte], [frameLength]);
 
   if (!open || !selectedNode) {
     return null;
   }
 
-  const checksumStart = resolve(fields.start_byte, frameLength);
-  const calcStart = resolve(fields.calc_start_byte, frameLength);
-  const calcEnd = resolve(fields.calc_end_byte, frameLength);
+  const checksumStart = resolve(fields.startByte, frameLength);
+  const calcStart = resolve(fields.calcStartByte, frameLength);
+  const calcEnd = resolve(fields.calcEndByte, frameLength);
   const calcRangeEmpty = calcStart !== null && calcEnd !== null && calcStart >= calcEnd;
 
   // Get algorithm info for UI hints
@@ -80,8 +71,8 @@ export default function ChecksumEditDialog({
                 setFields({
                   ...fields,
                   algorithm: algo,
-                  // Auto-adjust byte_length to match algorithm output
-                  byte_length: algoInfo?.outputBytes ?? fields.byte_length,
+                  // Auto-adjust byteLength to match algorithm output
+                  byteLength: algoInfo?.outputBytes ?? fields.byteLength,
                 });
               }}
             >
@@ -108,11 +99,11 @@ export default function ChecksumEditDialog({
                   type="number"
                   min={-frameLength}
                   max={frameLength - 1}
-                  value={fields.start_byte}
-                  onChange={(e) => setFields({ ...fields, start_byte: Number(e.target.value) })}
+                  value={fields.startByte}
+                  onChange={(e) => setFields({ ...fields, startByte: Number(e.target.value) })}
                 />
               </FormField>
-              {fields.start_byte < 0 && (
+              {fields.startByte < 0 && (
                 <p className="mt-1 text-xs text-purple">
                   {t("checksumDialog.resolvedByte", { index: checksumStart ?? "…" })}
                 </p>
@@ -125,11 +116,11 @@ export default function ChecksumEditDialog({
                   type="number"
                   min={1}
                   max={4}
-                  value={fields.byte_length}
-                  onChange={(e) => setFields({ ...fields, byte_length: Number(e.target.value) || 1 })}
+                  value={fields.byteLength}
+                  onChange={(e) => setFields({ ...fields, byteLength: Number(e.target.value) || 1 })}
                 />
               </FormField>
-              {fields.byte_length !== expectedOutputBytes && (
+              {fields.byteLength !== expectedOutputBytes && (
                 <p className="mt-1 text-xs text-amber">
                   {t("checksumDialog.algorithmOutput", { count: expectedOutputBytes })}
                 </p>
@@ -142,7 +133,7 @@ export default function ChecksumEditDialog({
                 onChange={(e) =>
                   setFields({ ...fields, endianness: e.target.value as "little" | "big" })
                 }
-                disabled={fields.byte_length === 1}
+                disabled={fields.byteLength === 1}
               >
                 <option value="big">{t("shared.bigEndian")}</option>
                 <option value="little">{t("shared.littleEndian")}</option>
@@ -162,13 +153,13 @@ export default function ChecksumEditDialog({
                   type="number"
                   min={-frameLength}
                   max={frameLength - 1}
-                  value={fields.calc_start_byte}
+                  value={fields.calcStartByte}
                   onChange={(e) =>
-                    setFields({ ...fields, calc_start_byte: Number(e.target.value) })
+                    setFields({ ...fields, calcStartByte: Number(e.target.value) })
                   }
                 />
               </FormField>
-              {fields.calc_start_byte < 0 && (
+              {fields.calcStartByte < 0 && (
                 <p className="mt-1 text-xs text-blue">
                   {t("checksumDialog.resolvedByte", { index: calcStart ?? "…" })}
                 </p>
@@ -181,13 +172,13 @@ export default function ChecksumEditDialog({
                   type="number"
                   min={-frameLength + 1}
                   max={frameLength}
-                  value={fields.calc_end_byte}
+                  value={fields.calcEndByte}
                   onChange={(e) =>
-                    setFields({ ...fields, calc_end_byte: Number(e.target.value) })
+                    setFields({ ...fields, calcEndByte: Number(e.target.value) })
                   }
                 />
               </FormField>
-              {fields.calc_end_byte < 0 && (
+              {fields.calcEndByte < 0 && (
                 <p className="mt-1 text-xs text-blue">
                   {t("checksumDialog.resolvedByte", { index: calcEnd ?? "…" })}
                 </p>
@@ -210,7 +201,7 @@ export default function ChecksumEditDialog({
           <div className="flex flex-wrap gap-1 font-mono text-xs">
             {Array.from({ length: frameLength }).map((_, i) => {
               const isChecksumByte =
-                checksumStart !== null && i >= checksumStart && i < checksumStart + fields.byte_length;
+                checksumStart !== null && i >= checksumStart && i < checksumStart + fields.byteLength;
               const isCalcByte = calcStart !== null && calcEnd !== null && i >= calcStart && i < calcEnd;
 
               let bgClass = "bg-tertiary text-muted";

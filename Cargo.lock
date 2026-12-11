@@ -9099,7 +9099,6 @@ dependencies = [
  "futures",
  "getrandom 0.4.2",
  "git2",
- "hex",
  "keepawake",
  "notify",
  "nusb 0.2.7",
@@ -9380,9 +9379,9 @@ checksum = "9da7d552ef3942676aebe16e24107331f5167c502e39832a025a5538a8042c5c"
 
 [[package]]
 name = "wslib-bits"
-version = "0.1.2"
+version = "0.1.3"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "6c569556c82483ae0a9a3b563c8cb824b966c3f3fa4d3c4ec00bd0f73b685faf"
+checksum = "06105f321a0821a3324574d9c890132fa8f9215a26aa0a7f29c109e6d28eb9d7"
 dependencies = [
  "rust_decimal",
  "serde",
@@ -9716,9 +9715,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-wiretap-catalogue"
-version = "0.5.0"
+version = "0.6.0"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "704e130184afe8477f9bed62b61dc854a34197e03a433fe8f6bc6fe4d9d872ad"
+checksum = "8b5f168de08380e2f9147374886ef6b5ed1c092e522200f7f84cd28e1c288776"
 dependencies = [
  "can-dbc",
  "rust_decimal",
