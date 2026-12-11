@@ -322,6 +322,7 @@
 
 - **Length:** 8 bytes
 - **Transmitter:** Inverter
+- **Tunnel:** Modbus RTU, device address 1
 - **Notes:** Modbus-over-CAN tunnel. The inverter initiates and the BMS replies on this same CAN id, so both nodes transmit it — transmitter records the initiator only. Payloads concatenate into one Modbus RTU byte stream with no transport header: a 9- or 17-byte response arrives as 8+1 or 8+8+1. The `tunnel` table below hands it to the reassembler, which recovers each message by the RTU length rules and validates CRC-16/Modbus. Distinct from the 0x1F0 firmware-service tunnel, which is catalogued in sbr_modbus.toml.
 
 ### 0x400

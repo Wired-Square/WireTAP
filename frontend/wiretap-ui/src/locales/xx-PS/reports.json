@@ -65,7 +65,8 @@
       "defaultCase": "⟦Default case⟧",
       "request": "⟦Request⟧",
       "describes": "⟦Describes⟧",
-      "ecu": "⟦ECU⟧"
+      "ecu": "⟦ECU⟧",
+      "tunnel": "⟦Tunnel⟧"
     },
     "column": {
       "bits": "⟦Bits⟧",
@@ -82,7 +83,22 @@
       "request": "⟦the request⟧",
       "response": "⟦the answer⟧"
     },
-    "everyEcu": "⟦every ECU in the file⟧"
+    "everyEcu": "⟦every ECU in the file⟧",
+    "tunnel": {
+      "isoTp": "⟦ISO-TP, peer {{peer}}, carries {{carries}}, ECU {{node}}, {{addressing}} addressing⟧",
+      "modbusRtu": "⟦Modbus RTU, device address {{address}}⟧",
+      "carries": {
+        "uds": "⟦UDS⟧",
+        "raw": "⟦raw messages⟧"
+      },
+      "addressing": {
+        "normal": "⟦normal⟧",
+        "extended": "⟦extended⟧",
+        "mixed": "⟦mixed⟧"
+      },
+      "none": "⟦none⟧",
+      "anyAddress": "⟦any⟧"
+    }
   },
   "changes": {
     "title": "⟦Payload Changes Report⟧",

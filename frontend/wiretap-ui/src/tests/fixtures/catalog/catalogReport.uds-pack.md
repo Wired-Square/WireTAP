@@ -14,10 +14,12 @@
 ### 0x7E0
 
 - **Length:** 8 bytes
+- **Tunnel:** ISO-TP, peer 0x7E8, carries UDS, ECU BMS, normal addressing
 
 ### 0x7E2
 
 - **Length:** 8 bytes
+- **Tunnel:** ISO-TP, peer 0x7EA, carries UDS, ECU PCS, normal addressing
 
 ## UDS frames
 
