@@ -128,6 +128,16 @@ Results show each byte's role, multi-byte patterns with their inferred byte orde
 
 Works out what explains each frame ID's checksum byte: the built-in algorithms, sums with a constant offset, or a recovered CRC polynomial.
 
+### UDS Conversations
+
+Finds the UDS diagnostic testers and ECUs talking in a CAN capture, and what they said. It reads every CAN frame in the capture, or the newest frames (the **Discovery History Buffer**) while live, and sends nothing to the bus. Use the tab's refresh button (**Read the capture again**) to read a growing capture again.
+
+- **Conversations** - One row per tester and ECU pair on each bus, with its evidence: exchanges, negative answers, pending answers and flow-controlled requests and responses
+- **Unsettled ids** - Ids that exchanged UDS but whose partner could not be settled (too few answered requests, or more than one partner), with their **Possible partners**. Treat these as possibilities, not findings
+- **Transcript** - Click a conversation to list its requests in order, with the service, its safety class (**Read-only**, **State-changing** or **Destructive**), the outcome, the response and the latency
+
+When the session has a catalogue attached in the [Decoder](decoder.md#uds), the tab is **Named by** that catalogue. Every [ISO-TP tunnel](catalog-editor.md#tunnels) it declares to carry UDS is read as a conversation, marked **Declared** when the traffic alone would not have settled the pair. Each request then shows its catalogue name, named session and security level, a refusal's name and decoded values. A vendor service with a safety class in the catalogue shows **Catalogue says** that class beside WireTAP's own.
+
 ### Serial and Modbus Tools
 
 - **Serial Framing Analysis** - Detect the framing protocol (SLIP, Modbus RTU, delimiters) in raw bytes

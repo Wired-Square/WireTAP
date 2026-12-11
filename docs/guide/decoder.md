@@ -75,6 +75,15 @@ Right-click a frame or signal to copy it, send it to Transmit, add it to a Dashb
 | **Unmatched** | Frames with no catalogue definition, including remote requests |
 | **Filtered** | Frames excluded by the frame filters or the frame picker, and frames too short to decode |
 | **Modbus** | Modbus RTU requests and responses, shown when the catalogue reads Modbus from a serial line, a tunnel in a CAN ID, or a Modbus archive |
+| **UDS** | UDS diagnostic exchanges, shown when the catalogue has an ISO-TP tunnel carrying UDS |
+
+### UDS
+
+When the catalogue declares an [ISO-TP tunnel](catalog-editor.md#tunnels) carrying UDS, the Decoder reassembles the diagnostic messages on it and decodes the answers through the catalogue's UDS frames. It only reads; nothing is sent to the bus. The **UDS** tab shows:
+- **Latest values** - Each UDS frame's signals with their most recent value and when it updated
+- **Exchanges** - Every request and answer, newest first, with the request and answer IDs, the service, the outcome (**Positive**, a negative response code, **Timed out** and so on), the decoded values, the response bytes and the latency
+
+An answer that matches no request seen is listed as **Answer to no request seen**. To see who is talking UDS before a catalogue exists, use Discovery's [UDS Conversations](discovery.md#uds-conversations).
 
 ## Time Controls
 
@@ -122,6 +131,7 @@ See [Catalog Editor](catalog-editor.md) for creating and editing catalogues.
 - Big-endian and little-endian byte order
 - CAN FD frames up to 64 bytes
 - Modbus RTU tunnelled over a CAN ID, shown in the Modbus tab
+- UDS over an ISO-TP tunnel, shown in the UDS tab
 
 ### Serial
 
