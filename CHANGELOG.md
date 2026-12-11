@@ -24,6 +24,7 @@ All notable changes to WireTAP will be documented in this file.
 
 ### Fixed
 
+- **A delta time no longer reads a millisecond high.** Discovery's frame table and Filtered tab and Transmit History showed a delta of 2.5 ms as "0.003s 500µs"; the seconds now stop at the whole millisecond, so it reads "0.002s 500µs".
 - **A frame's byte layout no longer redraws without end.** In the Catalogue Editor, a frame shown with its byte layout redrew continuously, using CPU and filling the console with errors for as long as it was on screen. It now draws once; nothing needs doing.
 - **The log file goes to your Reports directory.** With logging on, the log was written to WireTAP/Reports in Documents whatever Reports directory Settings named; it now goes to the one in Settings, and to Documents only when none is set.
 - **An older Virtual Device keeps its buses in Settings.** A Virtual Device saved by an older version with a bus count, rather than a list of interfaces, opened with all its buses but showed "buses: 1" in Data I/O and one interface in its editor. WireTAP now rewrites it into the interface list on first load, so the summary and the editor show every bus; nothing needs doing.
