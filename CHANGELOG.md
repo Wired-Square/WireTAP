@@ -48,6 +48,7 @@ All notable changes to WireTAP will be documented in this file.
 - **The Decoder's times follow your language.** Signal update times and the Unmatched and Filtered frame times used to be formatted in US English whatever language you chose; they now follow it.
 - **The Decoder checks a serial custom CRC.** A serial catalogue whose checksum is a custom CRC or a negated sum showed no checksum badge on its frames; it is now checked, as a named algorithm is.
 - **The Sessions detail panel names an MCP agent's connection as one.** Selecting the link to an MCP agent used to show its internal `mcp_` id with "mcp" beneath; it now reads "MCP agent", as the node does.
+- **Removing a UDS table entry asks to remove it.** The confirmation said "delete" above a Remove button; it now asks whether to remove the entry from the table.
 - **The session log and a panel's connection name apps as the graph does.** The session log now names an MCP agent "MCP agent" rather than "mcp", and selecting the link to an open panel shows the panel's short name rather than its internal id.
 - **Discovery's serial times follow your language.** Frame times in Discovery's serial view used to be formatted in US English whatever language you chose; they now follow it.
 - **A refused edit no longer marks a valid catalogue invalid.** When the Catalogue Editor turned down an edit (a frame with no identifier, a mux case that already exists, a failed delete), the toolbar badge read Invalid although the file had not changed; it now keeps the catalogue's last verdict.

@@ -89,7 +89,7 @@ export default function UdsTablesSection({ tables, node, onEditEntry, onRemoveEn
       <ConfirmDeleteDialog
         open={removing !== null}
         title={t("uds.removeEntry")}
-        messageKey="catalog:deleteConfirm.generic"
+        messageKey="catalog:uds.removeEntryMessage"
         name={removing ? udsKeyText(removing.table, removing.key) : undefined}
         confirmText={t("common:actions.remove")}
         onCancel={() => setRemoving(null)}

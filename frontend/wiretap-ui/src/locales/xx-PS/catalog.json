@@ -1276,6 +1276,7 @@
     "addEntry": "⟦Add⟧",
     "editEntry": "⟦Edit entry⟧",
     "removeEntry": "⟦Remove entry⟧",
+    "removeEntryMessage": "⟦Remove <name>{{name}}</name> from this table?⟧",
     "noEntries": "⟦None named.⟧",
     "addEntryTitle": "⟦Add to {{table}}⟧",
     "editEntryTitle": "⟦Edit in {{table}}⟧",
