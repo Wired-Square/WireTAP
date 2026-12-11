@@ -63,6 +63,7 @@ All notable changes to WireTAP will be documented in this file.
 - **An edited event keeps its fraction of a second.** Changing an event's time in the event dialog used to drop the milliseconds and microseconds it opened with, moving it off the frame it marked; the new time now keeps them.
 - **The column menu shows which columns are on.** Discovery's and the Filtered tab's column menu now ticks each column that is shown; choosing one still shows or hides it.
 - **A register scan waits before asking a busy device again.** When a Modbus device answers a register scan with Busy or Acknowledge, the scan now pauses 200 ms before asking again, on top of the request delay you set. It used to ask straight back, even with no delay set.
+- **A refused checksum says why.** In the Catalogue Editor, saving a frame checksum the editor turned down, such as a byte length of 9, saved nothing and left the checksum dialog open with no message. The reasons now appear in the validation dialog, as they do for a refused signal, and the checksum dialog stays open to correct.
 
 ## [0.16.1] - 2026-11-04
 

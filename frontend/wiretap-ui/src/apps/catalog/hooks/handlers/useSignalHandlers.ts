@@ -181,6 +181,7 @@ export function useSignalHandlers({
     const errors = await validateChecksumWs({ ...checksumData, frameLength: frameAt(catalog, checksumsParentPath)?.length });
     if (errors.length > 0) {
       setValidation(errors);
+      openDialog("validationErrors");
       return;
     }
 
@@ -190,8 +191,7 @@ export function useSignalHandlers({
       closeDialog("editChecksum");
       clearValidation();
     } catch (error) {
-      console.error("Failed to save checksum:", error);
-      setValidation([{ field: "checksum", message: i18n.t("catalog:errors.saveChecksum") }]);
+      showRefusal("checksum", error);
     }
   };
 
