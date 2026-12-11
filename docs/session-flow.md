@@ -1820,8 +1820,10 @@ mismatch, lowest bus, extended — by the same rules as `get_capture_frame_info`
 reads back from SQLite ([capture_inventory.rs](../crates/wiretap-app/src/capture_inventory.rs)).
 A row is marked unsent when an append changes it, and `send_new_frames` pushes the
 unsent rows as `FrameInventory` (0x22); in steady state nothing changes and nothing
-is sent. `reset_frame_offset` — on subscribe and on `clear_capture` — sends every
-row with `reset`, so a reader never needs a snapshot of its own. `sessionStore`
+is sent. `reset_frame_offset` on subscribe and `restart_frame_offset` on
+`clear_capture` send every row with `reset`, so a reader never needs a snapshot of
+its own. Only the restart moves an offset a subscriber already holds, back to the
+cleared capture's length, and it pushes the cleared `FrameCounts` too. `sessionStore`
 holds the result as `Session.frameInventory`, dropped when the session's capture
 changes; Discovery's frame picker merges it.
 

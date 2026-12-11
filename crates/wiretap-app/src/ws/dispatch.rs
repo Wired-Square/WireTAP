@@ -735,9 +735,7 @@ pub fn send_new_frames(session_id: &str) {
     // Push live counts so the frontend renders Frames/Unique straight from the
     // backend (no TS-side counting). total is the capture count; unique is the
     // distinct (bus, frame_id) count maintained as frames are appended.
-    let unique = crate::capture_store::get_capture_unique_count(&capture_id);
-    let counts = protocol::encode_frame_counts(total as u64, unique as u32);
-    server.send_to_channel(channel, protocol::encode_message(MsgType::FrameCounts, channel, &counts));
+    send_frame_counts(server, channel, &capture_id, total);
     send_frame_inventory(server, channel, &capture_id, false);
 
     // Update offset — use total as a ceiling so we never fall behind a cleared capture.
@@ -789,20 +787,42 @@ fn send_frame_inventory(server: &WsServer, channel: u8, capture_id: &str, reset:
     server.send_to_channel(channel, protocol::encode_message(MsgType::FrameInventory, channel, &payload));
 }
 
+fn send_frame_counts(server: &WsServer, channel: u8, capture_id: &str, total: usize) {
+    let unique = crate::capture_store::get_capture_unique_count(capture_id);
+    let counts = protocol::encode_frame_counts(total as u64, unique as u32);
+    server.send_to_channel(channel, protocol::encode_message(MsgType::FrameCounts, channel, &counts));
+}
+
 /// Start a session's frame offset at the current capture length, unless a subscriber
 /// already holds one, and send its whole inventory. Called on subscribe so that only frames
 /// arriving after the first subscription are sent; the offset is shared by every subscriber.
 pub fn reset_frame_offset(session_id: &str) {
+    start_frame_offset(session_id, false);
+}
+
+/// Restart a session's frame offset at its cleared capture's length, and send the counts
+/// and inventory the clear left.
+pub fn restart_frame_offset(session_id: &str) {
+    start_frame_offset(session_id, true);
+}
+
+fn start_frame_offset(session_id: &str, restart: bool) {
     let capture_id = crate::capture_store::get_session_frame_capture_id(session_id);
     let count = capture_id.as_deref().map(crate::capture_store::get_capture_count).unwrap_or(0);
 
     let lock = delivery_lock(session_id);
     let _delivering = lock.lock();
     if let Ok(mut offsets) = FRAME_OFFSETS.write() {
-        offsets.entry(session_id.to_string()).or_insert(count);
+        let offset = offsets.entry(session_id.to_string()).or_insert(count);
+        if restart {
+            *offset = count;
+        }
     }
     if let (Some(server), Some(capture_id)) = (ws_server(), capture_id) {
         if let Some(channel) = server.channel_for_session(session_id) {
+            if restart {
+                send_frame_counts(server, channel, &capture_id, count);
+            }
             send_frame_inventory(server, channel, &capture_id, true);
         }
     }
@@ -2307,6 +2327,33 @@ bit_length = 8
         send_new_frames(session);
 
         assert_eq!(outbox::sent(CHANNEL, MsgType::FrameData).len(), 1, "the frame after the first subscribe was sent");
+    }
+
+    #[test]
+    fn frames_after_a_clear_are_sent_from_the_cleared_capture_start() {
+        use crate::ws::server::outbox;
+        const CHANNEL: u8 = 215;
+        let session = "clear-restarts-offset";
+        let _db = crate::capture_db::use_own_database();
+        let capture = crate::capture_store::create_session_capture(session, CaptureKind::Frames, session.to_string());
+        outbox::subscribe(session, CHANNEL);
+        reset_frame_offset(session);
+        crate::capture_db::wait(crate::capture_store::append_frames_to_session(
+            session,
+            vec![can(0x100, 1, vec![0; 8]), can(0x100, 2, vec![0; 8]), can(0x100, 3, vec![0; 8])],
+        ));
+        send_new_frames(session);
+        outbox::sent(CHANNEL, MsgType::FrameData);
+        outbox::sent(CHANNEL, MsgType::FrameCounts);
+
+        crate::capture_store::clear_capture(&capture).expect("clear");
+        let counts = || outbox::sent(CHANNEL, MsgType::FrameCounts).into_iter().map(|(_, p)| p).collect::<Vec<_>>();
+        assert_eq!(counts(), [protocol::encode_frame_counts(0, 0)], "the clear zeroes the counts");
+
+        crate::capture_db::wait(crate::capture_store::append_frames_to_session(session, vec![can(0x200, 4, vec![0; 8])]));
+        send_new_frames(session);
+        assert_eq!(outbox::sent(CHANNEL, MsgType::FrameData).len(), 1, "the frame after the clear was sent");
+        assert_eq!(counts(), [protocol::encode_frame_counts(1, 1)]);
     }
 
     #[test]

@@ -390,10 +390,10 @@ pub fn clear_capture(id: &str) -> Result<(), String> {
     }
     capture_db::wait(end_clear(id, kind, cleared.is_ok()));
 
-    // Reset the WS frame delivery offset so new frames arriving into
+    // Restart the WS frame delivery offset so new frames arriving into
     // this capture are delivered to subscribers from the beginning.
     if let Some(session_id) = &owning_session {
-        crate::ws::dispatch::reset_frame_offset(session_id);
+        crate::ws::dispatch::restart_frame_offset(session_id);
     }
 
     tlog!("[CaptureStore] Cleared capture '{}'", id);
