@@ -80,9 +80,8 @@ export const udsEntryOp = (node: string | null, table: UdsTableName, key: number
 // Tunnels
 // ============================================================================
 
-export const tunnelOp = (key: string, tunnel: TunnelFields): EditOp => ({ op: "SetTunnel", key, tunnel });
-
-export const removeTunnelOp = (key: string): EditOp => deleteOp(["frame", "can", key, "tunnel"]);
+/** No `tunnel` removes it. */
+export const tunnelOp = (key: string, tunnel?: TunnelFields): EditOp => ({ op: "SetTunnel", key, tunnel });
 
 // ============================================================================
 // Frames
