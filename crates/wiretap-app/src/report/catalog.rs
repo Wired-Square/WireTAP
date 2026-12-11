@@ -4,7 +4,9 @@
 // over `wslib_wiretap_catalogue::summary`.
 
 use crate::causes::with_causes;
-use wslib_wiretap_catalogue::model::{Confidence, Endianness, Protocol, Signal};
+use wslib_wiretap_catalogue::model::{
+    Confidence, Endianness, FrameTunnel, IsoTpTunnelAddressing, IsoTpTunnelPayload, Protocol, Signal, TunnelProtocol,
+};
 use wslib_wiretap_catalogue::summary::{CatalogueSummary, FrameRow, MuxRow, SignalRow};
 use wslib_wiretap_catalogue::uds_frame::UdsSide;
 
@@ -159,6 +161,9 @@ fn frame(row: &FrameRow, l: &ReportLocale) -> Block {
     if let Some(bus) = row.bus {
         fields.push(field("reports:catalogue.field.bus", bus.to_string()));
     }
+    if let Some(t) = &row.tunnel {
+        fields.push(field("reports:catalogue.field.tunnel", tunnel(t, l)));
+    }
     if !row.notes.is_empty() {
         fields.push(field("reports:catalogue.field.notes", row.notes.join("; ")));
     }
@@ -176,6 +181,34 @@ fn frame(row: &FrameRow, l: &ReportLocale) -> Block {
         blocks.push(mux_section(mux, l));
     }
     Block::Section(frame_title(row, l), blocks)
+}
+
+fn tunnel(t: &FrameTunnel, l: &ReportLocale) -> String {
+    let none = || l.label("reports:catalogue.tunnel.none");
+    match t.protocol {
+        TunnelProtocol::ModbusRtu => {
+            let address =
+                t.device_address.map_or_else(|| l.label("reports:catalogue.tunnel.anyAddress"), |a| a.to_string());
+            l.t("reports:catalogue.tunnel.modbusRtu", &[("address", &address)])
+        }
+        TunnelProtocol::IsoTp => {
+            let peer = t.peer.map_or_else(none, |id| format!("0x{id:03X}"));
+            let carries = l.label(match t.carries.unwrap_or(IsoTpTunnelPayload::Raw) {
+                IsoTpTunnelPayload::Uds => "reports:catalogue.tunnel.carries.uds",
+                IsoTpTunnelPayload::Raw => "reports:catalogue.tunnel.carries.raw",
+            });
+            let node = t.node.clone().unwrap_or_else(none);
+            let addressing = l.label(match t.addressing.unwrap_or(IsoTpTunnelAddressing::Normal) {
+                IsoTpTunnelAddressing::Normal => "reports:catalogue.tunnel.addressing.normal",
+                IsoTpTunnelAddressing::Extended => "reports:catalogue.tunnel.addressing.extended",
+                IsoTpTunnelAddressing::Mixed => "reports:catalogue.tunnel.addressing.mixed",
+            });
+            l.t(
+                "reports:catalogue.tunnel.isoTp",
+                &[("peer", &peer), ("carries", &carries), ("node", &node), ("addressing", &addressing)],
+            )
+        }
+    }
 }
 
 fn mux_section(mux: &MuxRow, l: &ReportLocale) -> Block {
@@ -329,6 +362,22 @@ mod tests {
             assert!(text.contains(line), "{line} in {text}");
         }
         assert!(text.find("## CAN frames").unwrap() < text.find("## UDS frames").unwrap(), "{text}");
+    }
+
+    #[test]
+    fn a_can_frame_reports_the_tunnel_it_carries() {
+        let text = render(
+            "[meta]\nname = \"t\"\n[node.BMS]\n[frame.can.\"0x7E0\"]\nlength = 8\n[frame.can.\"0x7E0\".tunnel]\nprotocol = \"iso_tp\"\npeer = \"0x7E8\"\ncarries = \"uds\"\nnode = \"BMS\"\naddressing = \"extended\"\naddress = 0x10\n[frame.can.\"0x7E1\"]\n[frame.can.\"0x7E1\".tunnel]\nprotocol = \"iso_tp\"\n[frame.can.\"0x1E0\"]\n[frame.can.\"0x1E0\".tunnel]\nprotocol = \"modbus_rtu\"\ndevice_address = 1\n[frame.can.\"0x1E1\"]\n[frame.can.\"0x1E1\".tunnel]\nprotocol = \"modbus_rtu\"\n",
+            ReportFormat::Markdown,
+        );
+        for line in [
+            "- **Tunnel:** ISO-TP, peer 0x7E8, carries UDS, ECU BMS, extended addressing\n",
+            "- **Tunnel:** ISO-TP, peer none, carries raw messages, ECU none, normal addressing\n",
+            "- **Tunnel:** Modbus RTU, device address 1\n",
+            "- **Tunnel:** Modbus RTU, device address any\n",
+        ] {
+            assert!(text.contains(line), "{line} in {text}");
+        }
     }
 
     #[test]

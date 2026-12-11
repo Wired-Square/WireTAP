@@ -72,7 +72,7 @@ export function formatHumanUs(ts_us: number, useLocal?: boolean): string {
  * Renders a delta in microseconds as seconds.milliseconds plus highlighted micros.
  */
 export function renderDeltaNode(deltaUs: number): React.ReactNode {
-  const secondsMs = (deltaUs / 1_000_000).toFixed(3); // seconds.milliseconds
+  const secondsMs = (Math.trunc(deltaUs / 1000) / 1000).toFixed(3);
   const microsRemainder = Math.floor(deltaUs % 1000);
   return React.createElement(
     "span",

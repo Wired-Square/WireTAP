@@ -15,6 +15,7 @@ All notable changes to WireTAP will be documented in this file.
 
 ### Changed
 
+- **The catalogue report shows a CAN frame's tunnel.** A CAN frame that carries an ISO-TP or Modbus RTU tunnel now has a Tunnel line in the report: the protocol, and for ISO-TP its peer id, what it carries, its ECU and its addressing, or for Modbus RTU its device address.
 - **A catalogue may declare UDS content.** A catalogue can now hold an ISO-TP tunnel, UDS frames and UDS tables for its ECUs; WireTAP opens it and decodes its CAN, serial and Modbus frames as before. A tool reading the decoded-signal stream or sending catalogue edits now sees the tunnel protocol as `modbusRtu` and edit fields in camelCase. The old spellings are still accepted, and catalogue files and saved serial profiles keep `modbus_rtu`.
 - **Device and catalogue libraries updated.** The CAN, serial, Modbus, FrameLink, flashing and catalogue libraries move to their current releases. A serial or USB adapter whose driver crashes mid-read is now reported as a disconnect and its port reopened, and a serial write that fails is never sent late. Error messages keep the underlying cause after the summary, as before.
 - **Validate checks checksums.** The Catalogue Editor's Validate now reports a frame checksum or serial checksum it cannot use (an unknown algorithm, a position past the longest frame, a custom CRC with no polynomial), which used to be skipped without a word. Saving the serial configuration writes the checksum's byte order as `endianness` in place of `big_endian`, and keeps its name, CRC parameters and notes. Older catalogues open with the same byte order as before; no change is needed to them.
@@ -24,6 +25,7 @@ All notable changes to WireTAP will be documented in this file.
 
 ### Fixed
 
+- **A delta time no longer reads a millisecond high.** Discovery's frame table and Filtered tab and Transmit History showed a delta of 2.5 ms as "0.003s 500µs"; the seconds now stop at the whole millisecond, so it reads "0.002s 500µs".
 - **A frame's byte layout no longer redraws without end.** In the Catalogue Editor, a frame shown with its byte layout redrew continuously, using CPU and filling the console with errors for as long as it was on screen. It now draws once; nothing needs doing.
 - **The log file goes to your Reports directory.** With logging on, the log was written to WireTAP/Reports in Documents whatever Reports directory Settings named; it now goes to the one in Settings, and to Documents only when none is set.
 - **An older Virtual Device keeps its buses in Settings.** A Virtual Device saved by an older version with a bus count, rather than a list of interfaces, opened with all its buses but showed "buses: 1" in Data I/O and one interface in its editor. WireTAP now rewrites it into the interface list on first load, so the summary and the editor show every bus; nothing needs doing.
@@ -31,6 +33,7 @@ All notable changes to WireTAP will be documented in this file.
 - **Dashboard charts follow a theme change.** A line or flow chart left open while you switched theme kept the old theme's grid and axis colours until its tab was reopened; it now redraws in the new theme straight away.
 - **A Dashboard that gets its first panel after opening fills its tab.** Its grid used to stay about 800 pixels wide, leaving the rest of the tab empty until it was reopened; it now follows the tab's width.
 - **Opening an invalid dashboard file says why.** A file that failed to load used to do nothing; an error dialog now says the dashboard was not opened and why, and the current dashboard is left as it was.
+- **"Clear capture and start fresh" keeps a live session flowing.** After clearing a live session's capture, Discovery kept its old rows and count and showed no new frames until the capture grew past its old size. The view now empties at once and fills with the frames that arrive after the clear.
 - **The Catalogue Editor shows a CAN frame's name.** A frame's `name` now appears beside its ID in the tree and on its own line in the frame's details. It can still be set only in Text Mode.
 - **Serial Transmit takes a 0x prefix.** Its bytes and delimiter fields used to read `0x0d` as the bytes 00 0D; they now read it as 0D, and the delimiter field no longer reformats under you while you type.
 - **A dashboard file's errors follow your language.** The reason an invalid dashboard file was not opened used to be shown in English whatever language you chose; it now follows it.
@@ -38,6 +41,7 @@ All notable changes to WireTAP will be documented in this file.
 - **Query reopens on the capture it was showing.** Closing and reopening the Query tab on a capture used to leave it on a session that had closed with the tab, its button showing an internal id; it now opens the capture again under its name, or shows no source if the capture was deleted meanwhile.
 - **The source picker reads Live while any session runs a device.** A device held by running sessions and a stopped one could show Stopped on the Devices tab; it now shows Live, and Stopped only once every session holding it has stopped.
 - **The Sessions graph names an MCP agent as one.** A session opened over MCP added an app node labelled with an internal `mcp_` id; the node now reads "MCP agent".
+- **The signal dialog refuses a bit length of 0.** A zero in the Catalogue Editor's bit length field was saved as 1; it is now refused with the same message as any other out-of-range length.
 - **A Virtual Device generating Modbus traffic opens a Modbus session.** Its session used to get a frames id, as a CAN source does; it now gets a Modbus one, as a Modbus device does.
 - **A stopped capture offers Play.** On a session opened on a capture or an imported file, the session menu used to offer "Resume IO stream" while stopped, although there is no device to resume; it now reads "Play", as it does while paused.
 - **The Sessions detail panel names an MCP agent as one.** Selecting an MCP agent's node used to show its internal `mcp_` id; the panel now reads "MCP agent", as the node does.
@@ -45,6 +49,7 @@ All notable changes to WireTAP will be documented in this file.
 - **The Decoder's times follow your language.** Signal update times and the Unmatched and Filtered frame times used to be formatted in US English whatever language you chose; they now follow it.
 - **The Decoder checks a serial custom CRC.** A serial catalogue whose checksum is a custom CRC or a negated sum showed no checksum badge on its frames; it is now checked, as a named algorithm is.
 - **The Sessions detail panel names an MCP agent's connection as one.** Selecting the link to an MCP agent used to show its internal `mcp_` id with "mcp" beneath; it now reads "MCP agent", as the node does.
+- **Removing a UDS table entry asks to remove it.** The confirmation said "delete" above a Remove button; it now asks whether to remove the entry from the table.
 - **The session log and a panel's connection name apps as the graph does.** The session log now names an MCP agent "MCP agent" rather than "mcp", and selecting the link to an open panel shows the panel's short name rather than its internal id.
 - **Discovery's serial times follow your language.** Frame times in Discovery's serial view used to be formatted in US English whatever language you chose; they now follow it.
 - **A refused edit no longer marks a valid catalogue invalid.** When the Catalogue Editor turned down an edit (a frame with no identifier, a mux case that already exists, a failed delete), the toolbar badge read Invalid although the file had not changed; it now keeps the catalogue's last verdict.

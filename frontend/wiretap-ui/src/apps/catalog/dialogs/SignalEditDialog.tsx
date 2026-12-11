@@ -81,7 +81,7 @@ export default function SignalEditDialog({
                   size="lg"
                   type="number"
                   value={fields.bitLength}
-                  onChange={(e) => setFields({ ...fields, bitLength: parseInt(e.target.value, 10) || 1 })}
+                  onChange={(e) => setFields({ ...fields, bitLength: parseInt(e.target.value, 10) || 0 })}
                 />
               </FormField>
             </div>
@@ -254,7 +254,7 @@ export default function SignalEditDialog({
         <SecondaryButton onClick={onCancel}>{t("signalEdit.cancel")}</SecondaryButton>
         <PrimaryButton
           onClick={onSave}
-          disabled={!fields.name || (fields.bitLength ?? 0) < 1}
+          disabled={!fields.name}
         >
           {editingIndex !== null ? t("signalEdit.updateButton") : t("signalEdit.addButton")}
         </PrimaryButton>
