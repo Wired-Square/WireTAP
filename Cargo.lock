@@ -9099,7 +9099,6 @@ dependencies = [
  "futures",
  "getrandom 0.4.2",
  "git2",
- "hex",
  "keepawake",
  "notify",
  "nusb 0.2.7",

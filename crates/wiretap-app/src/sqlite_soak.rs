@@ -169,7 +169,7 @@ fn quoted_line(rowid: i64, capture_id: &str, f: &FrameMessage) -> String {
         f.frame_id,
         f.bus,
         f.dlc,
-        hex::encode_upper(&f.bytes),
+        wslib_bits::hex::format_bytes(&f.bytes, "", wslib_bits::hex::Case::Upper),
         f.is_extended as u8,
         f.is_fd as u8,
         opt_int(f.source_address.map(i64::from)),

@@ -9,8 +9,9 @@ use wslib_wiretap_catalogue::model::{
 };
 use wslib_wiretap_catalogue::summary::{CatalogueSummary, FrameRow, MuxRow, SignalRow};
 use wslib_wiretap_catalogue::uds_frame::UdsSide;
+use wslib_bits::hex::{format_bytes, Case};
 
-use super::{spaced_hex, Block, Cell, Doc, ReportFormat, ReportLocale};
+use super::{Block, Cell, Doc, ReportFormat, ReportLocale};
 
 const PROTOCOLS: [Protocol; 4] = [Protocol::Can, Protocol::Modbus, Protocol::Serial, Protocol::Uds];
 
@@ -143,7 +144,7 @@ fn frame(row: &FrameRow, l: &ReportLocale) -> Block {
         fields.push(field("reports:catalogue.field.transmitter", t.clone()));
     }
     if let Some(request) = &row.uds_request {
-        fields.push(field("reports:catalogue.field.request", spaced_hex(request)));
+        fields.push(field("reports:catalogue.field.request", format_bytes(request, " ", Case::Upper)));
         let side = match row.uds_side.unwrap_or(UdsSide::Response) {
             UdsSide::Request => "reports:catalogue.side.request",
             UdsSide::Response => "reports:catalogue.side.response",

@@ -79,5 +79,5 @@ pub fn toggle_mcp_server(app: AppHandle, enabled: bool) -> Result<McpStatus, Str
 pub fn generate_mcp_token() -> Result<String, String> {
     let mut bytes = [0u8; 24];
     getrandom::fill(&mut bytes).map_err(|e| format!("No randomness for a token: {e}"))?;
-    Ok(hex::encode(bytes))
+    Ok(wslib_bits::hex::format_bytes(&bytes, "", wslib_bits::hex::Case::Lower))
 }
