@@ -25,8 +25,8 @@
         "validated": [
           {
             "name": "Temp",
-            "start_bit": 16,
-            "bit_length": 8
+            "startBit": 16,
+            "bitLength": 8
           }
         ],
         "ops": [
@@ -76,8 +76,8 @@
         "validated": [
           {
             "name": "Temp",
-            "start_bit": 16,
-            "bit_length": 8
+            "startBit": 16,
+            "bitLength": 8
           }
         ],
         "ops": [
@@ -124,8 +124,8 @@
         "validated": [
           {
             "name": "Alive",
-            "start_bit": 0,
-            "bit_length": 8
+            "startBit": 0,
+            "bitLength": 8
           }
         ],
         "ops": [
@@ -174,8 +174,8 @@
         "validated": [
           {
             "name": "Spare",
-            "start_bit": 16,
-            "bit_length": 8
+            "startBit": 16,
+            "bitLength": 8
           }
         ],
         "ops": [

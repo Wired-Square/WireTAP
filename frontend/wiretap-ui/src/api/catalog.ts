@@ -9,6 +9,7 @@ import type { EditOp } from "../types/catalogEdit";
 // the sharing store's runtime subtree landing in every panel that mounts it.
 import type { CatalogSyncStatus } from "./catalogShare";
 import type { DiffLine } from "../generated/DiffLine";
+import type { ChecksumInput } from "../generated/ChecksumInput";
 import type { SignalInput } from "../generated/SignalInput";
 
 export type { DiffLine };
@@ -124,8 +125,7 @@ export async function validateSignalWs(signal: SignalInput): Promise<ValidationE
   return (await wsTransport.command<ValidationResult>("catalog.validateSignal", signal)).errors;
 }
 
-/** Validate checksum form fields (snake_case keys; optional `frame_length`, default 256). */
-export async function validateChecksumWs(checksum: object): Promise<ValidationError[]> {
+export async function validateChecksumWs(checksum: ChecksumInput): Promise<ValidationError[]> {
   return (await wsTransport.command<ValidationResult>("catalog.validateChecksum", checksum)).errors;
 }
 

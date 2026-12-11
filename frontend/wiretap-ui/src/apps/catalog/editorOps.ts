@@ -242,11 +242,11 @@ export function deleteTomlAtPath(toml: string, path: string[]): Promise<string> 
 export interface ChecksumData {
   name: string;
   algorithm: ChecksumAlgorithm;
-  start_byte: number;
-  byte_length: number;
+  startByte: number;
+  byteLength: number;
   endianness?: "little" | "big";
-  calc_start_byte: number;
-  calc_end_byte: number;
+  calcStartByte: number;
+  calcEndByte: number;
   notes?: string;
 }
 
@@ -261,11 +261,11 @@ export function upsertChecksumToml(
   const value = compact({
     name: checksum.name,
     algorithm: checksum.algorithm,
-    start_byte: checksum.start_byte,
-    byte_length: checksum.byte_length,
-    calc_start_byte: checksum.calc_start_byte,
-    calc_end_byte: checksum.calc_end_byte,
-    endianness: checksum.endianness && checksum.byte_length > 1 ? checksum.endianness : undefined,
+    start_byte: checksum.startByte,
+    byte_length: checksum.byteLength,
+    calc_start_byte: checksum.calcStartByte,
+    calc_end_byte: checksum.calcEndByte,
+    endianness: checksum.endianness && checksum.byteLength > 1 ? checksum.endianness : undefined,
     notes: checksum.notes || undefined,
   });
   return editCatalog(toml, {
