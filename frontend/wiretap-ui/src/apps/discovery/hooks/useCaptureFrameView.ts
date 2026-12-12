@@ -12,6 +12,7 @@ import {
   getCaptureMetadataById,
   type CaptureFrame,
 } from "../../../api/capture";
+import { tlog } from "../../../api/settings";
 import { BUFFER_POLL_INTERVAL_MS } from "../../../constants";
 import { useSessionStore } from "../../../stores/sessionStore";
 import type { FrameMessage } from "../../../types/frame";
@@ -78,6 +79,8 @@ export interface UseBufferFrameViewResult {
   refreshOnce: () => void;
   /** Following the live tail, as opposed to paging. */
   tailing: boolean;
+  /** The last read failed; `frames` are still the last good read's. */
+  readFailed: boolean;
 }
 
 /** Hold the window inside the data: growing the page past the end would leave it part-empty. */
@@ -144,6 +147,7 @@ export function useCaptureFrameView(
   const [captureIndices, setBufferIndices] = useState<number[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [readFailed, setReadFailed] = useState(false);
   // The 0-based ordinal, within the filtered result set, of the row at the top of the
   // viewport. Pages used to be a grid of multiples of pageSize, which meant a page-size
   // change could only land on a grid line — so growing the page pushed the row you were
@@ -183,6 +187,7 @@ export function useCaptureFrameView(
       setTotalCount(0);
       setAnchorRow(0);
       setTimeRange(null);
+      setReadFailed(false);
       prevBufferIdRef.current = captureId;
     }
   }, [captureId]);
@@ -254,11 +259,13 @@ export function useCaptureFrameView(
         setFrames(addHexBytes(response.frames));
         setBufferIndices(response.capture_indices);
         setTotalCount(response.total_filtered_count);
+        setReadFailed(false);
         if (response.capture_end_time_us != null) {
           setTimeRange((prev) => prev ? { ...prev, endUs: response.capture_end_time_us! } : null);
         }
       } catch (e) {
-        console.error("[useCaptureFrameView] tail fetch error:", e);
+        tlog.info(`[useCaptureFrameView] tail fetch error: ${e}`);
+        if (isMounted) setReadFailed(true);
       } finally {
         inFlight = false;
         if (missed && isMounted) { missed = false; void fetchTail(); }
@@ -315,6 +322,7 @@ export function useCaptureFrameView(
         setFrames(addHexBytes(response.frames));
         setBufferIndices(response.capture_indices);
         setTotalCount(response.total_count);
+        setReadFailed(false);
         atEnd = offset + response.frames.length >= response.total_count;
         // The clamp used a stale total and overshot the data — once more, clamped to
         // the total just learned.
@@ -323,7 +331,8 @@ export function useCaptureFrameView(
           await fetchPage(true, silent);
         }
       } catch (e) {
-        console.error("[useCaptureFrameView] page fetch error:", e);
+        tlog.info(`[useCaptureFrameView] page fetch error: ${e}`);
+        if (isMounted) setReadFailed(true);
       } finally {
         if (isMounted && !silent) setIsLoading(false);
       }
@@ -472,5 +481,6 @@ export function useCaptureFrameView(
     navigateToTimestamp,
     refreshOnce,
     tailing,
+    readFailed,
   };
 }

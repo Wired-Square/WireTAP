@@ -11,7 +11,7 @@ import { useDiscoveryUIStore } from "../../../stores/discoveryUIStore";
 import { keyOf, groupKeysByProtocol } from "../../../utils/frameKey";
 import { useCaptureFrameView } from "../hooks/useCaptureFrameView";
 import { FrameDataTable, FRAME_PAGE_SIZE_OPTIONS } from "../components";
-import { PaginationToolbar } from "../components";
+import { CaptureReadAlert, PaginationToolbar } from "../components";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ContextMenu";
 import { bgDataView } from "../../../styles";
 import { emptyStateText } from "../../../styles/typography";
@@ -214,6 +214,7 @@ export default function FilteredTabContent({
           disabled={false}
         />
       )}
+      {view.readFailed && <CaptureReadAlert />}
       <FrameDataTable
         displayTimeFormat={displayTimeFormat}
         frames={displayFrames}

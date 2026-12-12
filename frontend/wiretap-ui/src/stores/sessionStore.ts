@@ -366,6 +366,8 @@ export interface SessionStore {
   getSessionForProfile: (profileId: string) => Session | undefined;
   /** Running while any session holding the profile runs; stopped only when all have stopped. */
   getProfileIoState: (profileId: string) => IOStateType | undefined;
+  /** Whether any session holding the profile replays its capture. */
+  isProfileCapture: (profileId: string) => boolean;
 
   // ---- Global App Error Dialog ----
   /** Global app error dialog state (shown for errors across the app) */
@@ -1152,6 +1154,11 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       .map((s) => s.ioState);
     return states.find((s) => s === "running") ?? states.find((s) => s !== "stopped") ?? states[0];
   },
+
+  isProfileCapture: (profileId) =>
+    Object.values(get().sessions).some(
+      (s) => s && s.profileId === profileId && s.lifecycleState === "connected" && s.capabilities?.traits?.temporal_mode === "capture"
+    ),
 
   // ---- Global App Error Dialog ----
   showAppError: (title, message, details, fingerprint, sessionId) => {

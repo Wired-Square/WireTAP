@@ -25,7 +25,7 @@ import { frameCopyMenuItems, frameInspectMenuItem, menuSeparator } from '../../c
 import { useFrameIdFormat } from '../../../../hooks/useFrameIdFormat';
 import FrameDataTable, { type FrameRow } from '../../components/FrameDataTable';
 import ContextMenu, { type ContextMenuItem } from '../../../../components/ContextMenu';
-import { PaginationToolbar, TimelineSection, FRAME_PAGE_SIZE_OPTIONS } from '../../components';
+import { PaginationToolbar, TimelineSection, FRAME_PAGE_SIZE_OPTIONS, CaptureReadAlert } from '../../components';
 import ByteExtractionDialog from './ByteExtractionDialog';
 import ChecksumExtractionDialog from './ChecksumExtractionDialog';
 import { configFromSerialChecksum, serialChecksumFromConfig } from './checksumConfig';
@@ -219,6 +219,7 @@ export default function FramedDataView({ captureId, sessionId, onAccept, onApply
     timeRange: captureTimeRange,
     navigateToTimestamp,
     tailing,
+    readFailed,
   } = useCaptureFrameView({
     captureId,
     sessionId,
@@ -470,6 +471,7 @@ export default function FramedDataView({ captureId, sessionId, onAccept, onApply
         useLocalTimezone={useLocalTimezone}
       />
 
+      {readFailed && <CaptureReadAlert />}
       {/* Frame Table */}
       <FrameDataTable
         displayTimeFormat={displayTimeFormat}

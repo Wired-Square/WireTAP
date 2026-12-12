@@ -7,6 +7,7 @@ import "uplot/dist/uPlot.min.css";
 import { flowSignals, type DashboardPanel, type SignalRef } from "../../../../../stores/dashboardStore";
 import { emptyStateText } from "../../../../../styles/typography";
 import { getCssVar, isCompact, useUPlotPanel } from "../useUPlotPanel";
+import { timeXAxis } from "../timeAxis";
 import StatsOverlay from "../StatsOverlay";
 import { tooltipPlugin, wheelZoomPlugin, panPlugin, measurementPlugin } from "../line-chart/chartPlugins";
 
@@ -61,6 +62,7 @@ function buildOptions(
     },
     axes: [
       {
+        ...timeXAxis,
         stroke: textColour,
         grid: { stroke: gridColour, width: 1 },
         ticks: { stroke: gridColour, width: 1 },

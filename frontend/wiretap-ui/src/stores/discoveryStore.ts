@@ -89,7 +89,7 @@ type CombinedDiscoveryState = {
   isSerialMode: boolean;
   framingConfig: import('./discoverySerialStore').FramingConfig | null;
   framingAccepted: boolean;
-  rawBytesViewConfig: import('./discoverySerialStore').RawBytesViewConfig;
+  rawBytesViewConfig: import('./discoverySerialStore').RawBytesViewChoice;
   serialViewConfig: import('./discoverySerialStore').SerialViewConfig;
   serialActiveTab: import('./discoverySerialStore').SerialTabId;
   framedPageSize: PageSize;
@@ -141,7 +141,7 @@ type CombinedDiscoveryState = {
   clearFrameIdMapping: () => void;
   applySourceMapping: (config: import('./discoverySerialStore').ByteExtractionConfig) => void;
   clearSourceMapping: () => void;
-  setRawBytesViewConfig: (config: import('./discoverySerialStore').RawBytesViewConfig) => void;
+  setRawBytesViewConfig: (config: import('./discoverySerialStore').RawBytesViewChoice) => void;
   setSerialViewConfig: (config: import('./discoverySerialStore').SerialViewConfig) => void;
   toggleShowAscii: () => void;
   setSerialActiveTab: (tab: import('./discoverySerialStore').SerialTabId) => void;
