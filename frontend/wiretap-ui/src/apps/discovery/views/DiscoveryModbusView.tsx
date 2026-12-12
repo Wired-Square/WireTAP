@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { FrameDataTable, type FrameRow } from "../components";
+import { CaptureReadAlert, FrameDataTable, type FrameRow } from "../components";
 import { frameCopyMenuItems, frameInspectMenuItem, menuSeparator } from "../components/frameContextMenuItems";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ContextMenu";
 import { formatProtocolFrameId } from "../../../utils/frameIds";
@@ -66,6 +66,7 @@ export default function DiscoveryModbusView({
 
   return (
     <>
+      {view.readFailed && <CaptureReadAlert />}
       <FrameDataTable
         displayTimeFormat={displayTimeFormat}
         frames={view.frames}

@@ -60,7 +60,8 @@
     "modbusUnitScanMessage": "⟦An error occurred during Modbus unit ID scan.⟧",
     "dumpDirMissing": "⟦Dump directory not configured⟧",
     "dumpDirMissingHint": "⟦Please set a dump directory in Settings.⟧",
-    "exportFailed": "⟦Failed to export⟧"
+    "exportFailed": "⟦Failed to export⟧",
+    "captureReadFailed": "⟦The capture could not be read. The rows shown are from the last good read.⟧"
   },
   "speedChangeDialog": {
     "title": "⟦Change Speed Mode?⟧",

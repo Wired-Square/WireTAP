@@ -10,7 +10,7 @@ import { useDiscoveryFrameStore } from "../../../stores/discoveryFrameStore";
 import { useDiscoveryUIStore } from "../../../stores/discoveryUIStore";
 import { useDiscoveryToolboxStore } from "../../../stores/discoveryToolboxStore";
 import { type CaptureMetadata, searchCaptureFrames } from "../../../api/capture";
-import { FrameDataTable, type TabDefinition, FRAME_PAGE_SIZE_OPTIONS } from "../components";
+import { CaptureReadAlert, FrameDataTable, type TabDefinition, FRAME_PAGE_SIZE_OPTIONS } from "../components";
 import { resolvePageSize, type PageSize } from "../../../utils/pageSize";
 import DiscoveryFindBar, { type FindSearchMode } from "../components/DiscoveryFindBar";
 import AppTabView from "../../../components/AppTabView";
@@ -1040,6 +1040,7 @@ function DiscoveryFramesView({
               isSearching={isFindSearching}
             />
           )}
+          {captureFrameView.readFailed && <CaptureReadAlert />}
           <FrameDataTable
             displayTimeFormat={displayTimeFormat}
             ref={scrollRef}

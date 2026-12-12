@@ -52,6 +52,7 @@ All notable changes to WireTAP will be documented in this file.
 - **The Sessions detail panel names an MCP agent as one.** Selecting an MCP agent's node used to show its internal `mcp_` id; the panel now reads "MCP agent", as the node does.
 - **The source picker offers Resume only when a device has stopped.** A device held by a running session and a stopped one could offer Resume and Join, and be probed, as if it had stopped; it now does so only once every session holding it has stopped.
 - **The Decoder's times follow your language.** Signal update times and the Unmatched and Filtered frame times used to be formatted in US English whatever language you chose; they now follow it.
+- **A failed capture read is shown.** When Discovery's frame tables or the Byte view cannot read the capture, they now say so above the rows and keep the last rows read; the message goes at the next good read. The Byte view used to empty instead.
 - **The Decoder checks a serial custom CRC.** A serial catalogue whose checksum is a custom CRC or a negated sum showed no checksum badge on its frames; it is now checked, as a named algorithm is.
 - **The Sessions detail panel names an MCP agent's connection as one.** Selecting the link to an MCP agent used to show its internal `mcp_` id with "mcp" beneath; it now reads "MCP agent", as the node does.
 - **Removing a UDS table entry asks to remove it.** The confirmation said "delete" above a Remove button; it now asks whether to remove the entry from the table.

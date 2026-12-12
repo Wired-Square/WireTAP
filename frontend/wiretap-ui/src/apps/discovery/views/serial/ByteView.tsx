@@ -13,7 +13,8 @@ import { getCaptureBytesTail } from '../../../../api/io';
 import { byteToHex, byteToAscii } from '../../../../utils/byteUtils';
 import { pageCount, pageForOffset, type PageSize } from '../../../../utils/pageSize';
 import { formatHumanUs, formatIsoUs, renderDeltaNode } from '../../../../utils/timeFormat';
-import { PaginationToolbar, TimelineSection, BYTE_PAGE_SIZE_OPTIONS } from '../../components';
+import { PaginationToolbar, TimelineSection, BYTE_PAGE_SIZE_OPTIONS, CaptureReadAlert } from '../../components';
+import { tlog } from '../../../../api/settings';
 import { Table } from '../../../../components/Table';
 import {
   bgDataView,
@@ -53,6 +54,7 @@ export default function ByteView({ viewConfig, autoScroll = true, displayTimeFor
   const [backendBytes, setBackendBytes] = useState<SerialBytesEntry[]>([]);
   const [chunkStarts, setChunkStarts] = useState<number[]>([]);
   const [isLoadingPage, setIsLoadingPage] = useState(false);
+  const [readFailed, setReadFailed] = useState(false);
 
   // Time range for timeline scrubber (from buffer metadata)
   const [timeRange, setTimeRange] = useState<{ min: number; max: number } | null>(null);
@@ -115,6 +117,7 @@ export default function ByteView({ viewConfig, autoScroll = true, displayTimeFor
     if (!hasBytes || !bytesCaptureId) {
       setBackendBytes([]);
       setChunkStarts([]);
+      setReadFailed(false);
       return;
     }
 
@@ -142,11 +145,11 @@ export default function ByteView({ viewConfig, autoScroll = true, displayTimeFor
           bus: b.bus,
         })));
         setChunkStarts(chunk_starts);
+        setReadFailed(false);
       } catch (error) {
         if (!isMounted) return;
-        console.error('Failed to fetch bytes from capture:', error);
-        setBackendBytes([]);
-        setChunkStarts([]);
+        tlog.info(`[ByteView] capture read failed: ${error}`);
+        setReadFailed(true);
       } finally {
         inFlight = false;
         setIsLoadingPage(false);
@@ -301,6 +304,7 @@ export default function ByteView({ viewConfig, autoScroll = true, displayTimeFor
           hidePagination={isStreaming}
         />
       )}
+      {readFailed && <CaptureReadAlert />}
 
       {/* Timeline Scrubber - shown when using backend buffer with time range, only when not streaming */}
       <TimelineSection

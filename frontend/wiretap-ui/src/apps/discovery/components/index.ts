@@ -13,3 +13,4 @@ export { default as DiscoveryViewController } from '../../../components/DataView
 export { default as ChecksumCandidateList } from './ChecksumCandidateList';
 export { default as FrameDataTable, type FrameRow, type FrameDataTableProps } from './FrameDataTable';
 export { default as DiscoveryFindBar } from './DiscoveryFindBar';
+export { default as CaptureReadAlert } from './CaptureReadAlert';
