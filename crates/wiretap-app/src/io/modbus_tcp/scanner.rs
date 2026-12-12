@@ -31,6 +31,8 @@ use wslib_modbus::{DeviceIdCode, ModbusTcp, ReadRequest, Reading, RequestError, 
 use wslib_error::Chain;
 use crate::io::SignalThrottle;
 
+const BUSY_BACK_OFF: Duration = Duration::from_millis(200);
+
 /// Device identification info discovered via FC43 (Read Device Identification)
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -660,8 +662,15 @@ pub async fn scan_registers(
                         ReadOutcome::Silent
                     }
                 };
+                let busy = matches!(
+                    outcome,
+                    ReadOutcome::Refused { code: ExceptionCode::Acknowledge | ExceptionCode::ServerDeviceBusy }
+                );
                 sweep.report(outcome);
                 reporter.update(scan_progress(sweep.progress()));
+                if busy {
+                    sleep(BUSY_BACK_OFF).await;
+                }
                 if config.inter_request_delay_ms > 0 {
                     sleep(Duration::from_millis(config.inter_request_delay_ms)).await;
                 }
@@ -1259,6 +1268,29 @@ mod tests {
             "{note}"
         );
         assert!(!note.contains("timeouts"), "{note}");
+    }
+
+    #[tokio::test]
+    async fn a_busy_or_acknowledging_device_is_asked_again_only_after_a_back_off() {
+        let asked_at = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = asked_at.clone();
+        let device = device(move |request| {
+            let mut asked_at = seen.lock().unwrap();
+            asked_at.push(std::time::Instant::now());
+            match asked_at.len() {
+                1 => Reply::Exception(0x06),
+                2 => Reply::Exception(0x05),
+                _ => testing::registers(request),
+            }
+        })
+        .await;
+        let result = sweep(register_sweep(device.port, 0, 7)).await;
+
+        assert_eq!(result.requests, 3);
+        let asked_at = asked_at.lock().unwrap();
+        for gap in asked_at.windows(2).map(|pair| pair[1] - pair[0]) {
+            assert!(gap >= BUSY_BACK_OFF, "asked again after {gap:?}");
+        }
     }
 
     /// Unit 1 identifies itself; unit 2 refuses FC43 and answers a register read.

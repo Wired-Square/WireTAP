@@ -423,6 +423,7 @@ export function IOSessionControls({
   // Reconfiguring a device is app-agnostic — the backend does the work — so the
   // menu opens the shared dialog directly rather than routing through the app.
   const openDeviceSettings = useDeviceEditorStore((s) => s.open);
+  const getSessionsForProfile = useSessionStore((s) => s.getSessionsForProfile);
 
   // --- Details + action visibility ---
   const selectedProfile = useSourceProfile(ioProfiles, ioProfile);
@@ -539,7 +540,9 @@ export function IOSessionControls({
                       key={entry.profileId}
                       onClick={() => {
                         menu.close();
-                        openDeviceSettings(entry.profileId, isStreaming && sessionId ? [sessionId] : []);
+                        const holders = getSessionsForProfile(entry.profileId).map((s) => s.id);
+                        if (isStreaming && sessionId) holders.push(sessionId);
+                        openDeviceSettings(entry.profileId, [...new Set(holders)]);
                       }}
                       title={t("session.interfaceSettings", { name: entry.label })}
                       className={`group flex items-center gap-1.5 justify-end -mr-1.5 px-1.5 py-1 ${roundedDefault} hover:bg-hover transition-colors text-right`}

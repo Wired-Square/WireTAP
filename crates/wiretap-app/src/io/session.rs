@@ -1015,6 +1015,7 @@ async fn tear_down(session_id: &str, mut session: SessionGuard, how: Teardown<'_
         // The frontend fetches the orphaned ids from the post-session cache when it
         // handles `destroyed`, so they are stored before it and outlive the session.
         let orphaned = crate::capture_store::orphan_captures_for_session(session_id);
+        crate::ws::dispatch::clear_frame_offset(session_id);
         emit_capture_orphaned_as_changed(session_id, orphaned);
     }
     let (reset, by) = match how {

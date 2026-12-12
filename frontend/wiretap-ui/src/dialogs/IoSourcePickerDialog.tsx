@@ -896,9 +896,7 @@ export default function IoSourcePickerDialog({
     if (sessions.length === 0) return;
     try {
       await Promise.all(sessions.map((s) => startSession(s.id)));
-      if (onJoinSession && checkedSourceId) {
-        onJoinSession(checkedSourceId);
-      }
+      onJoinSession?.(sessions[0].id);
       onClose();
     } catch (e) {
       console.error("Failed to start session:", e);
