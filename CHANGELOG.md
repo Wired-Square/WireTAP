@@ -70,6 +70,7 @@ All notable changes to WireTAP will be documented in this file.
 - **Dashboard statistics and cursors read like the signal.** The min/mean/max overlay and the line chart's cursor and measurement values padded a signal with no precision to three decimals, "89.000" beside a readout of "89". They now read as the signal's own value does, and a mean shows one decimal place more than the signal's readings carry.
 - **An edited event keeps its fraction of a second.** Changing an event's time in the event dialog used to drop the milliseconds and microseconds it opened with, moving it off the frame it marked; the new time now keeps them.
 - **The column menu shows which columns are on.** Discovery's and the Filtered tab's column menu now ticks each column that is shown; choosing one still shows or hides it.
+- **A register scan waits before asking a busy device again.** When a Modbus device answers a register scan with Busy or Acknowledge, the scan now pauses 200 ms before asking again, on top of the request delay you set. It used to ask straight back, even with no delay set.
 
 ## [0.16.1] - 2026-11-04
 
