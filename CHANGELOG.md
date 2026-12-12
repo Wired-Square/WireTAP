@@ -15,6 +15,7 @@ All notable changes to WireTAP will be documented in this file.
 
 ### Changed
 
+- **Line and flow chart time labels no longer run together.** The time axis shows the time at each tick, in 24-hour form with seconds when the span is short, and the date once, under the first tick; ticks are spaced so their labels do not touch.
 - **Wi-Fi provisioning shows when the credentials are saved.** While provisioning a FrameLink device over Bluetooth, the Devices Wi-Fi tab now ticks the connect step and reads "Credentials saved" once the device has stored them, then waits for it to join the network. A device that never acknowledges a write now fails after twenty seconds rather than waiting on the computer's Bluetooth stack; disconnect and connect again before retrying.
 - **The catalogue report shows a CAN frame's tunnel.** A CAN frame that carries an ISO-TP or Modbus RTU tunnel now has a Tunnel line in the report: the protocol, and for ISO-TP its peer id, what it carries, its ECU and its addressing, or for Modbus RTU its device address.
 - **A catalogue may declare UDS content.** A catalogue can now hold an ISO-TP tunnel, UDS frames and UDS tables for its ECUs; WireTAP opens it and decodes its CAN, serial and Modbus frames as before. A tool reading the decoded-signal stream or sending catalogue edits now sees the tunnel protocol as `modbusRtu` and edit fields in camelCase. The old spellings are still accepted, and catalogue files and saved serial profiles keep `modbus_rtu`.
