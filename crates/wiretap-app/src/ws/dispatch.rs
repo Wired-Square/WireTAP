@@ -812,12 +812,13 @@ fn start_frame_offset(session_id: &str, restart: bool) {
 
     let lock = delivery_lock(session_id);
     let _delivering = lock.lock();
-    if let Ok(mut offsets) = FRAME_OFFSETS.write() {
-        let offset = offsets.entry(session_id.to_string()).or_insert(count);
-        if restart {
-            *offset = count;
+    let starts = FRAME_OFFSETS.write().is_ok_and(|mut offsets| {
+        let starts = restart || !offsets.contains_key(session_id);
+        if starts {
+            offsets.insert(session_id.to_string(), count);
         }
-    }
+        starts
+    });
     if let (Some(server), Some(capture_id)) = (ws_server(), capture_id) {
         if let Some(channel) = server.channel_for_session(session_id) {
             if restart {
@@ -827,7 +828,9 @@ fn start_frame_offset(session_id: &str, restart: bool) {
         }
     }
 
-    reset_decode_state(session_id);
+    if starts {
+        reset_decode_state(session_id);
+    }
 }
 
 /// Drop the order-dependent decode state — mirror samples and part-built tunnel
@@ -2327,6 +2330,29 @@ bit_length = 8
         send_new_frames(session);
 
         assert_eq!(outbox::sent(CHANNEL, MsgType::FrameData).len(), 1, "the frame after the first subscribe was sent");
+    }
+
+    #[test]
+    fn a_second_subscriber_keeps_the_mirror_state() {
+        use crate::ws::server::outbox;
+        const CHANNEL: u8 = 217;
+        let session = "second-subscriber-mirror";
+        let _db = crate::capture_db::use_own_database();
+        crate::capture_store::create_session_capture(session, CaptureKind::Frames, session.to_string());
+        attach_catalog(session, None, wslib_wiretap_catalogue::Catalogue::parse(MIRRORED_MUX).expect("catalogue parses"));
+        outbox::subscribe(session, CHANNEL);
+        reset_frame_offset(session);
+        let source = vec![0x10, 0x20, 0x01, 0x40, 0x50, 0, 0, 0];
+        let frames = (0..3u64).flat_map(|k| [can(0x705, k * 1_000_000, source.clone()), can(0x005, k * 1_000_000 + 10_000, source.clone())]);
+        crate::capture_db::wait(crate::capture_store::append_frames_to_session(session, frames.collect()));
+        send_new_frames(session);
+        let compared = || mirror_tracker(session).expect("tracked").lock().unwrap().verdicts().any(|(_, v)| v.is_valid.is_some());
+        assert!(compared(), "the first subscriber's frames were compared");
+
+        reset_frame_offset(session);
+        let kept = compared();
+        detach_catalog(session);
+        assert!(kept, "the second subscribe kept the mirror verdicts");
     }
 
     #[test]
