@@ -4,12 +4,15 @@
 // frame tables and the terminal.
 
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { Menu, MenuItem, MenuSeparator } from "./Menu";
 
 export interface ContextMenuItem {
   label: string;
   icon?: ReactNode;
   onClick: () => void;
+  /** A toggle: a check mark in the icon well when on, the well kept empty when off */
+  checked?: boolean;
   /** Renders a horizontal divider instead of a button (label/onClick ignored) */
   separator?: boolean;
 }
@@ -30,7 +33,12 @@ export default function ContextMenu({ items, position, onClose }: ContextMenuPro
         item.separator ? (
           <MenuSeparator key={idx} />
         ) : (
-          <MenuItem key={idx} icon={item.icon} onClick={item.onClick}>
+          <MenuItem
+            key={idx}
+            icon={item.checked === undefined ? item.icon : item.checked ? <Check /> : <span />}
+            checked={item.checked}
+            onClick={item.onClick}
+          >
             {item.label}
           </MenuItem>
         ),

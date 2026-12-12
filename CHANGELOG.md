@@ -65,6 +65,7 @@ All notable changes to WireTAP will be documented in this file.
 
 ## [0.16.1] - 2026-11-04
 
+- **The column menu shows which columns are on.** Discovery's and the Filtered tab's column menu now ticks each column that is shown; choosing one still shows or hides it.
 ### Changed
 
 - **More of the interface follows your language.** Discovery, the Decoder, the frames table, session menu, status badges, time display, device connection fields, frame context menus, the Catalogue (its editor views, tree, configuration, node, mux, checksum, enum, export and validation dialogs), Transmit, the Frame Calculator, Query, Devices, Settings, the Session Manager and its log, Test Pattern, Serial's Flash tab, Rules, the Dashboard's panels, the dock's tab titles, error messages, file-picker filters, checksum algorithm names and the remaining dialogs used to stay in English whatever language you chose; they now translate, and a Dashboard panel that keeps its default title shows it in your language, in dashboards saved earlier too. The English wording is unchanged, except that counts now read correctly in the singular and plural, the source picker names device types in full, Test Pattern names a run's mode and role in full, and the Session Manager names apps in full.

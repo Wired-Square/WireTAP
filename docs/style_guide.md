@@ -428,7 +428,9 @@ menus and popovers share one stack in
 [behaviour/dismiss.ts](../frontend/wiretap-ui/src/components/behaviour/dismiss.ts)
 (`useDismiss` in `dismiss.ts` is its React face) — so a menu over a dialog
 closes alone. `ContextMenu` (items at a point) and `OverflowMenu` (a kebab
-with items) are the declarative forms.
+with items) are the declarative forms; a `ContextMenu` item's `checked` makes
+it a toggle with a check mark in its icon well, the well kept empty when off so
+the labels line up.
 
 The behaviour under these — the dismiss stack, arrow-key and Tab focus
 movement, focus returned to the opener, where a popover lands — is plain
