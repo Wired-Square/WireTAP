@@ -117,6 +117,7 @@
     "retry": "⟦Retry⟧",
     "back": "⟦Back⟧",
     "writingCredentials": "⟦Writing credentials to device...⟧",
+    "credentialsSaved": "⟦Credentials saved. Waiting for the device to connect…⟧",
     "steps": {
       "writingSsid": "⟦Writing SSID⟧",
       "writingPassphrase": "⟦Writing passphrase⟧",

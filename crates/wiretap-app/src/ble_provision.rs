@@ -91,6 +91,25 @@ fn provisioning_status_payload(status: WifiStatus) -> ProvisioningStatus {
     }
 }
 
+fn frontend_event(event: FlProvisioningEvent) -> Option<(&'static str, serde_json::Value)> {
+    match event {
+        FlProvisioningEvent::Saved => Some(("ble-provision-saved", serde_json::Value::Null)),
+        FlProvisioningEvent::Status { status } => {
+            Some(("ble-provision-status", serde_json::json!(provisioning_status_payload(status))))
+        }
+        FlProvisioningEvent::IpAddress { address } => {
+            Some(("ble-provision-ip", serde_json::json!(address.to_string())))
+        }
+        _ => None,
+    }
+}
+
+fn forward(app: &AppHandle, event: FlProvisioningEvent) {
+    if let Some((name, payload)) = frontend_event(event) {
+        let _ = app.emit(name, payload);
+    }
+}
+
 /// Resolve `device_id` to a cached `Arc<WifiProvSession>`. Opens (and
 /// caches) the session on first call for that id; subsequent calls
 /// return clones of the same `Arc`.
@@ -179,8 +198,8 @@ pub async fn ble_read_device_state(device_id: String) -> Result<DeviceWifiState,
 }
 
 /// Push WiFi credentials to the device and stream the resulting status
-/// transitions back as `ble-provision-status` / `ble-provision-ip` Tauri
-/// events. Returns once the device reaches a terminal state (Connected
+/// transitions back as `ble-provision-saved` / `ble-provision-status` /
+/// `ble-provision-ip` Tauri events. Returns once the device reaches a terminal state (Connected
 /// with IP, Connected without IP after the grace window, or Error).
 #[tauri::command]
 pub async fn ble_provision_wifi(
@@ -198,13 +217,7 @@ pub async fn ble_provision_wifi(
     let mut stream = Box::pin(session.provision(creds));
     while let Some(event) = stream.next().await {
         match event {
-            Ok(FlProvisioningEvent::Status { status }) => {
-                let _ = app.emit("ble-provision-status", &provisioning_status_payload(status));
-            }
-            Ok(FlProvisioningEvent::IpAddress { address }) => {
-                let _ = app.emit("ble-provision-ip", address.to_string());
-            }
-            Ok(_) => {}
+            Ok(event) => forward(&app, event),
             Err(e) => {
                 return Err(format!("Provisioning failed: {}", Chain::new(&e)));
             }
@@ -231,14 +244,7 @@ pub async fn ble_subscribe_status(app: AppHandle, device_id: String) -> Result<(
         let mut stream = Box::pin(session_clone.watch());
         while let Some(event) = stream.next().await {
             match event {
-                Ok(FlProvisioningEvent::Status { status }) => {
-                    let _ = app_clone
-                        .emit("ble-provision-status", &provisioning_status_payload(status));
-                }
-                Ok(FlProvisioningEvent::IpAddress { address }) => {
-                    let _ = app_clone.emit("ble-provision-ip", address.to_string());
-                }
-                Ok(_) => {}
+                Ok(event) => forward(&app_clone, event),
                 Err(e) => {
                     tlog!("[ble_provision] watch stream ended: {}", Chain::new(&e));
                     break;
@@ -318,5 +324,26 @@ pub async fn ble_get_host_wifi_ssid() -> Result<Option<String>, String> {
     #[cfg(target_os = "ios")]
     {
         Ok(None)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_credentials_reach_the_frontend_as_their_own_event() {
+        assert_eq!(
+            frontend_event(FlProvisioningEvent::Saved),
+            Some(("ble-provision-saved", serde_json::Value::Null))
+        );
+    }
+
+    #[test]
+    fn a_status_keeps_its_name_and_firmware_byte() {
+        assert_eq!(
+            frontend_event(FlProvisioningEvent::Status { status: WifiStatus::from_byte(2) }),
+            Some(("ble-provision-status", serde_json::json!({ "status": "connected", "status_code": 2 })))
+        );
     }
 }

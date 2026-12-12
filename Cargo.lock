@@ -9514,9 +9514,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-framelink"
-version = "0.6.0"
+version = "0.7.1"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "41ce72fcaaef56ab90934f61f5f4b59cd4ad125d18caaef0900ea769019c8fc3"
+checksum = "83738a587fe3ebaed1e0480e5a71110d9d3d41a30b77f4882dea8aa5f202ff82"
 dependencies = [
  "btleplug",
  "futures-util",

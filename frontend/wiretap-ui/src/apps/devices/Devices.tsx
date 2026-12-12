@@ -44,6 +44,12 @@ export default function Devices() {
         setScanning(false);
       }),
 
+      listen<void>("ble-provision-saved", () => {
+        if (useProvisioningStore.getState().ui.provisionState === "writing") {
+          setProvisionState("saved");
+          setStatusMessage(i18n.t("devices:provisioning.credentialsSaved"));
+        }
+      }),
       listen<ProvisioningStatus>("ble-provision-status", (event) => {
         const { status, status_code } = event.payload;
         setStatusMessage(i18n.t("devices:provisioning.deviceStatus", { status }));
