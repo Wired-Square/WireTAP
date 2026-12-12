@@ -8,7 +8,7 @@
 // Tear-down is the unified `release_device(device_id)` command in
 // `device_scan` — there is no per-protocol `disconnect` here.
 
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use crate::device_scan::{canonical_device_id, device_scan_start, device_scan_stop, discovery_handle};
 use wslib_framelink::Discovery;
 use wslib_framelink::ble::wifi_prov::{
@@ -100,7 +100,7 @@ async fn session_for(device_id: &str) -> Result<(Discovery, Arc<WifiProvSession>
     let session = discovery
         .open_wifi_prov(&id)
         .await
-        .map_err(|e| format!("Failed to open WiFi-prov session for {id}: {}", with_causes(&e)))?;
+        .map_err(|e| format!("Failed to open WiFi-prov session for {id}: {}", Chain::new(&e)))?;
     Ok((discovery, session))
 }
 
@@ -136,7 +136,7 @@ pub async fn ble_connect(device_id: String) -> Result<(), String> {
     discovery
         .open_wifi_prov(&id)
         .await
-        .map_err(|e| format!("Failed to open WiFi-prov session for {id}: {}", with_causes(&e)))?;
+        .map_err(|e| format!("Failed to open WiFi-prov session for {id}: {}", Chain::new(&e)))?;
     tlog!("[ble_provision] WiFi-prov session ready for {}", id);
     Ok(())
 }
@@ -151,7 +151,7 @@ pub async fn ble_delete_all_credentials(device_id: String) -> Result<(), String>
     session
         .forget()
         .await
-        .map_err(|e| format!("Failed to wipe credentials: {}", with_causes(&e)))
+        .map_err(|e| format!("Failed to wipe credentials: {}", Chain::new(&e)))
 }
 
 #[tauri::command]
@@ -160,7 +160,7 @@ pub async fn ble_wifi_disconnect(device_id: String) -> Result<(), String> {
     session
         .disconnect()
         .await
-        .map_err(|e| format!("Failed to disconnect WiFi on device: {}", with_causes(&e)))
+        .map_err(|e| format!("Failed to disconnect WiFi on device: {}", Chain::new(&e)))
 }
 
 #[tauri::command]
@@ -169,7 +169,7 @@ pub async fn ble_read_device_state(device_id: String) -> Result<DeviceWifiState,
     let s = session
         .status()
         .await
-        .map_err(|e| format!("Failed to read device state: {}", with_causes(&e)))?;
+        .map_err(|e| format!("Failed to read device state: {}", Chain::new(&e)))?;
     Ok(DeviceWifiState {
         ssid: s.ssid,
         security: s.security.map(|sec| sec.byte()),
@@ -206,7 +206,7 @@ pub async fn ble_provision_wifi(
             }
             Ok(_) => {}
             Err(e) => {
-                return Err(format!("Provisioning failed: {}", with_causes(&e)));
+                return Err(format!("Provisioning failed: {}", Chain::new(&e)));
             }
         }
     }
@@ -240,7 +240,7 @@ pub async fn ble_subscribe_status(app: AppHandle, device_id: String) -> Result<(
                 }
                 Ok(_) => {}
                 Err(e) => {
-                    tlog!("[ble_provision] watch stream ended: {}", with_causes(&e));
+                    tlog!("[ble_provision] watch stream ended: {}", Chain::new(&e));
                     break;
                 }
             }

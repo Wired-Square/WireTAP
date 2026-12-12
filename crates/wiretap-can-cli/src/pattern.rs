@@ -1,4 +1,4 @@
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use std::{
     collections::{HashMap, VecDeque},
     future::Future,
@@ -101,9 +101,9 @@ impl Link for TaskLink {
                 Ok(Some(CanEvent::Disconnected {
                     error, retry_in, ..
                 })) => {
-                    eprintln!("disconnected: {}", with_causes(&error));
+                    eprintln!("disconnected: {}", Chain::new(&error));
                     if retry_in.is_none() {
-                        return Err(with_causes(&error));
+                        return Err(Chain::new(&error).to_string());
                     }
                 }
                 Ok(Some(_)) => {}

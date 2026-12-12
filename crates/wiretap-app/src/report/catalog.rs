@@ -3,7 +3,7 @@
 // The catalogue report: every protocol's frames as the catalogue authors them,
 // over `wslib_wiretap_catalogue::summary`.
 
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use wslib_wiretap_catalogue::model::{
     Confidence, Endianness, FrameTunnel, IsoTpTunnelAddressing, IsoTpTunnelPayload, Protocol, Signal, TunnelProtocol,
 };
@@ -17,7 +17,7 @@ const PROTOCOLS: [Protocol; 4] = [Protocol::Can, Protocol::Modbus, Protocol::Ser
 
 /// The report on a catalogue's text, a legacy `[id]` table read as CAN.
 pub fn render(text: &str, format: ReportFormat, l: &ReportLocale) -> Result<String, String> {
-    let summary = CatalogueSummary::from_text(text).map_err(with_causes)?;
+    let summary = CatalogueSummary::from_text(text).map_err(|e| Chain::new(&e).to_string())?;
     Ok(report(&summary, l).render(format))
 }
 

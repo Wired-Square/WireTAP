@@ -8,7 +8,7 @@ use std::fmt;
 use serde::Serialize;
 use wslib_can::CanError;
 
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use wslib_tcp::{ResolveError, TransportError};
 #[cfg(not(target_os = "ios"))]
 use wslib_serial::SerialError;
@@ -467,7 +467,7 @@ impl IoError {
             TransportError::ConnectTimeout { .. } | TransportError::Timeout { .. } => {
                 Self::timeout(device, "connect")
             }
-            other => Self::connection(device, with_causes(other)),
+            other => Self::connection(device, Chain::new(other).to_string()),
         }
     }
 }
@@ -488,7 +488,7 @@ impl IoFailure {
             CanError::Read(_) | CanError::Request { .. } | CanError::Write(_) => IoErrorKind::Read,
             _ => IoErrorKind::Other,
         };
-        Self::new(kind, format!("{device}: {}", with_causes(error)))
+        Self::new(kind, format!("{device}: {}", Chain::new(&error)))
     }
 
     /// A serial port that would not open.
@@ -499,7 +499,7 @@ impl IoFailure {
                 let reason = source.to_string();
                 (IoError::from_io_error(port, "open", source).kind(), reason)
             }
-            other => (IoErrorKind::Configuration, with_causes(other)),
+            other => (IoErrorKind::Configuration, Chain::new(&other).to_string()),
         };
         Self::new(kind, format!("Failed to open {port}: {reason}"))
     }
@@ -519,7 +519,7 @@ impl From<SerialError> for PortLoss {
         match error {
             SerialError::Closed => Self::Closed,
             SerialError::Read(e) => Self::Read(e),
-            other => Self::Other(with_causes(other)),
+            other => Self::Other(Chain::new(&other).to_string()),
         }
     }
 }
@@ -530,7 +530,7 @@ impl From<CanError> for PortLoss {
         match error {
             CanError::Closed => Self::Closed,
             CanError::Read(e) => Self::Read(e),
-            other => Self::Other(with_causes(other)),
+            other => Self::Other(Chain::new(&other).to_string()),
         }
     }
 }
