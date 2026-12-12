@@ -33,6 +33,9 @@ export type RawBytesViewConfig = {
   chunkGapUs: number;
 };
 
+/** The view as the user left it: a null gap is the line's default, which Rust derives. */
+export type RawBytesViewChoice = Omit<RawBytesViewConfig, 'chunkGapUs'> & { chunkGapUs: number | null };
+
 /** Serial view display configuration (shared between raw bytes and framed data) */
 export type SerialViewConfig = {
   /** Show ASCII column in tables */
@@ -128,7 +131,7 @@ interface DiscoverySerialState {
   isSerialMode: boolean;
   framingConfig: FramingConfig | null;
   framingAccepted: boolean;
-  rawBytesViewConfig: RawBytesViewConfig;
+  rawBytesViewConfig: RawBytesViewChoice;
   serialViewConfig: SerialViewConfig;
   activeTab: SerialTabId;
 
@@ -156,7 +159,7 @@ interface DiscoverySerialState {
   clearFrameIdMapping: () => void;
   applySourceMapping: (config: ByteExtractionConfig) => void;
   clearSourceMapping: () => void;
-  setRawBytesViewConfig: (config: RawBytesViewConfig) => void;
+  setRawBytesViewConfig: (config: RawBytesViewChoice) => void;
   setSerialViewConfig: (config: SerialViewConfig) => void;
   toggleShowAscii: () => void;
   setActiveTab: (tab: SerialTabId) => void;
@@ -173,7 +176,7 @@ export const useDiscoverySerialStore = create<DiscoverySerialState>((set, get) =
   framingAccepted: false,
   rawBytesViewConfig: {
     displayMode: 'chunked',
-    chunkGapUs: 1000, // 1ms default gap threshold
+    chunkGapUs: null,
   },
   serialViewConfig: {
     showAscii: true, // Show ASCII column by default

@@ -464,6 +464,11 @@ export async function getCaptureBytesPaginated(
   return invoke("get_capture_bytes_paginated", { capture_id: captureId, offset, limit, chunk_gap_us: chunkGapUs });
 }
 
+/** The Byte view's default chunk gap for a session on this profile's line. */
+export async function getLineChunkGapUs(profileId: string | null): Promise<number> {
+  return invoke("get_line_chunk_gap_us", { profile_id: profileId });
+}
+
 /**
  * Get the total byte count from the active capture.
  */

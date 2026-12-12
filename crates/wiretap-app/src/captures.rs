@@ -64,6 +64,23 @@ fn chunk_starts(bytes: &[TimestampedByte], gap_us: Option<u64>) -> Vec<usize> {
         .collect()
 }
 
+const MIN_CHUNK_GAP: std::time::Duration = std::time::Duration::from_millis(1);
+
+/// The idle gap that ends a chunk on this line: Modbus RTU's t3.5, three and a half
+/// character times, and never under a millisecond.
+fn line_chunk_gap(line: Option<wslib_serial::LineSettings>) -> std::time::Duration {
+    line.map_or(MIN_CHUNK_GAP, |line| (line.wire_time(7) / 2).max(MIN_CHUNK_GAP))
+}
+
+/// The Byte view's default chunk gap for a session on this profile's line.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn get_line_chunk_gap_us(app: AppHandle, profile_id: Option<String>) -> u64 {
+    let line = profile_id
+        .and_then(|id| crate::settings::profile_by_id(&app, &id).ok())
+        .and_then(|profile| profile.line_settings().ok());
+    line_chunk_gap(line).as_micros() as u64
+}
+
 async fn bytes_page(capture_id: &str, offset: usize, limit: usize, chunk_gap_us: Option<u64>) -> Result<PaginatedBytesResponse, String> {
     let (bytes, total_count) = capture_store::get_capture_bytes_paginated(capture_id, offset, limit).await?;
     Ok(PaginatedBytesResponse {
@@ -846,5 +863,28 @@ mod tests {
             Some("No files provided".into())
         );
         assert!(!called.get());
+    }
+}
+
+#[cfg(test)]
+mod line_chunk_gap_tests {
+    use super::*;
+    use wslib_serial::LineSettings;
+
+    fn eight_n_one(baud: u32) -> LineSettings {
+        LineSettings::parse(baud, None, None, None).unwrap()
+    }
+
+    #[test]
+    fn a_slow_line_chunks_after_a_few_character_times_not_one_byte() {
+        let line = eight_n_one(9600);
+        let gap = line_chunk_gap(Some(line));
+        assert!(gap > line.wire_time(3), "{gap:?}");
+    }
+
+    #[test]
+    fn a_fast_or_unknown_line_chunks_after_a_millisecond() {
+        assert_eq!(line_chunk_gap(Some(eight_n_one(921_600))).as_micros(), 1000);
+        assert_eq!(line_chunk_gap(None).as_micros(), 1000);
     }
 }

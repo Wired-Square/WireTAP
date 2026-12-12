@@ -246,6 +246,7 @@ pub fn run() {
             captures::set_active_capture,
             // Byte capture API (Serial Discovery)
             captures::get_capture_bytes_tail,
+            captures::get_line_chunk_gap_us,
             captures::get_capture_bytes_paginated,
             captures::get_capture_bytes_count,
             captures::get_capture_bytes_paginated_by_id,

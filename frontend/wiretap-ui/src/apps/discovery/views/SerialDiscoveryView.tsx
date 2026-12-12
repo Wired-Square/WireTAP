@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useDiscoveryStore, useDiscoverySerialStore, TOOL_TAB_CONFIG } from '../../../stores/discoveryStore';
 import { backendFramingConfig, framedSource } from '../../../stores/discoverySerialStore';
 import { useSessionStore } from '../../../stores/sessionStore';
-import { setCaptureFraming } from '../../../api/capture';
+import { getLineChunkGapUs, setCaptureFraming } from '../../../api/capture';
 import { tlog } from '../../../api/settings';
 import {
   ByteView,
@@ -68,6 +68,20 @@ export default function SerialDiscoveryView({ isStreaming = false, displayTimeFo
   const frameIdExtractionConfig = useDiscoverySerialStore((s) => s.frameIdExtractionConfig);
   const sourceExtractionConfig = useDiscoverySerialStore((s) => s.sourceExtractionConfig);
   const framing = useSessionStore((s) => (sessionId ? s.sessions[sessionId]?.framing : undefined) ?? null);
+  const profileId = useSessionStore((s) => (sessionId ? s.sessions[sessionId]?.profileId : undefined) ?? null);
+  const [lineChunkGapUs, setLineChunkGapUs] = useState<number | null>(null);
+  useEffect(() => {
+    let current = true;
+    getLineChunkGapUs(profileId).then(
+      (gap) => current && setLineChunkGapUs(gap),
+      (error) => tlog.info(`[SerialDiscoveryView] Failed to read the line's chunk gap: ${error}`),
+    );
+    return () => {
+      current = false;
+    };
+  }, [profileId]);
+  const chunkGapUs = rawBytesViewConfig.chunkGapUs ?? lineChunkGapUs;
+  const viewConfig = chunkGapUs === null ? null : { ...rawBytesViewConfig, chunkGapUs };
 
   // Use composed store for actions that need coordination between stores
   const acceptFraming = useDiscoveryStore((s) => s.acceptFraming);
@@ -165,8 +179,8 @@ export default function SerialDiscoveryView({ isStreaming = false, displayTimeFo
 
       {/* Tab Content */}
       <div className="flex-1 min-h-0 overflow-hidden">
-        {activeTab === 'raw' && (
-          <ByteView viewConfig={rawBytesViewConfig} displayTimeFormat={displayTimeFormat} useLocalTimezone={useLocalTimezone} isStreaming={isStreaming} bytesCaptureId={bytesCaptureId} byteCount={byteCount} />
+        {activeTab === 'raw' && viewConfig && (
+          <ByteView viewConfig={viewConfig} displayTimeFormat={displayTimeFormat} useLocalTimezone={useLocalTimezone} isStreaming={isStreaming} bytesCaptureId={bytesCaptureId} byteCount={byteCount} />
         )}
         {activeTab === 'framed' && (
           <FramedDataView
@@ -218,12 +232,19 @@ export default function SerialDiscoveryView({ isStreaming = false, displayTimeFo
         minLength={minFrameLength}
         onApply={handleFilterChange}
       />
-      <RawBytesViewDialog
-        isOpen={showRawBytesViewDialog}
-        onClose={() => setShowRawBytesViewDialog(false)}
-        config={rawBytesViewConfig}
-        onApply={setRawBytesViewConfig}
-      />
+      {viewConfig && (
+        <RawBytesViewDialog
+          isOpen={showRawBytesViewDialog}
+          onClose={() => setShowRawBytesViewDialog(false)}
+          config={viewConfig}
+          onApply={(applied) =>
+            setRawBytesViewConfig({
+              ...applied,
+              chunkGapUs: applied.chunkGapUs === viewConfig.chunkGapUs ? rawBytesViewConfig.chunkGapUs : applied.chunkGapUs,
+            })
+          }
+        />
+      )}
     </div>
   );
 }
