@@ -236,6 +236,7 @@ export default function SerialDiscoveryView({ isStreaming = false, displayTimeFo
         <RawBytesViewDialog
           isOpen={showRawBytesViewDialog}
           onClose={() => setShowRawBytesViewDialog(false)}
+          profileId={profileId}
           config={viewConfig}
           onApply={(applied) =>
             setRawBytesViewConfig({

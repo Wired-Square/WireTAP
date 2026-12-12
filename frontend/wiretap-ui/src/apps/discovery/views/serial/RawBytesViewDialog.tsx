@@ -10,10 +10,13 @@ import { Input, Select, SecondaryButton, PrimaryButton } from '../../../../compo
 import { labelSmall, helpText } from '../../../../styles';
 import type { RawBytesViewConfig, RawBytesDisplayMode } from '../../../../stores/discoveryStore';
 import { Button } from '../../../../components/Button';
+import { getLineByteTimeUs } from '../../../../api/capture';
+import { tlog } from '../../../../api/settings';
 
 interface RawBytesViewDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  profileId: string | null;
   config: RawBytesViewConfig;
   onApply: (config: RawBytesViewConfig) => void;
 }
@@ -21,21 +24,13 @@ interface RawBytesViewDialogProps {
 /** Common baud rates for the dropdown */
 const COMMON_BAUD_RATES = [300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
 
-/**
- * Calculate byte time in microseconds for a given baud rate.
- * Assumes 8N1 format: 1 start bit + 8 data bits + 0 parity + 1 stop bit = 10 bits per byte
- */
-function calculateByteTimeUs(baudRate: number): number {
-  const bitsPerByte = 10; // 8N1 format
-  return Math.round((bitsPerByte / baudRate) * 1_000_000);
-}
-
-export default function RawBytesViewDialog({ isOpen, onClose, config, onApply }: RawBytesViewDialogProps) {
+export default function RawBytesViewDialog({ isOpen, onClose, profileId, config, onApply }: RawBytesViewDialogProps) {
   const { t } = useTranslation("discovery");
   const [displayMode, setDisplayMode] = useState<RawBytesDisplayMode>(config.displayMode);
   const [chunkGapUs, setChunkGapUs] = useState(config.chunkGapUs);
   const [baudRate, setBaudRate] = useState(9600);
   const [idleMultiplier, setIdleMultiplier] = useState(2);
+  const [byteTimeUs, setByteTimeUs] = useState<number | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -44,12 +39,19 @@ export default function RawBytesViewDialog({ isOpen, onClose, config, onApply }:
     }
   }, [isOpen, config]);
 
-  // Calculate suggested gap based on baud rate and multiplier
-  const suggestedGapUs = calculateByteTimeUs(baudRate) * idleMultiplier;
+  useEffect(() => {
+    if (!isOpen) return;
+    let current = true;
+    getLineByteTimeUs(profileId, baudRate).then(
+      (us) => current && setByteTimeUs(us),
+      (error) => tlog.info(`[RawBytesViewDialog] Failed to read the line's byte time: ${error}`),
+    );
+    return () => {
+      current = false;
+    };
+  }, [isOpen, profileId, baudRate]);
 
-  const applyBaudRateGap = () => {
-    setChunkGapUs(suggestedGapUs);
-  };
+  const suggestedGapUs = byteTimeUs === null ? null : byteTimeUs * idleMultiplier;
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} title={t("serial.rawBytesTitle")}>
@@ -117,13 +119,15 @@ export default function RawBytesViewDialog({ isOpen, onClose, config, onApply }:
                     <option value={50}>50×</option>
                     <option value={100}>100×</option>
                   </Select>
-                  <PrimaryButton onClick={applyBaudRateGap} size="sm">
+                  <PrimaryButton onClick={() => suggestedGapUs !== null && setChunkGapUs(suggestedGapUs)} disabled={suggestedGapUs === null} size="sm">
                     {t("serial.applyBaud")}
                   </PrimaryButton>
                 </div>
-                <div className={helpText}>
-                  {t("serial.byteTimeHint", { us: calculateByteTimeUs(baudRate), threshold: suggestedGapUs.toLocaleString() })}
-                </div>
+                {suggestedGapUs !== null && (
+                  <div className={helpText}>
+                    {t("serial.byteTimeHint", { us: byteTimeUs, threshold: suggestedGapUs.toLocaleString() })}
+                  </div>
+                )}
               </div>
 
               {/* Manual input */}
