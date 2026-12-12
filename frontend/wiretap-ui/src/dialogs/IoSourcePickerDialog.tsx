@@ -237,6 +237,7 @@ export default function IoSourcePickerDialog({
   const isProfileInUse = useSessionStore((s) => s.isProfileInUse);
   const getSessionForProfile = useSessionStore((s) => s.getSessionForProfile);
   const getProfileIoState = useSessionStore((s) => s.getProfileIoState);
+  const isProfileCapture = useSessionStore((s) => s.isProfileCapture);
   const startSession = useSessionStore((s) => s.startSession);
   const selectedIsCapture = useSessionStore((s) => isCaptureSession(s, selectedId));
   const selectedSessionCaptureId = useSessionStore((s) => (selectedId ? s.sessions[selectedId]?.capture.id : null));
@@ -412,7 +413,7 @@ export default function IoSourcePickerDialog({
   // Get the session for the checked profile (if any) to check its state
   const checkedProfileSession = checkedSourceId ? getSessionForProfile(checkedSourceId) : undefined;
   const isCheckedProfileStopped = checkedSourceId ? getProfileIoState(checkedSourceId) === "stopped" : false;
-  const isCheckedProfileCapture = checkedProfileSession?.capabilities?.traits?.temporal_mode === "capture";
+  const isCheckedProfileCapture = checkedSourceId ? isProfileCapture(checkedSourceId) : false;
 
   // Find if there's a live multi-source session for the selected profiles (multi-bus mode)
   const liveMultiSourceSession = useMemo(() => {
