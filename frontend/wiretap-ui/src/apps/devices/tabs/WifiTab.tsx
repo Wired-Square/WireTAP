@@ -177,7 +177,8 @@ export default function WifiTab() {
       // bleProvisionWifi resolves Ok only after SAVE_CONNECT-ack; commit
       // success here if the Status::Connected notification didn't beat
       // us through the ble-provision-status listener.
-      if (useProvisioningStore.getState().ui.provisionState === "writing") {
+      const reached = useProvisioningStore.getState().ui.provisionState;
+      if (reached === "writing" || reached === "saved") {
         setProvisionState("connected");
       }
     } catch (e) {
@@ -214,7 +215,7 @@ export default function WifiTab() {
           : t("provisioning.steps.writingPassphrase"),
         done: provisionState !== "idle",
       },
-      { label: t("provisioning.steps.sendingConnect"), done: false },
+      { label: t("provisioning.steps.sendingConnect"), done: provisionState === "saved" },
       { label: t("provisioning.steps.waitingForDevice"), done: false },
     ];
 
@@ -223,7 +224,7 @@ export default function WifiTab() {
         <Loader2 className="w-12 h-12 text-accent-primary animate-spin" />
         <div className="flex flex-col gap-2 w-full max-w-sm">
           {steps.map((step, i) => {
-            const isActive = !step.done && provisionState === "writing";
+            const isActive = !step.done && (provisionState === "writing" || provisionState === "saved");
             return (
               <div key={i} className={`flex items-center gap-2 text-sm ${textPrimary}`}>
                 {step.done ? (
