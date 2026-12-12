@@ -1,4 +1,4 @@
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use std::{fmt, str::FromStr, time::Duration};
 
 use clap::Args;
@@ -401,7 +401,7 @@ pub async fn open(
             dbitrate,
         } => {
             use wslib_can_socketcan as socketcan;
-            let set = socketcan::bitrates(&name).map_err(|e| format!("{name}: {}", with_causes(&e)))?;
+            let set = socketcan::bitrates(&name).map_err(|e| format!("{name}: {}", Chain::new(&e)))?;
             for (flag, wanted, actual) in [
                 ("--bitrate", bitrate, set.nominal),
                 ("--dbitrate", dbitrate, set.data),
@@ -422,7 +422,7 @@ pub async fn open(
         }
         Plan::Gvret(link) => gvret::open(link, gvret::GvretOptions::default(), options).await,
     };
-    opened.map_err(|e| format!("{interface}: {}", with_causes(&e)))
+    opened.map_err(|e| format!("{interface}: {}", Chain::new(&e)))
 }
 
 /// Answered once the device has taken the frame, or with the library's reason
@@ -430,7 +430,7 @@ pub async fn open(
 pub async fn send(writer: &CanWriter, frame: CanFrame) -> Result<(), String> {
     match writer.send(frame).await {
         Ok(Ok(())) => Ok(()),
-        Ok(Err(e)) => Err(with_causes(&e)),
+        Ok(Err(e)) => Err(Chain::new(&e).to_string()),
         Err(refused) => Err(format!("refused: {refused}")),
     }
 }
@@ -462,12 +462,12 @@ pub async fn probe(interface: &Interface) -> Result<Probed, String> {
         Interface::SocketCan { name } => {
             return wslib_can_socketcan::bitrates(name)
                 .map(Probed::Rates)
-                .map_err(|e| format!("{name}: {}", with_causes(&e)));
+                .map_err(|e| format!("{name}: {}", Chain::new(&e)));
         }
         #[allow(unreachable_patterns)]
         _ => unreachable!("plan refuses it on this OS"),
     };
-    info.map(Probed::Device).map_err(with_causes)
+    info.map(Probed::Device).map_err(|e| Chain::new(&e).to_string())
 }
 
 #[cfg(test)]

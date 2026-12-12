@@ -20,7 +20,7 @@ use wslib_serial::{
     WriteRefused,
 };
 
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use crate::blocking::off_runtime;
 
 const SERIAL_TERMINAL_DATA_EVENT: &str = "serial-terminal-data";
@@ -75,11 +75,11 @@ pub async fn serial_terminal_open(
     parity: Option<String>,
 ) -> Result<String, String> {
     let line = LineSettings::parse(baud_rate, data_bits, stop_bits, parity.as_deref())
-        .map_err(crate::causes::with_causes)?;
+        .map_err(|e| Chain::new(&e).to_string())?;
     let path = port.clone();
     let task = off_runtime(move || wslib_serial::open(path, line, terminal_options()))
         .await
-        .map_err(with_causes)?;
+        .map_err(|e| Chain::new(&e).to_string())?;
 
     let terminal_id = new_terminal_id();
     let stop = CancellationToken::new();
@@ -165,7 +165,7 @@ fn answered(what: &str, answer: Result<Result<(), SerialError>, WriteRefused>) -
     match answer {
         Ok(Ok(())) => Ok(()),
         Ok(Err(SerialError::Write(e))) => Err(format!("{}: {}", what, e)),
-        Ok(Err(e)) => Err(format!("{}: {}", what, crate::causes::with_causes(e))),
+        Ok(Err(e)) => Err(format!("{}: {}", what, Chain::new(&e))),
         Err(e) => Err(format!("{}: {}", what, e)),
     }
 }

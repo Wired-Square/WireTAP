@@ -19,7 +19,7 @@ use wslib_wiretap_gateway::client::{ClientError, ClientOptions, Db, GatewayClien
 use wslib_wiretap_gateway::{
     DatabaseActivityResult, EventPatch, FrameFilter, NewEvent, Protocol, TimeRangeQuery,
 };
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use crate::io::profile::ConnValue;
 
 use crate::capture_events::CaptureEvent;
@@ -138,7 +138,7 @@ fn resolve_api_key(profile: &IOProfile) -> Result<String, String> {
 }
 
 pub(crate) fn text(e: ClientError) -> String {
-    with_causes(e)
+    Chain::new(&e).to_string()
 }
 
 pub async fn activity(profile: &IOProfile) -> Result<DatabaseActivityResult, String> {
@@ -198,7 +198,7 @@ pub async fn frame_inventory(
     let bound = |us: Option<i64>| {
         us.map(wslib_wiretap_gateway::rfc3339)
             .transpose()
-            .map_err(with_causes)
+            .map_err(|e| Chain::new(&e).to_string())
     };
     let query = TimeRangeQuery {
         start: bound(start_us)?,
@@ -433,8 +433,8 @@ async fn import_capture(
             .import(import_body(&frames), first && create)
             .await
             .map_err(|e| match e {
-                ClientError::Transport(cause) => format!("import request failed: {}", with_causes(cause)),
-                e => with_causes(e),
+                ClientError::Transport(cause) => format!("import request failed: {}", Chain::new(&cause)),
+                e => Chain::new(&e).to_string(),
             })?;
         imported_total += imported.imported;
 
@@ -508,7 +508,7 @@ pub async fn api_test_connection(
     {
         Ok(_) | Err(ClientError::Decode(_)) => Ok(true),
         Err(ClientError::Status { .. }) => Ok(false),
-        Err(e) => Err(with_causes(e)),
+        Err(e) => Err(Chain::new(&e).to_string()),
     }
 }
 

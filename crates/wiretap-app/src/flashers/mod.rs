@@ -9,7 +9,7 @@
 #![cfg(not(target_os = "ios"))]
 
 use std::sync::Mutex;
-use crate::causes::with_causes;
+use wslib_error::Chain;
 
 use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};
@@ -268,7 +268,7 @@ where
     tauri::async_runtime::spawn_blocking(f)
         .await
         .map_err(|e| format!("Flasher task panicked: {e}"))?
-        .map_err(with_causes)
+        .map_err(|e| Chain::new(&e).to_string())
 }
 
 /// Runs `op` on the blocking pool under a fresh flash id, reporting through

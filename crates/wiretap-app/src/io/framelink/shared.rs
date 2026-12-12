@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use crate::io::error::{IoError, IoFailure};
 use wslib_framelink_protocol::capabilities::decode_capabilities;
 use wslib_framelink_protocol::types::{FLAG_ACK_REQ, MSG_CAPABILITIES_REQ};
@@ -33,9 +33,9 @@ pub(super) trait IntoStringErr<T> {
     fn str_err(self) -> Result<T, String>;
 }
 
-impl<T, E: std::error::Error> IntoStringErr<T> for Result<T, E> {
+impl<T, E: std::error::Error + 'static> IntoStringErr<T> for Result<T, E> {
     fn str_err(self) -> Result<T, String> {
-        self.map_err(with_causes)
+        self.map_err(|e| Chain::new(&e).to_string())
     }
 }
 
@@ -281,7 +281,7 @@ pub(crate) async fn connect_to_addr(
     )
     .await
     .map_err(|_| IoError::timeout(display_key, "connect").for_user())?
-    .map_err(|e| IoError::connection(display_key, with_causes(&e)).for_user())?;
+    .map_err(|e| IoError::connection(display_key, Chain::new(&e).to_string()).for_user())?;
 
     let (iface_types, probe_cache, editable_board_def) =
         match fetch_capabilities(&session, display_key, timeout_sec).await {
@@ -494,13 +494,13 @@ async fn fetch_capabilities(
         IoError::timeout(key, "capabilities request")
     })?
     .map_err(|e| {
-        tlog!("[framelink:{}] Capabilities request failed: {}", key, with_causes(&e));
-        IoError::protocol(key, format!("capabilities request failed: {}", with_causes(&e)))
+        tlog!("[framelink:{}] Capabilities request failed: {}", key, Chain::new(&e));
+        IoError::protocol(key, format!("capabilities request failed: {}", Chain::new(&e)))
     })?;
 
     let caps = decode_capabilities(&frame.payload).map_err(|e| {
-        tlog!("[framelink:{}] Failed to decode capabilities: {}", key, with_causes(&e));
-        IoError::protocol(key, format!("could not decode capabilities: {}", with_causes(&e)))
+        tlog!("[framelink:{}] Failed to decode capabilities: {}", key, Chain::new(&e));
+        IoError::protocol(key, format!("could not decode capabilities: {}", Chain::new(&e)))
     })?;
 
     let iface_types: HashMap<u8, u8> = caps

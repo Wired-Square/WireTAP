@@ -6,7 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use crate::settings::SettingsSource;
 use wslib_wiretap_gateway::client::Db;
 use wslib_wiretap_gateway::{
@@ -40,7 +40,7 @@ pub(super) fn request(
     narrowed: bool,
 ) -> Result<GatewayRequest, String> {
     spec.request(protocol, query_id, narrowed)
-        .map_err(with_causes)
+        .map_err(|e| Chain::new(&e).to_string())
 }
 
 /// The gateway's answer to `body`, refused where it ignored the bus asked for.

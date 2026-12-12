@@ -9139,6 +9139,7 @@ dependencies = [
  "wslib-can-socketcan",
  "wslib-checksum",
  "wslib-db-sqlite",
+ "wslib-error",
  "wslib-file-atomic",
  "wslib-framelink",
  "wslib-framelink-board",
@@ -9190,6 +9191,7 @@ dependencies = [
  "wslib-can-pcan",
  "wslib-can-slcan",
  "wslib-can-socketcan",
+ "wslib-error",
  "wslib-serial",
  "wslib-wiretap-protocol",
 ]
@@ -9493,6 +9495,12 @@ dependencies = [
  "wslib-file-atomic",
  "wslib-secret",
 ]
+
+[[package]]
+name = "wslib-error"
+version = "0.1.0"
+source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
+checksum = "4fc367395e326665f0aed2311490d4c0d1a24b5eb7f0aa1582411751cdc28633"
 
 [[package]]
 name = "wslib-file-atomic"

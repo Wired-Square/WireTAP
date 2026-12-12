@@ -22,7 +22,7 @@ pub mod secrets;
 pub mod url;
 
 use futures::stream::{self, StreamExt};
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
@@ -458,7 +458,7 @@ fn write_import(
     })?;
 
     let desired = wslib_wiretap_catalogue::text::sanitise_filename(basename(&blob.path)).map_err(|e| {
-        ImportResult::refused(&blob.path, ImportOutcome::Failed, None, with_causes(&e))
+        ImportResult::refused(&blob.path, ImportOutcome::Failed, None, Chain::new(&e).to_string())
     })?;
     let taken = decoder_dir.join(&desired).exists();
 

@@ -16,7 +16,7 @@ use wslib_can::{
 };
 use wslib_can::dlc_to_len;
 
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use crate::io::bus_mapping::{apply_bus_mappings_batch, output_bus, BusMapping};
 use crate::io::bus_status::BusStatus;
 #[cfg(not(target_os = "ios"))]
@@ -104,7 +104,7 @@ pub(crate) fn can_frame(frame: &CanTransmitFrame) -> CanFrame {
 fn transmit_result(sent: Result<Result<(), WriteFailed>, SendRefused>) -> Result<(), String> {
     match sent {
         Ok(Err(WriteFailed::Io(e))) => Err(format!("Write error: {e}")),
-        Ok(written) => written.map_err(|e| format!("Write error: {}", with_causes(e))),
+        Ok(written) => written.map_err(|e| format!("Write error: {}", Chain::new(&e))),
         Err(refused) => Err(refusal(refused)),
     }
 }

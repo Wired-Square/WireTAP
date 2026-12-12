@@ -18,7 +18,7 @@ use wslib_serial::{
     SerialError, SerialOptions, SerialWriter, WriteRefused,
 };
 
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use crate::io::bus_mapping::{apply_bus_mapping, BusMapping};
 use crate::io::error::{outage, DevicePresence, IoFailure};
 use crate::io::types::{
@@ -379,7 +379,7 @@ impl LiveLine {
 fn transmit_result(written: Result<Result<(), SerialError>, WriteRefused>) -> Result<(), String> {
     match written {
         Ok(Err(SerialError::Write(e))) => Err(format!("Write error: {e}")),
-        Ok(written) => written.map_err(|e| format!("Write error: {}", with_causes(e))),
+        Ok(written) => written.map_err(|e| format!("Write error: {}", Chain::new(&e))),
         Err(refused) => Err(format!("Write refused: {}", refused)),
     }
 }

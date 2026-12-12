@@ -1,7 +1,6 @@
 mod candump;
 mod cangen;
 mod cansend;
-mod causes;
 mod iface;
 mod pattern;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -17,7 +16,7 @@ use clap::{Parser, Subcommand};
 use tokio::time::{sleep, Instant};
 use wslib_can::{CanEvent, CanWriter};
 
-use crate::causes::with_causes;
+use wslib_error::Chain;
 use crate::iface::{BusOptions, Interface, Probed};
 
 /// can-utils for every WireTAP CAN transport.
@@ -266,9 +265,9 @@ async fn dump(
             Some(CanEvent::Disconnected {
                 error, retry_in, ..
             }) => {
-                eprintln!("{interface}: {}", with_causes(&error));
+                eprintln!("{interface}: {}", Chain::new(&error));
                 if retry_in.is_none() {
-                    return Err(with_causes(&error));
+                    return Err(Chain::new(&error).to_string());
                 }
             }
             Some(_) => {}
@@ -311,7 +310,7 @@ async fn probe(interface: &Interface) -> Result<(), String> {
 fn list() -> Result<(), String> {
     println!("gs_usb");
     #[cfg(any(target_os = "macos", target_os = "windows"))]
-    for device in wslib_can_gsusb::devices().map_err(|e| format!("USB: {}", with_causes(&e)))? {
+    for device in wslib_can_gsusb::devices().map_err(|e| format!("USB: {}", Chain::new(&e)))? {
         let selector = device
             .serial
             .clone()
@@ -319,7 +318,7 @@ fn list() -> Result<(), String> {
         println!("  gsusb:{selector:<30} {}", device.product);
     }
     #[cfg(target_os = "linux")]
-    for found in wslib_can_gsusb::devices().map_err(|e| format!("sysfs: {}", with_causes(&e)))? {
+    for found in wslib_can_gsusb::devices().map_err(|e| format!("sysfs: {}", Chain::new(&e)))? {
         let device = &found.device;
         let interface = found
             .interface
@@ -343,7 +342,7 @@ fn list() -> Result<(), String> {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
         println!("PEAK");
-        for device in wslib_can_pcan::devices().map_err(|e| format!("USB: {}", with_causes(&e)))? {
+        for device in wslib_can_pcan::devices().map_err(|e| format!("USB: {}", Chain::new(&e)))? {
             let selector = device
                 .serial
                 .clone()
@@ -353,7 +352,7 @@ fn list() -> Result<(), String> {
     }
 
     println!("serial ports");
-    for port in wslib_serial::ports().map_err(|e| format!("serial ports: {}", with_causes(&e)))? {
+    for port in wslib_serial::ports().map_err(|e| format!("serial ports: {}", Chain::new(&e)))? {
         let usb = match &port.kind {
             wslib_serial::PortKind::Usb(usb) => format!(
                 "{:04x}:{:04x} {}",
