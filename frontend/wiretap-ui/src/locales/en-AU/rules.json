@@ -56,26 +56,26 @@
     "signalsCount_other": "{{count}} signals"
   },
   "bridges": {
-    "loading": "Loading bridges...",
+    "loading": "Loading bridges…",
     "add": "Add Bridge",
     "empty": "No bridges on device",
     "remove": "Remove bridge"
   },
   "transformers": {
-    "loading": "Loading transformers...",
+    "loading": "Loading transformers…",
     "add": "Add Transformer",
     "empty": "No transformers on device",
     "remove": "Remove transformer"
   },
   "generators": {
-    "loading": "Loading generators...",
+    "loading": "Loading generators…",
     "add": "Add Generator",
     "empty": "No generators on device",
     "remove": "Remove generator",
     "details": "{{period}}ms {{trigger}}"
   },
   "indicators": {
-    "loading": "Discovering indicators...",
+    "loading": "Discovering indicators…",
     "empty": "No LED indicators found on device",
     "paletteEditor": "Palette Editor",
     "refresh": "Refresh indicators",
@@ -120,7 +120,7 @@
     }
   },
   "frameDefs": {
-    "loading": "Loading frame definitions...",
+    "loading": "Loading frame definitions…",
     "add": "Add Frame Def",
     "empty": "No frame definitions on device",
     "remove": "Remove frame definition",
@@ -187,12 +187,12 @@
     },
     "clear": "Clear Indicator",
     "close": "Close",
-    "configuring": "Configuring...",
+    "configuring": "Configuring…",
     "apply": "Apply Trigger"
   },
   "paletteDialog": {
     "title": "Palette Editor",
-    "loading": "Loading palettes...",
+    "loading": "Loading palettes…",
     "noPalettes": "No palettes defined in board definition",
     "fields": {
       "palette": "Palette",
@@ -206,7 +206,7 @@
       "summary": "Signal start: {{id}} · {{count}} entries"
     },
     "cancel": "Cancel",
-    "uploading": "Uploading...",
+    "uploading": "Uploading…",
     "upload": "Upload to Device"
   },
   "userSignalDialog": {
@@ -422,7 +422,7 @@
       "indicators": "Failed to load indicators: {{error}}",
       "selectableSignals": "Failed to load selectable signals: {{error}}"
     },
-    "connecting": "Connecting to {{label}}...",
+    "connecting": "Connecting to {{label}}…",
     "connected": "Connected to {{label}}",
     "connectionFailed": "Connection failed: {{error}}",
     "adding": {
@@ -475,13 +475,13 @@
       "generator": "Generator {{id}} disabled"
     },
     "persist": {
-      "saving": "Saving configuration to NVS...",
+      "saving": "Saving configuration to NVS…",
       "saveAction": "Persist",
       "saved": "Configuration saved to NVS",
-      "loading": "Loading persisted configuration...",
+      "loading": "Loading persisted configuration…",
       "loadAction": "Load",
       "loaded": "Persisted configuration loaded",
-      "clearing": "Clearing persisted rules...",
+      "clearing": "Clearing persisted rules…",
       "clearAction": "Clear",
       "cleared": "Persisted rules cleared"
     },
@@ -509,7 +509,7 @@
     "go": "Go"
   },
   "signalCombobox": {
-    "placeholder": "Select signal...",
+    "placeholder": "Select signal…",
     "noMatches": "No matching signals",
     "noSignals": "No signals available",
     "tiers": {

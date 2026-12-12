@@ -33,7 +33,7 @@
     "by": "by Wired Square",
     "version": "Version {{version}}",
     "tagline": "the artist formerly known as CANdor",
-    "summary": "A cross-platform toolkit for analyzing, decoding, and discovering CAN (Controller Area Network) bus messages, with a focus on reverse-engineering energy storage and vehicle communication protocols.",
+    "summary": "A cross-platform toolkit for analysing, decoding, and discovering CAN (Controller Area Network) bus messages, with a focus on reverse-engineering energy storage and vehicle communication protocols.",
     "featuresTitle": "Features",
     "features": {
       "canAnalysis": "CAN bus analysis, decoding, and discovery",
@@ -346,11 +346,11 @@
       },
       "html-screen": {
         "label": "HTML (Screen Optimised)",
-        "description": "Rich HTML with dark theme colors and styling"
+        "description": "Rich HTML with dark theme colours and styling"
       },
       "html-print": {
         "label": "HTML (Print Optimised)",
-        "description": "Light theme HTML optimized for printing or PDF export"
+        "description": "Light theme HTML optimised for printing or PDF export"
       },
       "json": {
         "label": "JSON",
@@ -387,7 +387,7 @@
     },
     "protocol": "Protocol",
     "firstRowHeader": "First row is a header",
-    "loadingPreview": "Loading preview...",
+    "loadingPreview": "Loading preview…",
     "raw": "Raw",
     "preview": "Preview",
     "timestampUnit": "Timestamp unit",
@@ -411,7 +411,7 @@
       "noDataColumns": "No data columns assigned — frames will be imported with empty payloads"
     },
     "importingFile": "Importing file {{current}} of {{total}}: {{filename}}",
-    "importing": "Importing...",
+    "importing": "Importing…",
     "import": "Import",
     "importN": "Import {{count}} Files",
     "complete": "Import Complete",
@@ -467,12 +467,12 @@
     "actions": {
       "leave": "Leave",
       "leaveTooltip": "Leave session and reset selection",
-      "loadingFrom": "Loading from {{profile}}...",
+      "loadingFrom": "Loading from {{profile}}…",
       "connect": "Connect",
       "restart": "Restart",
       "restartTooltip": "Restart session with updated configuration",
       "selectRealtime": "Select real-time sources to connect",
-      "importing": "Importing...",
+      "importing": "Importing…",
       "import": "Import",
       "join": "Join",
       "resumeJoin": "Resume and Join",
@@ -536,8 +536,8 @@
       "tagBus": "Frames from this device will be tagged with the selected bus number."
     },
     "busConfig": {
-      "probing": "Probing...",
-      "probingNamed": "Probing {{name}}...",
+      "probing": "Probing…",
+      "probingNamed": "Probing {{name}}…",
       "duplicateBusTooltip": "Another source uses this bus number",
       "configLockedTooltip": "Config locked - source in use by multiple sessions",
       "duplicateWarning": "Duplicate bus numbers may cause confusion",

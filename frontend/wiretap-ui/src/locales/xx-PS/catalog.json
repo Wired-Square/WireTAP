@@ -669,7 +669,7 @@
     "inheritOptionLE": "⟦Inherit (Little Endian)⟧",
     "inheritOptionBE": "⟦Inherit (Big Endian)⟧",
     "byteOrderNotSet": "⟦Not set⟧",
-    "notesPlaceholder": "⟦Optional notes about this signal...⟧",
+    "notesPlaceholder": "⟦Optional notes about this signal…⟧",
     "bitPreview": "⟦Bit Preview⟧",
     "cancel": "⟦Cancel⟧",
     "updateButton": "⟦Update Signal⟧",
@@ -904,10 +904,10 @@
   },
   "shared": {
     "notes": "⟦Notes⟧",
-    "notesPlaceholderNode": "⟦Optional notes about this node...⟧",
-    "notesPlaceholderCase": "⟦Optional notes about this case...⟧",
-    "notesPlaceholderMux": "⟦Optional notes about this mux...⟧",
-    "notesPlaceholderChecksum": "⟦Optional notes about this checksum...⟧",
+    "notesPlaceholderNode": "⟦Optional notes about this node…⟧",
+    "notesPlaceholderCase": "⟦Optional notes about this case…⟧",
+    "notesPlaceholderMux": "⟦Optional notes about this mux…⟧",
+    "notesPlaceholderChecksum": "⟦Optional notes about this checksum…⟧",
     "bigEndian": "⟦Big Endian⟧",
     "littleEndian": "⟦Little Endian⟧",
     "fieldName": "⟦Field name⟧",
@@ -1013,12 +1013,12 @@
       "html-screen": {
         "name": "⟦HTML Report (Screen)⟧",
         "option": "⟦HTML Report - Screen (.html)⟧",
-        "description": "⟦Rich HTML with dark theme colors and styling. Best for viewing on screen.⟧"
+        "description": "⟦Rich HTML with dark theme colours and styling. Best for viewing on screen.⟧"
       },
       "html-print": {
         "name": "⟦HTML Report (Print)⟧",
         "option": "⟦HTML Report - Print (.html)⟧",
-        "description": "⟦Light theme HTML optimized for printing or PDF export via browser print.⟧"
+        "description": "⟦Light theme HTML optimised for printing or PDF export via browser print.⟧"
       },
       "markdown": {
         "name": "⟦Markdown Report⟧",
@@ -1036,7 +1036,7 @@
     "muxExtendedHint": "⟦Uses SG_MUL_VAL_ section with mNM notation for nested multiplexors. Best for modern tools.⟧",
     "muxFlattened": "⟦Flattened (Legacy)⟧",
     "muxFlattenedHint": "⟦Flattens nested mux into composite values. Compatible with older tools.⟧",
-    "saving": "⟦Saving...⟧"
+    "saving": "⟦Saving…⟧"
   },
   "configDialog": {
     "title": "⟦Catalog Configuration⟧",

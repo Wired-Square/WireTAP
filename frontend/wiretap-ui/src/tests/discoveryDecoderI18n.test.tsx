@@ -21,7 +21,7 @@ describe("Discovery and Decoder labels", () => {
     document.body.append(host);
     root = createRoot(host);
     act(() => root!.render(<AnalysisProgressDialog isOpen frameCount={12} toolName="Payload Changes" />));
-    expect(document.body.textContent).toContain("Running Payload Changes analysis...");
+    expect(document.body.textContent).toContain("Running Payload Changes analysis…");
   });
 
   it("pluralises the frame picker's varying-length warning", () => {
