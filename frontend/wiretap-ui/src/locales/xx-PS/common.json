@@ -21,7 +21,7 @@
     "ingest": "⟦Ingest⟧",
     "copyToClipboard": "⟦Copy to clipboard⟧",
     "retry": "⟦Retry⟧",
-    "saveAs": "⟦Save As...⟧"
+    "saveAs": "⟦Save As…⟧"
   },
   "states": {
     "loading": "⟦Loading…⟧",
@@ -30,7 +30,7 @@
     "notConnected": "⟦Not connected⟧",
     "empty": "⟦Empty⟧",
     "copied": "⟦Copied!⟧",
-    "loadingLayout": "⟦Loading layout...⟧"
+    "loadingLayout": "⟦Loading layout…⟧"
   },
   "errors": {
     "generic": "⟦Something went wrong⟧",
@@ -225,7 +225,7 @@
   },
   "baudRate": {
     "placeholder": "⟦Baud rate⟧",
-    "custom": "⟦Custom...⟧",
+    "custom": "⟦Custom…⟧",
     "presets": "⟦Presets⟧",
     "switchBack": "⟦Switch back to preset list⟧"
   },
@@ -270,7 +270,7 @@
     "play": "⟦Play⟧",
     "pausePlayback": "⟦Pause playback⟧",
     "pause": "⟦Pause⟧",
-    "streaming": "⟦Streaming...⟧",
+    "streaming": "⟦Streaming…⟧",
     "live": "⟦Live⟧",
     "from": "⟦From:⟧",
     "to": "⟦To:⟧"
@@ -305,7 +305,7 @@
   },
   "findBar": {
     "placeholderCatalog": "⟦Search id or signal name…⟧",
-    "placeholderText": "⟦Find in text...⟧",
+    "placeholderText": "⟦Find in text…⟧",
     "placeholderFrames": "⟦Find in frames…⟧",
     "noResults": "⟦No results⟧",
     "currentOfTotal": "⟦{{current}}/{{total}}⟧",

@@ -211,24 +211,22 @@ pub async fn delete_device(app: AppHandle, profile_id: String) -> Result<(), Str
 /// inseparable: the profile has to be written before the source respawns, or the
 /// device comes back on the settings it just replaced. Nothing in a running
 /// source can be re-tuned in place — a bitrate or a baud rate is fixed when the
-/// port opens — so the source is dropped and re-established. The session id does
-/// not change, so every app watching it stays attached and simply sees the
+/// port opens — so each source is dropped and re-established. The session ids do
+/// not change, so every app watching them stays attached and simply sees the
 /// device reconnect.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn reconfigure_device(
     app: AppHandle,
     profile_id: String,
     connection: HashMap<String, ConnValue>,
-    session_id: Option<String>,
+    session_ids: Vec<String>,
 ) -> Result<(), DeviceWriteError> {
     rewrite(&app, &profile_id, |p| IOProfile { connection, ..p }).await?;
-    match session_id {
-        Some(id) => {
-            let rebuild = || crate::sessions::saved_profile_reader(&app, &id, &profile_id);
-            Ok(crate::io::reload_session_source(&id, &profile_id, rebuild).await?)
-        }
-        None => Ok(()),
+    for id in session_ids {
+        let rebuild = || crate::sessions::saved_profile_reader(&app, &id, &profile_id);
+        crate::io::reload_session_source(&id, &profile_id, rebuild).await?;
     }
+    Ok(())
 }
 
 #[cfg(test)]

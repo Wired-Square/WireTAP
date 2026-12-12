@@ -89,9 +89,9 @@
       "closeFind": "⟦Close find (Escape)⟧"
     },
     "empty": {
-      "loading": "⟦Loading frames...⟧",
+      "loading": "⟦Loading frames…⟧",
       "noneInCapture": "⟦No frames in capture⟧",
-      "waiting": "⟦Waiting for frames...⟧"
+      "waiting": "⟦Waiting for frames…⟧"
     }
   },
   "modbusView": {
@@ -442,8 +442,8 @@
     "devicesFound_one": "⟦{{count}} device found⟧",
     "devicesFound_other": "⟦{{count}} devices found⟧",
     "identified": "⟦({{count}} identified via FC43)⟧",
-    "scanning": "⟦Scanning...⟧",
-    "connecting": "⟦Connecting to device...⟧",
+    "scanning": "⟦Scanning…⟧",
+    "connecting": "⟦Connecting to device…⟧",
     "noResults": "⟦No results found⟧",
     "cancel": "⟦Cancel⟧",
     "close": "⟦Close⟧",
@@ -470,7 +470,7 @@
   "serialAnalysis": {
     "runPrompt": "⟦Run Serial Analysis tools to see results⟧",
     "framingTitle": "⟦Framing Detection Results⟧",
-    "framingByteCount": "⟦Analyzed {{count}} raw bytes⟧",
+    "framingByteCount": "⟦Analysed {{count}} raw bytes⟧",
     "summary": "⟦Summary⟧",
     "detectedFramingTitle": "⟦Detected Framing Modes⟧",
     "appliedCount": "⟦1 applied⟧",
@@ -490,7 +490,7 @@
     "nextStep2": "⟦Review the framed data in the \"Framed Bytes\" tab⟧",
     "nextStep3": "⟦Run analysis again to identify ID bytes and checksums⟧",
     "frameStructureTitle": "⟦Frame Structure Analysis⟧",
-    "framesAnalyzed": "⟦Analyzed {{count}} frames⟧",
+    "framesAnalyzed": "⟦Analysed {{count}} frames⟧",
     "lengthRange": "⟦({{min}}–{{max}} bytes)⟧",
     "lengthFixed": "⟦({{count}} bytes)⟧",
     "candidateIdBytes": "⟦Candidate ID Bytes⟧",
@@ -534,7 +534,7 @@
       "noZeroAddress": "⟦No zero address (typical for device IDs)⟧"
     },
     "notes": {
-      "noFrames": "⟦No frames to analyze⟧",
+      "noFrames": "⟦No frames to analyse⟧",
       "varyingLength": "⟦Varying length: {{min}}–{{max}} bytes⟧",
       "fixedLength_one": "⟦Fixed length: {{count}} byte⟧",
       "fixedLength_other": "⟦Fixed length: {{count}} bytes⟧",
@@ -581,15 +581,15 @@
     "framingModeTitle": "⟦Framing Mode⟧",
     "frameIdExtractionTitle": "⟦Configure Frame ID Extraction⟧",
     "sourceAddressExtractionTitle": "⟦Configure Source Address Extraction⟧",
-    "loading": "⟦Loading...⟧",
-    "waitingForData": "⟦Waiting for serial data...⟧",
+    "loading": "⟦Loading…⟧",
+    "waitingForData": "⟦Waiting for serial data…⟧",
     "headerTime": "⟦Time⟧",
     "headerBus": "⟦Bus⟧",
     "headerHex": "⟦Hex⟧",
     "headerAscii": "⟦ASCII⟧",
     "live": "⟦LIVE⟧",
     "byteCount": "⟦{{count}} bytes⟧",
-    "loadingFrames": "⟦Loading frames...⟧",
+    "loadingFrames": "⟦Loading frames…⟧",
     "framingAccepted": "⟦Framing accepted - data moved to Discovery⟧",
     "applyFramingHint": "⟦Apply framing to see frames here⟧",
     "extractionTooltipBytes": "⟦Bytes [{{start}}:{{end}}], {{endian}}⟧",
@@ -705,13 +705,13 @@
   },
   "filteredTab": {
     "none": "⟦No filtered frames. All discovered frame IDs are currently selected.⟧",
-    "loading": "⟦Loading filtered frames...⟧",
+    "loading": "⟦Loading filtered frames…⟧",
     "empty": "⟦No filtered frames to display⟧"
   },
   "analysisProgress": {
-    "title": "⟦Analyzing Frames⟧",
+    "title": "⟦Analysing Frames⟧",
     "framesProcessed": "⟦frames being processed⟧",
-    "running": "⟦Running <tool>{{tool}}</tool> analysis...⟧"
+    "running": "⟦Running <tool>{{tool}}</tool> analysis…⟧"
   },
   "toolPanels": {
     "changes": {
@@ -725,7 +725,7 @@
     },
     "serialFraming": {
       "title": "⟦Detect Framing Protocol⟧",
-      "description": "⟦Analyze {{bytes}} raw bytes to identify the framing protocol.⟧",
+      "description": "⟦Analyse {{bytes}} raw bytes to identify the framing protocol.⟧",
       "willTest": "⟦Will test for:⟧",
       "slip": "⟦SLIP framing (0xC0 delimiter with escapes)⟧",
       "modbusRtu": "⟦Modbus RTU (CRC-16 validation)⟧",
@@ -733,8 +733,8 @@
       "afterDetecting": "⟦After detecting framing, apply it to get frames for payload analysis.⟧"
     },
     "serialPayload": {
-      "title": "⟦Analyze Frame Structure⟧",
-      "description": "⟦Analyze {{frames}} frames to identify payload structure.⟧",
+      "title": "⟦Analyse Frame Structure⟧",
+      "description": "⟦Analyse {{frames}} frames to identify payload structure.⟧",
       "willIdentify": "⟦Will identify:⟧",
       "idBytes": "⟦Candidate ID byte positions (frame type identifiers)⟧",
       "sourceAddress": "⟦Candidate source address positions⟧",

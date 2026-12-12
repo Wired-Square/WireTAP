@@ -16,19 +16,19 @@ import { create } from "@wired-square/store/react";
 
 export interface DeviceEditRequest {
   profileId: string;
-  /** The live session to reconnect, if the device is streaming. */
-  sessionId: string | null;
+  /** The live sessions to reconnect. */
+  sessionIds: string[];
 }
 
 interface DeviceEditorState {
   request: DeviceEditRequest | null;
   /** Open the device settings dialog. */
-  open: (profileId: string, sessionId?: string | null) => void;
+  open: (profileId: string, sessionIds?: string[]) => void;
   close: () => void;
 }
 
 export const useDeviceEditorStore = create<DeviceEditorState>((set) => ({
   request: null,
-  open: (profileId, sessionId = null) => set({ request: { profileId, sessionId } }),
+  open: (profileId, sessionIds = []) => set({ request: { profileId, sessionIds } }),
   close: () => set({ request: null }),
 }));

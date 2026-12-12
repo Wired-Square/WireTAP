@@ -18,7 +18,7 @@
     "manualPort": "Port",
     "manualIpPlaceholder": "192.168.1.100",
     "connect": "Connect",
-    "connecting": "...",
+    "connecting": "…",
     "errors": {
       "addressRequired": "Please enter an IP address",
       "invalidPort": "Please enter a valid port number (1–65535)",
@@ -80,7 +80,7 @@
       "frameLinkPort": "port"
     },
     "connect": "Connect",
-    "connecting": "Connecting...",
+    "connecting": "Connecting…",
     "connectViaBle": "Connect via BLE",
     "connectViaIp": "Connect via IP"
   },
@@ -97,7 +97,7 @@
     "wpa2Psk": "WPA2-PSK",
     "open": "Open",
     "deleteAll": "Delete All Credentials",
-    "deleting": "Deleting...",
+    "deleting": "Deleting…",
     "provision": "Provision",
     "back": "Back",
     "deviceFallback": "Device",
@@ -116,7 +116,7 @@
     "failed": "Provisioning failed",
     "retry": "Retry",
     "back": "Back",
-    "writingCredentials": "Writing credentials to device...",
+    "writingCredentials": "Writing credentials to device…",
     "credentialsSaved": "Credentials saved. Waiting for the device to connect…",
     "steps": {
       "writingSsid": "Writing SSID",
@@ -146,7 +146,7 @@
     "provisionAnother": "Provision Another",
     "firmwareUpgrade": "Firmware Upgrade",
     "continueToUpgrade": "Continue to Firmware Upgrade",
-    "connecting": "Connecting...",
+    "connecting": "Connecting…",
     "failedTitle": "Provisioning Failed",
     "retry": "Retry",
     "connectionLost": "Connection to device was lost. Please reconnect."
@@ -248,7 +248,7 @@
     "cancel": "Cancel",
     "fallbackName": "FrameLink",
     "noAddress": "No device address available",
-    "probing": "Probing device...",
+    "probing": "Probing device…",
     "boardLabel": "Board: {{name}}",
     "boardRevision": " rev {{revision}}",
     "interfacesHeading": "Interfaces ({{count}})",

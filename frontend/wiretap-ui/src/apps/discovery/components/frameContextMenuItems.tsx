@@ -92,9 +92,10 @@ const COLUMN_TOGGLES = [
 export function useColumnVisibilityMenuItems(): ContextMenuItem[] {
   const { t } = useTranslation("discovery");
   const toggles = useDiscoveryUIStore(useShallow((s) => COLUMN_TOGGLES.map(([, , toggle]) => s[toggle])));
+  const shown = useDiscoveryUIStore(useShallow((s) => COLUMN_TOGGLES.map(([, column]) => s[column])));
   return useMemo(
-    () => COLUMN_TOGGLES.map(([labelKey], i) => ({ label: t(labelKey), onClick: toggles[i] })),
-    [toggles, t],
+    () => COLUMN_TOGGLES.map(([labelKey], i) => ({ label: t(labelKey), checked: shown[i], onClick: toggles[i] })),
+    [toggles, shown, t],
   );
 }
 

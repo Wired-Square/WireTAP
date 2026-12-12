@@ -539,7 +539,7 @@ export function IOSessionControls({
                       key={entry.profileId}
                       onClick={() => {
                         menu.close();
-                        openDeviceSettings(entry.profileId, isStreaming ? sessionId ?? null : null);
+                        openDeviceSettings(entry.profileId, isStreaming && sessionId ? [sessionId] : []);
                       }}
                       title={t("session.interfaceSettings", { name: entry.label })}
                       className={`group flex items-center gap-1.5 justify-end -mr-1.5 px-1.5 py-1 ${roundedDefault} hover:bg-hover transition-colors text-right`}

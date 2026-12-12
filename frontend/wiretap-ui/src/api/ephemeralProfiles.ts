@@ -56,19 +56,19 @@ export async function listEphemeralProfiles(): Promise<IOProfile[]> {
  * The backend owns the whole operation — defaults, validation, splitting
  * secrets into the keyring, writing the profile wherever it lives, then dropping
  * and re-establishing the live source so it picks the new settings up. The
- * session id is unchanged, so apps watching it stay attached and simply see the
- * device reconnect. Rejects with a `DeviceWriteError`.
+ * session ids are unchanged, so apps watching them stay attached and simply see
+ * the device reconnect. Rejects with a `DeviceWriteError`.
  *
- * @param sessionId  The live session to reconnect, if there is one.
+ * @param sessionIds  The live sessions to reconnect.
  */
 export async function reconfigureDevice(
   profileId: string,
   connection: Record<string, unknown>,
-  sessionId?: string | null,
+  sessionIds: string[] = [],
 ): Promise<void> {
   return invoke<void>("reconfigure_device", {
     profile_id: profileId,
     connection,
-    session_id: sessionId ?? null,
+    session_ids: sessionIds,
   });
 }

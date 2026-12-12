@@ -167,7 +167,7 @@ describe("Test Pattern, Serial, Rules and Dashboard labels", () => {
         <BitGrid payloadBytes={1} signals={[]} ownerMap={[]} selectionAnchor={null} selectedSignalIndex={null} onBitClick={() => {}} onByteClick={() => {}} scrollToByte={null} />
       </>,
     );
-    expect(document.querySelector('[placeholder="⟦Select signal...⟧"]')).not.toBeNull();
+    expect(document.querySelector('[placeholder="⟦Select signal…⟧"]')).not.toBeNull();
     expect(text).toContain("⟦No signals defined. Click bits in the grid to add signals.⟧");
     expect(text).toContain("⟦Byte⟧");
   });

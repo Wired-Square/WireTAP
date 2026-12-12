@@ -362,8 +362,8 @@ export interface SessionStore {
   getSession: (sessionId: string) => Session | undefined;
   /** Check if profile is in use by any session */
   isProfileInUse: (profileId: string) => boolean;
-  /** Get session for a profile (if one exists) */
-  getSessionForProfile: (profileId: string) => Session | undefined;
+  /** Every connected session holding the profile. */
+  getSessionsForProfile: (profileId: string) => Session[];
   /** Running while any session holding the profile runs; stopped only when all have stopped. */
   getProfileIoState: (profileId: string) => IOStateType | undefined;
   /** Whether any session holding the profile replays its capture. */
@@ -1143,8 +1143,8 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       (s) => s && s.profileId === profileId && s.lifecycleState === "connected"
     ),
 
-  getSessionForProfile: (profileId) =>
-    Object.values(get().sessions).find(
+  getSessionsForProfile: (profileId) =>
+    Object.values(get().sessions).filter(
       (s) => s && s.profileId === profileId && s.lifecycleState === "connected"
     ),
 

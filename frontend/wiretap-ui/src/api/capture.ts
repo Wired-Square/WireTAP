@@ -469,6 +469,11 @@ export async function getLineChunkGapUs(profileId: string | null): Promise<numbe
   return invoke("get_line_chunk_gap_us", { profile_id: profileId });
 }
 
+/** One character's time at `baud`, framed as this profile's line is (8N1 without one). */
+export async function getLineByteTimeUs(profileId: string | null, baud: number): Promise<number> {
+  return invoke("get_line_byte_time_us", { profile_id: profileId, baud });
+}
+
 /**
  * Get the total byte count from the active capture.
  */

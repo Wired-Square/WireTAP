@@ -81,6 +81,30 @@ pub async fn get_line_chunk_gap_us(app: AppHandle, profile_id: Option<String>) -
     line_chunk_gap(line).as_micros() as u64
 }
 
+/// One character's time at `baud` with this line's framing (8N1 without one), to the
+/// nearest microsecond.
+fn line_byte_time_us(line: Option<wslib_serial::LineSettings>, baud: u32) -> u64 {
+    let bits = line.map_or(EIGHT_N_ONE.bits_per_char(), |line| line.bits_per_char());
+    (u64::from(bits) * 1_000_000 + u64::from(baud) / 2) / u64::from(baud.max(1))
+}
+
+const EIGHT_N_ONE: wslib_serial::LineSettings = wslib_serial::LineSettings {
+    baud: 0,
+    data_bits: 8,
+    parity: wslib_serial::Parity::None,
+    stop_bits: 1,
+};
+
+/// The Byte view calculator's character time at a baud the user picked, framed as this
+/// profile's line is.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn get_line_byte_time_us(app: AppHandle, profile_id: Option<String>, baud: u32) -> u64 {
+    let line = profile_id
+        .and_then(|id| crate::settings::profile_by_id(&app, &id).ok())
+        .and_then(|profile| profile.line_settings().ok());
+    line_byte_time_us(line, baud)
+}
+
 async fn bytes_page(capture_id: &str, offset: usize, limit: usize, chunk_gap_us: Option<u64>) -> Result<PaginatedBytesResponse, String> {
     let (bytes, total_count) = capture_store::get_capture_bytes_paginated(capture_id, offset, limit).await?;
     Ok(PaginatedBytesResponse {
@@ -886,5 +910,33 @@ mod line_chunk_gap_tests {
     fn a_fast_or_unknown_line_chunks_after_a_millisecond() {
         assert_eq!(line_chunk_gap(Some(eight_n_one(921_600))).as_micros(), 1000);
         assert_eq!(line_chunk_gap(None).as_micros(), 1000);
+    }
+
+    /// The retired TypeScript calculator's 8N1 answers, taken before it was deleted.
+    const TS_8N1_BYTE_TIMES_US: [(u32, u64); 12] = [
+        (300, 33333), (1200, 8333), (2400, 4167), (4800, 2083), (9600, 1042), (19200, 521),
+        (38400, 260), (57600, 174), (115200, 87), (230400, 43), (460800, 22), (921600, 11),
+    ];
+
+    #[test]
+    fn an_8n1_line_takes_ten_bit_times_a_character() {
+        for (baud, us) in TS_8N1_BYTE_TIMES_US {
+            assert_eq!(
+                line_byte_time_us(Some(eight_n_one(19200)), baud),
+                us,
+                "{baud} baud"
+            );
+            assert_eq!(line_byte_time_us(None, baud), us, "{baud} baud, no line");
+        }
+    }
+
+    #[test]
+    fn parity_and_stop_bits_lengthen_a_character() {
+        let line = |parity, stop_bits| {
+            LineSettings::parse(19200, None, Some(stop_bits), Some(parity)).unwrap()
+        };
+        assert_eq!(line_byte_time_us(Some(line("even", 1)), 9600), 1146);
+        assert_eq!(line_byte_time_us(Some(line("none", 2)), 9600), 1146);
+        assert_eq!(line_byte_time_us(Some(line("odd", 2)), 9600), 1250);
     }
 }
