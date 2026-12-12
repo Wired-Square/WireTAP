@@ -41,7 +41,7 @@ export default function DeviceSettingsDialog() {
     <DeviceSettingsForm
       key={profile.id}
       profile={profile}
-      sessionId={request.sessionId}
+      sessionIds={request.sessionIds}
       onClose={close}
     />
   );
@@ -49,11 +49,11 @@ export default function DeviceSettingsDialog() {
 
 function DeviceSettingsForm({
   profile,
-  sessionId,
+  sessionIds,
   onClose,
 }: {
   profile: IOProfile;
-  sessionId: string | null;
+  sessionIds: string[];
   onClose: () => void;
 }) {
   const { t } = useTranslation("dialogs");
@@ -67,7 +67,7 @@ function DeviceSettingsForm({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const isLive = !!sessionId;
+  const isLive = sessionIds.length > 0;
   const conn = draft.connection as Record<string, unknown>;
 
   const updateConnectionField = useCallback((key: string, value: ConnectionFieldValue) => {
@@ -89,7 +89,7 @@ function DeviceSettingsForm({
     profile: draft,
     // Probing opens the port, which a streaming session holds exclusively — it
     // would fail on every keystroke pause and report a working device as down.
-    active: !sessionId,
+    active: !isLive,
     platform,
     probeProfileId: profile.id,
     onUpdateConnectionField: updateConnectionField as (key: string, value: unknown) => void,
@@ -101,14 +101,14 @@ function DeviceSettingsForm({
     setError(null);
     setBusy(true);
     try {
-      await reconfigureDevice(profile.id, draft.connection as Record<string, unknown>, sessionId);
+      await reconfigureDevice(profile.id, draft.connection as Record<string, unknown>, sessionIds);
       onClose();
     } catch (e) {
       setError(describeWriteError(e));
     } finally {
       setBusy(false);
     }
-  }, [profile.id, draft, sessionId, onClose, describeWriteError]);
+  }, [profile.id, draft, sessionIds, onClose, describeWriteError]);
 
   return (
     <Dialog isOpen onClose={busy ? undefined : onClose} size="lg">

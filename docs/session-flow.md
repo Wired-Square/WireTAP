@@ -514,13 +514,13 @@ Changing a device's connection parameters — bitrate, baud rate, 8N1, host, por
 [`io::profiles::reconfigure_device`](../crates/wiretap-app/src/io/profiles.rs):
 
 ```
-reconfigure_device(profile_id, connection, session_id?)
+reconfigure_device(profile_id, connection, session_ids)
         │
         ├─ apply_defaults, validate       blanks filled; refused as on create
         ├─ credentials::split_secrets     saved profiles: secrets → keyring, markers stay
         ├─ write                          settings.json, or the ephemeral registry
         ├─ clear_probe_cache              the id is unchanged; the device may not be
-        └─ reload_session_source          if a session is streaming it
+        └─ reload_session_source          for each session given
 ```
 
 The steps are inseparable, which is why it is one command rather than a frontend
@@ -541,12 +541,13 @@ Two surfaces open this, both landing on the same command:
 
 - **The session menu's interface rows** ([SessionControls](../frontend/wiretap-ui/src/components/SessionControls.tsx)),
   one row per interface, so a multi-bus session needs no "which device?" step.
-- **The pencil on a device row** in the source picker.
+- **The pencil on a device row** in the source picker, which reconnects every
+  session holding the device.
 
 Both open [DeviceSettingsDialog](../frontend/wiretap-ui/src/dialogs/DeviceSettingsDialog.tsx), hosted
 once at the app root and driven by `deviceEditorStore`. It dispatches globally
 rather than taking a prop because the action is app-agnostic — the backend does
-the whole thing from `(profileId, sessionId)` — and the alternative is a prop
+the whole thing from `(profileId, sessionIds)` — and the alternative is a prop
 threaded through six app top bars.
 [DeviceEditor](../frontend/wiretap-ui/src/dialogs/io-source-picker/DeviceEditor.tsx) inside the
 picker is **creation only**; it needs the kind selector, the name and the connect

@@ -235,7 +235,7 @@ export default function IoSourcePickerDialog({
 
   // Get session helpers from session store
   const isProfileInUse = useSessionStore((s) => s.isProfileInUse);
-  const getSessionForProfile = useSessionStore((s) => s.getSessionForProfile);
+  const getSessionsForProfile = useSessionStore((s) => s.getSessionsForProfile);
   const getProfileIoState = useSessionStore((s) => s.getProfileIoState);
   const isProfileCapture = useSessionStore((s) => s.isProfileCapture);
   const startSession = useSessionStore((s) => s.startSession);
@@ -410,8 +410,6 @@ export default function IoSourcePickerDialog({
   // start new sessions. The Join button only appears for explicitly selected sessions.
   const isCheckedProfileLive = checkedMultiSourceSession !== null;
 
-  // Get the session for the checked profile (if any) to check its state
-  const checkedProfileSession = checkedSourceId ? getSessionForProfile(checkedSourceId) : undefined;
   const isCheckedProfileStopped = checkedSourceId ? getProfileIoState(checkedSourceId) === "stopped" : false;
   const isCheckedProfileCapture = checkedSourceId ? isProfileCapture(checkedSourceId) : false;
 
@@ -894,17 +892,16 @@ export default function IoSourcePickerDialog({
 
   // Handle Resume button - start a stopped session and join it
   const handleStartClick = async () => {
-    if (checkedProfileSession) {
-      try {
-        await startSession(checkedProfileSession.id);
-        // After starting, join the session
-        if (onJoinSession && checkedSourceId) {
-          onJoinSession(checkedSourceId);
-        }
-        onClose();
-      } catch (e) {
-        console.error("Failed to start session:", e);
+    const sessions = checkedSourceId ? getSessionsForProfile(checkedSourceId) : [];
+    if (sessions.length === 0) return;
+    try {
+      await Promise.all(sessions.map((s) => startSession(s.id)));
+      if (onJoinSession && checkedSourceId) {
+        onJoinSession(checkedSourceId);
       }
+      onClose();
+    } catch (e) {
+      console.error("Failed to start session:", e);
     }
   };
 
@@ -936,7 +933,7 @@ export default function IoSourcePickerDialog({
   // ── Device editor commits ──────────────────────────────────────────────────
 
   /**
-   * Start a session on `profileId`, first dropping the session held by
+   * Start a session on `profileId`, first dropping every session holding
    * `replaceSessionFor` (if any). Nothing in the backend can change a bitrate or
    * a baud rate on a running source, so a changed device means
    * destroy-and-recreate.
@@ -946,8 +943,7 @@ export default function IoSourcePickerDialog({
    * saved device's — and it must go, or two sessions fight over one adapter.
    */
   const startDeviceSession = async (profileId: string, replaceSessionFor: string | null) => {
-    const existing = replaceSessionFor ? getSessionForProfile(replaceSessionFor) : undefined;
-    if (existing) {
+    for (const existing of replaceSessionFor ? getSessionsForProfile(replaceSessionFor) : []) {
       try {
         await destroyReaderSession(existing.id);
       } catch (e) {
@@ -972,7 +968,7 @@ export default function IoSourcePickerDialog({
     // The shared device-settings dialog, the same one the session menu opens:
     // one surface, one meaning, and a reconnect that keeps the session id
     // instead of destroying and re-creating the session as this dialog would.
-    openDeviceSettings(profileId, getSessionForProfile(profileId)?.id ?? null);
+    openDeviceSettings(profileId, getSessionsForProfile(profileId).map((s) => s.id));
   };
 
   const handleDiscardDevice = async (profileId: string) => {
@@ -1047,12 +1043,12 @@ export default function IoSourcePickerDialog({
     // this is one loop rather than a single-select branch beside a multi one.
     for (const profileId of selectedSourceIds) {
       if (profileId === CSV_EXTERNAL_ID) continue;
-      const session = getSessionForProfile(profileId);
-      if (!session) continue;
-      try {
-        await unregisterSessionSubscriber(session.id, subscriberId);
-      } catch (e) {
-        console.error(`Failed to unregister from session for ${profileId}:`, e);
+      for (const session of getSessionsForProfile(profileId)) {
+        try {
+          await unregisterSessionSubscriber(session.id, subscriberId);
+        } catch (e) {
+          console.error(`Failed to unregister from session for ${profileId}:`, e);
+        }
       }
     }
 
