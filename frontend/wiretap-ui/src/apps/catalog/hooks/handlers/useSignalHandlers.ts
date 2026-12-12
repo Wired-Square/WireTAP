@@ -14,6 +14,7 @@ import { validateSignalWs, validateChecksumWs } from "../../../../api/catalog";
 import type { SignalFields } from "../../../../types/catalogEdit";
 import type { FrameChecksum, Signal } from "../../../../types/catalogModel";
 import { NEW_SIGNAL_FIELDS } from "../useCatalogForms";
+import { frameAt } from "../../model";
 import { showRefusal } from "./refusal";
 
 export interface UseSignalHandlersParams {
@@ -62,6 +63,7 @@ export function useSignalHandlers({
 }: UseSignalHandlersParams) {
   // Store selectors
   const catalogContent = useCatalogEditorStore((s) => s.content.toml);
+  const catalog = useCatalogEditorStore((s) => s.tree.catalog);
   const setToml = useCatalogEditorStore((s) => s.setToml);
 
   const dialogPayload = useCatalogEditorStore((s) => s.ui.dialogPayload);
@@ -176,7 +178,7 @@ export function useSignalHandlers({
   };
 
   const handleSaveChecksum = async (checksumData: ChecksumData, checksumsParentPath: string[], editingIndex: number | null) => {
-    const errors = await validateChecksumWs(checksumData);
+    const errors = await validateChecksumWs({ ...checksumData, frameLength: frameAt(catalog, checksumsParentPath)?.length });
     if (errors.length > 0) {
       setValidation(errors);
       return;
