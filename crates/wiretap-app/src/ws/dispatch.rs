@@ -2424,6 +2424,38 @@ bit_length = 8
         assert_eq!(cleared, FrameInventoryMsg { reset: true, rows: Vec::new() });
     }
 
+    #[tokio::test]
+    async fn a_session_recreated_under_its_id_is_sent_its_new_captures_frames() {
+        use crate::io::test_source::TestSource;
+        use crate::ws::server::outbox;
+        const CHANNEL: u8 = 218;
+        let session = "f_recreated-offset";
+        let _db = crate::capture_db::use_own_database();
+        let open = || async {
+            crate::io::create_session(session.into(), Box::new(TestSource::new(session)), None, None, None, vec![]).await;
+            crate::capture_store::create_session_capture(session, CaptureKind::Frames, session.to_string());
+        };
+        let append = |count: u64| {
+            crate::capture_db::wait(crate::capture_store::append_frames_to_session(
+                session,
+                (0..count).map(|t| can(0x100, t, vec![0; 8])).collect(),
+            ))
+        };
+        open().await;
+        outbox::subscribe(session, CHANNEL);
+        reset_frame_offset(session);
+        append(3);
+        send_new_frames(session);
+        outbox::sent(CHANNEL, MsgType::FrameData);
+
+        crate::io::destroy_session(session, false).await.unwrap();
+        open().await;
+        append(1);
+        send_new_frames(session);
+
+        assert_eq!(outbox::sent(CHANNEL, MsgType::FrameData).len(), 1, "the recreated session's first frame was sent");
+    }
+
     const HEADERED: &str = r#"
 [meta]
 name = "headered"
