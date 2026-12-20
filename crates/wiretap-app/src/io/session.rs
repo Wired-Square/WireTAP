@@ -2158,7 +2158,11 @@ mod tests {
             id: format!("{session_id}-device"),
             name: "Virtual".into(),
             kind: "virtual".into(),
-            connection: [("traffic_type".to_string(), "can".into())].into(),
+            connection: serde_json::from_value(serde_json::json!({
+                "traffic_type": "can",
+                "interfaces": [{ "bus": 0, "signal_generator": true, "frame_rate_hz": 200.0 }],
+            }))
+            .unwrap(),
             ..Default::default()
         };
         let config = SourceConfig {
@@ -2197,5 +2201,65 @@ mod tests {
 
         assert_eq!(reloaded, Ok(()));
         assert_eq!(state, Some(IOState::Running));
+    }
+
+    fn captured(session_id: &str) -> Option<(String, usize)> {
+        let id = capture_store::get_session_frame_capture_id(session_id)?;
+        let count = capture_store::get_capture_count(&id);
+        Some((id, count))
+    }
+
+    async fn until_captured(session_id: &str, more_than: usize) -> (String, usize) {
+        tokio::time::timeout(Duration::from_secs(2), async {
+            loop {
+                if let Some((id, count)) = captured(session_id).filter(|(_, n)| *n > more_than) {
+                    return (id, count);
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("frames arrive")
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_running_devices_frames_survive_its_reconfiguration() {
+        crate::capture_db::use_in_memory_database();
+        let id = "f_reload_keeps_frames";
+        create_session(id.into(), Box::new(virtual_device(id)), None, None, None, vec![]).await;
+        start_session(id).await.unwrap();
+        let (capture, mut count) = until_captured(id, 0).await;
+
+        // The device being the session's only source is what once let a reload end the stream.
+        for _ in 0..20 {
+            let reloaded = reload_session_source(id, &format!("{id}-device"), || unreachable!("a broker is not rebuilt")).await;
+            assert_eq!(reloaded, Ok(()));
+            let (after, now) = until_captured(id, count).await;
+            assert_eq!(after, capture, "the device came back into a new capture");
+            assert_eq!(super::super::get_session_state(id).await, Some(IOState::Running));
+            count = now;
+        }
+        destroy_session(id, false).await.unwrap();
+    }
+
+    #[test]
+    fn a_rebuilt_sources_session_keeps_its_capture() {
+        let _db = crate::capture_db::use_own_database();
+        let (id, profile) = ("f_rebuild_keeps_frames", "p-rebuild-keeps-frames");
+        let (capture, reloaded, after) = tauri::async_runtime::block_on(async {
+            open(id, TestSource::new(id)).await;
+            sessions::register_session_profile(id, profile);
+            start_session(id).await.unwrap();
+            let capture = capture_store::resume_session_capture(id, capture_store::CaptureKind::Frames);
+            capture_store::append_frames_to_session(id, vec![super::super::FrameMessage::default(); 3]).await;
+
+            let reloaded = reload_session_source(id, profile, || Ok(Box::new(TestSource::new(id)))).await;
+            let after = captured(id);
+            destroy_session(id, false).await.unwrap();
+            (capture, reloaded, after)
+        });
+
+        assert_eq!(reloaded, Ok(()));
+        assert_eq!(after, Some((capture, 3)));
     }
 }

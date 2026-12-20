@@ -64,13 +64,15 @@ As frames arrive, they appear in the table. Click the session button to open the
 
 Choose **Stop session** from the session menu to stop the source for every app on the session. The captured data stays available as a capture for review, export, replay or decoding in the [Decoder](decoder.md). **Leave session** detaches only Discovery and leaves the others running.
 
+The session menu lists each device of a running session under **Interface**, with its current settings and, for a CAN adapter that can do both, whether it is **Listen-only** or **Acknowledges**. Click a device to change its bitrate, listen-only mode or other connection settings; **Apply & reconnect** reconnects it on the new settings, keeps the frames captured so far and leaves the session running.
+
 ## Interface Elements
 
 ### Toolbar
 
 | Control | Function |
 |--------|----------|
-| **Session button** | Opens the session menu: change source, play/pause, speed, rename or pin the capture, clear, leave, stop or destroy the session |
+| **Session button** | Opens the session menu: device settings, change source, play/pause, speed, rename or pin the capture, clear, leave, stop or destroy the session |
 | **Frame picker** | Choose which frame IDs are shown, and save or load selection sets |
 | **Save** | Save the discovered frames as a boilerplate decoder (`.toml`) |
 | **Export** | Save frames or bytes to file (CSV, JSON, candump log, hex dump, binary) |
@@ -127,6 +129,16 @@ Results show each byte's role, multi-byte patterns with their inferred byte orde
 ### Checksum Discovery
 
 Works out what explains each frame ID's checksum byte: the built-in algorithms, sums with a constant offset, or a recovered CRC polynomial.
+
+### UDS Conversations
+
+Finds the UDS diagnostic testers and ECUs talking in a CAN capture, and what they said. It reads every CAN frame in the capture, or the newest frames (the **Discovery History Buffer**) while live, and sends nothing to the bus. Use the tab's refresh button (**Read the capture again**) to read a growing capture again.
+
+- **Conversations** - One row per tester and ECU pair on each bus, with its evidence: exchanges, negative answers, pending answers and flow-controlled requests and responses
+- **Unsettled ids** - Ids that exchanged UDS but whose partner could not be settled (too few answered requests, or more than one partner), with their **Possible partners**. Treat these as possibilities, not findings
+- **Transcript** - Click a conversation to list its requests in order, with the service, its safety class (**Read-only**, **State-changing** or **Destructive**), the outcome, the response and the latency
+
+When the session has a catalogue attached in the [Decoder](decoder.md#uds), the tab is **Named by** that catalogue. Every [ISO-TP tunnel](catalog-editor.md#tunnels) it declares to carry UDS is read as a conversation, marked **Declared** when the traffic alone would not have settled the pair. Each request then shows its catalogue name, named session and security level, a refusal's name and decoded values. A vendor service with a safety class in the catalogue shows **Catalogue says** that class beside WireTAP's own.
 
 ### Serial and Modbus Tools
 

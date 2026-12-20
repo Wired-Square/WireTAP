@@ -19,6 +19,7 @@ import { useConnectionProbe, usePlatformInfo } from "../components/io/useConnect
 import { PrimaryButton, SecondaryButton } from "../components/forms";
 import { reconfigureDevice } from "../api/ephemeralProfiles";
 import { deviceWriteMessage } from "../settings/devices";
+import { stableStringify } from "../settings/rebaseSettings";
 import { useDeviceEditorStore } from "../stores/deviceEditorStore";
 import { useAllIOProfiles } from "../hooks/useAllIOProfiles";
 import { getIOKindLabel } from "../utils/ioKindLabel";
@@ -69,6 +70,8 @@ function DeviceSettingsForm({
 
   const isLive = sessionIds.length > 0;
   const conn = draft.connection as Record<string, unknown>;
+  const changed = stableStringify(draft.connection) !== stableStringify(profile.connection);
+  const canApply = changed && !busy;
 
   const updateConnectionField = useCallback((key: string, value: ConnectionFieldValue) => {
     setDraft((prev) => ({ ...prev, connection: { ...prev.connection, [key]: value } }) as IOProfile);
@@ -123,7 +126,15 @@ function DeviceSettingsForm({
           </div>
         </div>
       </DialogHeader>
-      <DialogBody className="max-h-[65vh] pt-0">
+      <DialogBody
+        className="max-h-[65vh] pt-0"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && e.target instanceof HTMLInputElement && canApply) {
+            e.preventDefault();
+            void apply();
+          }
+        }}
+      >
         <IOConnectionFields
           profile={draft}
           onUpdateConnectionField={updateConnectionField}
@@ -137,7 +148,7 @@ function DeviceSettingsForm({
         />
 
         {isLive && (
-          <Alert tone="info" className="mt-4">{t("deviceSettings.liveHint")}</Alert>
+          <Alert tone="info" className="mt-4">{t("deviceSettings.liveHint", { count: sessionIds.length })}</Alert>
         )}
 
         {error && (
@@ -155,7 +166,11 @@ function DeviceSettingsForm({
           <SecondaryButton onClick={onClose} disabled={busy}>
             {t("deviceSettings.cancel")}
           </SecondaryButton>
-          <PrimaryButton onClick={() => void apply()} disabled={busy}>
+          <PrimaryButton
+            onClick={() => void apply()}
+            disabled={!canApply}
+            title={changed ? undefined : t("deviceSettings.unchanged")}
+          >
             {busy && <Loader2 className={`${iconSm} animate-spin`} />}
             {isLive ? t("deviceSettings.applyReconnect") : t("deviceSettings.apply")}
           </PrimaryButton>

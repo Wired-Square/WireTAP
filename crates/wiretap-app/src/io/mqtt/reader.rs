@@ -239,8 +239,7 @@ fn spawn_mqtt_stream(
         // Held for the task's life: however this returns — subscribe failure,
         // broker drop, cancel — the source stops claiming it is running.
         let _ended = ended;
-        // Create a frame capture for this MQTT session (named after session ID)
-        capture_store::create_session_capture(&session_id, CaptureKind::Frames, session_id.clone());
+        capture_store::resume_session_capture(&session_id, CaptureKind::Frames);
 
         let mut throttle = SignalThrottle::new();
 

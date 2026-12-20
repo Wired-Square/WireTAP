@@ -8,10 +8,11 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Star, FileText, Play, Pause, Gauge, Flag, LogOut, Pencil, Pin, PinOff, Trash2, ArrowRightLeft, Power, Square, Settings2 } from "lucide-react";
-import { iconSm, roundedDefault } from "../styles/spacing";
+import { Star, FileText, Play, Pause, Gauge, Flag, LogOut, Pencil, Pin, PinOff, Trash2, ArrowRightLeft, Power, Square, SlidersHorizontal } from "lucide-react";
+import { iconSm } from "../styles/spacing";
 import { sourceKindColours } from "../styles/colourTokens";
 import type { IOProfile } from "../types/common";
+import type { IOProfile as Device } from "../settings/appSettings";
 import type { CaptureMetadata } from "../api/capture";
 import type { BusSourceInfo } from "../utils/busFormat";
 import { getIOKindLabel } from "../utils/ioKindLabel";
@@ -19,10 +20,14 @@ import { sessionStatus } from "../utils/sessionStatus";
 import { isCaptureSession, useSessionStore } from "../stores/sessionStore";
 import { openPanel } from "../utils/windowCommunication";
 import { useDeviceEditorStore } from "../stores/deviceEditorStore";
+import { useAllIOProfiles } from "../hooks/useAllIOProfiles";
+import { useConnectionDefaults } from "../hooks/useConnectionDefaults";
+import { summariseConnection } from "../utils/connectionSummary";
+import { Badge } from "./Badge";
 import { Button } from "./Button";
 import { BusStatusBadges } from "./BusStatus";
 import { Input } from "./forms";
-import { Menu, MenuItem, MenuSeparator, Popover, usePopover } from "./Menu";
+import { Menu, MenuHeading, MenuItem, MenuSeparator, Popover, usePopover } from "./Menu";
 
 // ============================================================================
 // Activity dot - status dot that emits a sonar ripple whose cadence scales with
@@ -212,15 +217,21 @@ export function SessionButton({
 // Session details - derives the rows shown at the top of the kebab menu
 // ============================================================================
 
+interface InterfaceEntry {
+  profile: Device;
+  /** The session buses this device feeds; empty for a single-device session. */
+  buses: number[];
+}
+
 interface SessionDetails {
   statusLabel: { label: string; colour: string } | null;
   typeLabel: string;
-  interfaceEntries: { label: string; kind: string; profileId: string }[];
+  interfaceEntries: InterfaceEntry[];
 }
 
 function getSessionDetails({
   ioProfile,
-  ioProfiles,
+  devices,
   selectedProfile,
   multiBusProfiles,
   ioState,
@@ -229,7 +240,8 @@ function getSessionDetails({
   t,
 }: {
   ioProfile: string | null;
-  ioProfiles: IOProfile[];
+  /** Saved and ad-hoc devices: an interface row only for a device that can be edited. */
+  devices: Device[];
   selectedProfile: IOProfile | undefined;
   multiBusProfiles: string[];
   ioState?: string | null;
@@ -251,27 +263,58 @@ function getSessionDetails({
   else if (selectedProfile?.kind) typeLabel = getIOKindLabel(selectedProfile.kind);
   else typeLabel = t("session.types.unknown");
 
-  let interfaceEntries: SessionDetails["interfaceEntries"] = [];
+  const interfaceEntries: InterfaceEntry[] = [];
+  if (isCaptureMode) return { statusLabel, typeLabel, interfaceEntries };
   if (outputBusToSource && outputBusToSource.size > 0) {
-    // Multi-bus: show bus-mapped interface info
-    interfaceEntries = Array.from(outputBusToSource.entries())
-      .sort(([a], [b]) => a - b)
-      .map(([bus, info]) => {
-        const profile = ioProfiles.find((p) => p.id === info.profileId);
-        return {
-          label: `bus${bus}: ${info.profileName}`,
-          kind: profile?.kind ? getIOKindLabel(profile.kind) : "",
-          profileId: info.profileId,
-        };
-      });
-  } else if (selectedProfile) {
-    const kind = selectedProfile.kind ? getIOKindLabel(selectedProfile.kind) : "";
-    interfaceEntries = [
-      { label: selectedProfile.name, kind, profileId: selectedProfile.id },
-    ];
+    for (const [bus, info] of [...outputBusToSource.entries()].sort(([a], [b]) => a - b)) {
+      const existing = interfaceEntries.find((e) => e.profile.id === info.profileId);
+      if (existing) {
+        existing.buses.push(bus);
+        continue;
+      }
+      const profile = devices.find((p) => p.id === info.profileId);
+      if (profile) interfaceEntries.push({ profile, buses: [bus] });
+    }
+  } else {
+    const profile = devices.find((p) => p.id === selectedProfile?.id);
+    if (profile) interfaceEntries.push({ profile, buses: [] });
   }
 
   return { statusLabel, typeLabel, interfaceEntries };
+}
+
+/** One device of the session: its settings at a glance, and the way into them. */
+function InterfaceItem({ entry, onEdit }: { entry: InterfaceEntry; onEdit: () => void }) {
+  const { t } = useTranslation("common");
+  const { profile, buses } = entry;
+  const { details, listenOnly } = summariseConnection(
+    profile.kind,
+    profile.connection,
+    useConnectionDefaults(profile.kind),
+    t,
+  );
+  const hint = [...buses.map((bus) => `bus${bus}`), getIOKindLabel(profile.kind), ...details].join(" · ");
+
+  return (
+    <MenuItem
+      icon={<SlidersHorizontal />}
+      hint={hint}
+      onClick={onEdit}
+      title={t("session.interfaceSettings", { name: profile.name })}
+    >
+      <span className="whitespace-normal break-words font-medium">{profile.name}</span>
+      {listenOnly !== null && (
+        <Badge
+          size="sm"
+          tone={listenOnly ? "primary" : "warning"}
+          className="ml-1.5 align-middle"
+          title={listenOnly ? t("session.listenOnlyHint") : t("session.acknowledgesHint")}
+        >
+          {listenOnly ? t("session.listenOnly") : t("session.acknowledges")}
+        </Badge>
+      )}
+    </MenuItem>
+  );
 }
 
 // ============================================================================
@@ -424,12 +467,13 @@ export function IOSessionControls({
   // menu opens the shared dialog directly rather than routing through the app.
   const openDeviceSettings = useDeviceEditorStore((s) => s.open);
   const getSessionsForProfile = useSessionStore((s) => s.getSessionsForProfile);
+  const devices = useAllIOProfiles();
 
   // --- Details + action visibility ---
   const selectedProfile = useSourceProfile(ioProfiles, ioProfile);
   const { statusLabel, typeLabel, interfaceEntries } = getSessionDetails({
     ioProfile,
-    ioProfiles,
+    devices,
     selectedProfile,
     multiBusProfiles,
     ioState,
@@ -494,7 +538,7 @@ export function IOSessionControls({
         />
       </Popover>
 
-      <Menu {...menu.popover} className="max-w-70">
+      <Menu {...menu.popover} className="max-w-80">
           {/* Details */}
           <div className="px-3 py-2 text-xs cursor-default">
             {statusLabel && (
@@ -527,39 +571,25 @@ export function IOSessionControls({
                 <span className={detailVal}>{frameCount.toLocaleString()}</span>
               </div>
             )}
-            {interfaceEntries.length > 0 && (
-              <div className="flex items-start justify-between gap-3 mt-1 pt-1 border-t border-default">
-                <span className={`${detailKey} shrink-0 pt-1`}>
-                  {t("session.interface", { count: interfaceEntries.length })}
-                </span>
-                <div className="flex flex-col items-stretch gap-0.5 min-w-0">
-                  {/* Each interface opens its own settings, so a multi-bus
-                      session needs no "which device?" step. */}
-                  {interfaceEntries.map((entry) => (
-                    <button
-                      key={entry.profileId}
-                      onClick={() => {
-                        menu.close();
-                        const holders = getSessionsForProfile(entry.profileId).map((s) => s.id);
-                        if (isStreaming && sessionId) holders.push(sessionId);
-                        openDeviceSettings(entry.profileId, [...new Set(holders)]);
-                      }}
-                      title={t("session.interfaceSettings", { name: entry.label })}
-                      className={`group flex items-center gap-1.5 justify-end -mr-1.5 px-1.5 py-1 ${roundedDefault} hover:bg-hover transition-colors text-right`}
-                    >
-                      <span className="text-primary truncate max-w-42.5">
-                        {entry.label}
-                        {entry.kind ? ` (${entry.kind})` : ""}
-                      </span>
-                      <Settings2
-                        className={`${iconSm} shrink-0 text-muted opacity-0 group-hover:opacity-100 transition-opacity`}
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
+
+          {interfaceEntries.length > 0 && (
+            <>
+              <MenuSeparator />
+              <MenuHeading>{t("session.interface", { count: interfaceEntries.length })}</MenuHeading>
+              {interfaceEntries.map((entry) => (
+                <InterfaceItem
+                  key={entry.profile.id}
+                  entry={entry}
+                  onEdit={() => {
+                    const holders = getSessionsForProfile(entry.profile.id).map((s) => s.id);
+                    if (isStreaming && sessionId) holders.push(sessionId);
+                    openDeviceSettings(entry.profile.id, [...new Set(holders)]);
+                  }}
+                />
+              ))}
+            </>
+          )}
 
           <MenuSeparator />
 

@@ -1175,7 +1175,6 @@
     "editCase": "⟦Failed to edit case⟧",
     "caseExists": "⟦Case {{value}} already exists⟧",
     "deleteSignal": "⟦Failed to delete signal⟧",
-    "saveChecksum": "⟦Failed to save checksum⟧",
     "deleteChecksum": "⟦Failed to delete checksum⟧",
     "reloadDiscards": "⟦You have unsaved changes. Reload will discard them. Continue?⟧"
   },

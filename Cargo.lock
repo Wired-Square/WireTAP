@@ -9090,7 +9090,7 @@ dependencies = [
 
 [[package]]
 name = "wiretap"
-version = "0.16.1"
+version = "0.17.0"
 dependencies = [
  "async-trait",
  "can-dbc",
@@ -9159,7 +9159,7 @@ dependencies = [
 
 [[package]]
 name = "wiretap-analysis"
-version = "0.16.1"
+version = "0.17.0"
 dependencies = [
  "rayon",
  "serde",
@@ -9179,7 +9179,7 @@ dependencies = [
 
 [[package]]
 name = "wiretap-can-cli"
-version = "0.16.1"
+version = "0.17.0"
 dependencies = [
  "clap",
  "hex",
@@ -9198,7 +9198,7 @@ dependencies = [
 
 [[package]]
 name = "wiretap-capture-store"
-version = "0.16.1"
+version = "0.17.0"
 dependencies = [
  "serde",
  "serde_json",

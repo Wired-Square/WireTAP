@@ -44,7 +44,6 @@
   .mt-6 { margin-top: 1.5rem }
   .mt-8 { margin-top: 2rem }
   .-mr-1 { margin-right: -0.25rem }
-  .-mr-1\.5 { margin-right: -0.375rem }
   .mr-1 { margin-right: 0.25rem }
   .mr-1\.5 { margin-right: 0.375rem }
   .mr-2 { margin-right: 0.5rem }
@@ -159,11 +158,10 @@
   .max-w-32\.5 { max-width: 8.125rem }
   .max-w-35 { max-width: 8.75rem }
   .max-w-40 { max-width: 10rem }
-  .max-w-42\.5 { max-width: 10.625rem }
   .max-w-50 { max-width: 12.5rem }
   .max-w-56 { max-width: 14rem }
-  .max-w-70 { max-width: 17.5rem }
   .max-w-75 { max-width: 18.75rem }
+  .max-w-80 { max-width: 20rem }
   .max-w-90 { max-width: 22.5rem }
   .max-w-full { max-width: 100% }
   .max-w-md { max-width: 28rem }
@@ -227,7 +225,6 @@
   .items-center { align-items: center }
   .items-end { align-items: flex-end }
   .items-start { align-items: flex-start }
-  .items-stretch { align-items: stretch }
   .justify-between { justify-content: space-between }
   .justify-center { justify-content: center }
   .justify-end { justify-content: flex-end }
@@ -437,6 +434,7 @@
   .tracking-wider { letter-spacing: 0.05em }
   .break-words { overflow-wrap: break-word }
   .break-all { word-break: break-all }
+  .whitespace-normal { white-space: normal }
   .whitespace-nowrap { white-space: nowrap }
   .whitespace-pre { white-space: pre }
   .whitespace-pre-wrap { white-space: pre-wrap }
