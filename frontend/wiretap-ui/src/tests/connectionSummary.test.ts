@@ -47,8 +47,15 @@ describe("summariseConnection", () => {
       .toEqual(["plc:502", "unit 3"]);
   });
 
-  it("counts a virtual device's buses", () => {
-    expect(summariseConnection("virtual", { interfaces: [{}, {}] }, {}, t).details).toEqual(["2 buses"]);
+  it("shows a virtual device's traffic, buses and generator rate", () => {
+    const defaults = { traffic_type: "can", interfaces: [{ bus: 0, signal_generator: true, frame_rate_hz: 10 }] };
+    const summary = (connection: object) => summariseConnection("virtual", connection, defaults, t).details;
+
+    expect(summary({})).toEqual(["CAN", "1 bus", "10 Hz"]);
+    expect(summary({ traffic_type: "canfd", interfaces: [{ frame_rate_hz: 50 }, { frame_rate_hz: "50" }] }))
+      .toEqual(["CAN FD", "2 buses", "50 Hz"]);
+    expect(summary({ interfaces: [{ frame_rate_hz: 50 }, { frame_rate_hz: 20 }] })).toEqual(["CAN", "2 buses", "mixed rates"]);
+    expect(summary({ interfaces: [{ signal_generator: false }] })).toEqual(["CAN", "1 bus", "generator off"]);
   });
 });
 

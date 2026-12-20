@@ -68,6 +68,24 @@ describe("the session menu's device settings", () => {
     expect(useDeviceEditorStore.getState().request?.sessionIds.sort()).toEqual(["f_mine", "f_other"]);
   });
 
+  it("reach the device with the arrow keys, as the menu's first item", () => {
+    useSessionStore.setState({ sessions: { f_mine: sessionOn("f_mine", gvret) } });
+    openMenu(gvret);
+
+    const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
+    expect(document.activeElement).toBe(menu);
+    act(() => {
+      menu.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    });
+
+    const item = interfaceItem(gvret)!;
+    expect(document.activeElement).toBe(item);
+    // Enter and Space are a focused <button>'s own activation, which jsdom does not synthesise.
+    expect(item.tagName).toBe("BUTTON");
+    act(() => item.click());
+    expect(useDeviceEditorStore.getState().request?.profileId).toBe(gvret.id);
+  });
+
   it("flag an adapter that acknowledges on the bus", () => {
     useSessionStore.setState({ sessions: { f_mine: sessionOn("f_mine", candle) } });
     openMenu(candle);

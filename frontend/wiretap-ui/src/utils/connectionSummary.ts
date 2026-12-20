@@ -48,6 +48,26 @@ function present(...parts: unknown[]): string[] {
   return parts.filter((p): p is string => typeof p === "string" && p !== "");
 }
 
+const VIRTUAL_TRAFFIC: Record<string, string> = { can: "CAN", canfd: "CAN FD", modbus: "Modbus", serial: "Serial" };
+
+interface VirtualInterface {
+  signal_generator?: boolean;
+  frame_rate_hz?: number | string;
+}
+
+function virtualDetails(c: Connection, defaults: ConnectionDefaults, t: TFunction): string[] {
+  const interfaces = (Array.isArray(c.interfaces) ? c.interfaces : []) as VirtualInterface[];
+  const defaultRate = (defaults.interfaces as VirtualInterface[] | undefined)?.[0]?.frame_rate_hz ?? 10;
+  const rates = new Set(
+    interfaces.filter((i) => i.signal_generator !== false).map((i) => Number(i.frame_rate_hz || defaultRate)),
+  );
+  const rate =
+    rates.size === 0 ? t("session.summary.generatorOff")
+    : rates.size === 1 ? `${[...rates][0]} Hz`
+    : t("session.summary.ratesMixed");
+  return present(VIRTUAL_TRAFFIC[String(c.traffic_type)], t("session.summary.buses", { count: interfaces.length }), rate);
+}
+
 export function summariseConnection(
   kind: string,
   connection: object | undefined,
@@ -73,10 +93,8 @@ export function summariseConnection(
       };
     case "wiretap":
       return { details: present(c.url, c.database), listenOnly: null };
-    case "virtual": {
-      const buses = Array.isArray(c.interfaces) ? c.interfaces.length : 0;
-      return { details: [t("session.summary.buses", { count: buses })], listenOnly: null };
-    }
+    case "virtual":
+      return { details: virtualDetails(c, defaults, t), listenOnly: null };
     default:
       return { details: present(hostPort(c)), listenOnly: null };
   }
