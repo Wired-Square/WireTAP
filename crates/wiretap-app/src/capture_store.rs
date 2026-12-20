@@ -195,6 +195,16 @@ pub fn create_session_capture(session_id: &str, kind: CaptureKind, name: String)
     create_capture_internal(kind, name, true, Some((session_id, CaptureRole::Stream)))
 }
 
+/// The session's own capture of `kind`, back as the live append target, or a new one
+/// when it has none — so a source restarted under the same session keeps what it captured.
+pub fn resume_session_capture(session_id: &str, kind: CaptureKind) -> String {
+    let Some(id) = session_capture_id(session_id, kind) else {
+        return create_session_capture(session_id, kind, session_id.to_string());
+    };
+    registry_mut().streaming_ids.insert(id.clone());
+    id
+}
+
 /// As `create_session_capture`, but not the live append target.
 pub fn create_session_capture_inactive(session_id: &str, kind: CaptureKind, name: String) -> String {
     create_capture_internal(kind, name, false, Some((session_id, CaptureRole::Stream)))
@@ -1389,6 +1399,19 @@ mod tests {
         finalize_session_captures(session);
 
         assert_eq!(get_session_frame_capture_id(session), Some(streamed));
+    }
+
+    #[test]
+    fn a_restarted_source_streams_on_into_the_capture_it_had() {
+        let session = "test_session_resume";
+        let first = resume_session_capture(session, CaptureKind::Frames);
+        finalize_session_captures(session);
+
+        let again = resume_session_capture(session, CaptureKind::Frames);
+
+        assert_eq!(again, first);
+        assert!(get_capture_metadata(&first).is_some_and(|m| m.is_streaming));
+        delete_capture(&first).unwrap();
     }
 
     /// A replay session adopts an orphaned capture it did not create. Owning it is not
