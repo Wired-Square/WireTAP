@@ -601,7 +601,9 @@
   },
   "deviceSettings": {
     "unsaved": "⟦Unsaved · this run only⟧",
-    "liveHint": "⟦The device is streaming. Applying drops the connection and re-establishes it on the new settings — a bitrate or baud rate is fixed when the port opens and cannot change under a running session. The session and everything watching it stay put.⟧",
+    "liveHint_one": "⟦Applying reconnects the device on the new settings. Frames captured so far are kept and the session carries on.⟧",
+    "liveHint_other": "⟦Applying reconnects the device in all {{count}} sessions using it. Frames captured so far are kept and each session carries on.⟧",
+    "unchanged": "⟦Nothing has changed yet⟧",
     "savedFooter": "⟦Applying changes this device everywhere it is used.⟧",
     "ephemeralFooter": "⟦This device is not saved; changes last for this run.⟧",
     "cancel": "⟦Cancel⟧",
