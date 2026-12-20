@@ -342,20 +342,18 @@ pub(super) async fn run_merge_task(
                         ready_to_add = pending_readds.add(source_config);
                     }
                     Some(MergeCommand::RemoveSource(profile_id)) => {
-                        let running = source_profiles
-                            .iter()
-                            .find(|(idx, s)| s.profile_id == profile_id && live.contains(**idx));
-                        if let Some((&idx, _)) = running {
+                        if let Some(idx) = running_index(&source_profiles, &live, &profile_id) {
                             pending_readds.removing(idx, profile_id.clone());
                         }
-                        if let Some(source_stop) = source_stops.remove(&profile_id) {
-                            source_stop.cancel();
-                            tlog!("[IOBroker] Hot-removing source (profile '{}')", profile_id);
-                        } else {
-                            tlog!("[IOBroker] Hot-remove: profile '{}' not found in stop flags", profile_id);
+                        stop_source(&mut source_stops, &source_pause_flags, &profile_id);
+                    }
+                    Some(MergeCommand::ReplaceSource(source_config)) => {
+                        let profile_id = source_config.profile_id.clone();
+                        match running_index(&source_profiles, &live, &profile_id) {
+                            Some(idx) => pending_readds.replacing(idx, source_config),
+                            None => ready_to_add = Some(source_config),
                         }
-                        forget_pause_flag(&source_pause_flags, &profile_id);
-                        // The source reader will send Ended, which counts it out
+                        stop_source(&mut source_stops, &source_pause_flags, &profile_id);
                     }
                     Some(MergeCommand::PauseSource(profile_id)) => {
                         set_pause_flag(&source_pause_flags, &profile_id, true);
@@ -657,6 +655,28 @@ impl LiveSources {
     }
 }
 
+fn running_index(
+    source_profiles: &HashMap<usize, SourceIdentity>,
+    live: &LiveSources,
+    profile_id: &str,
+) -> Option<usize> {
+    source_profiles
+        .iter()
+        .find(|(idx, s)| s.profile_id == profile_id && live.contains(**idx))
+        .map(|(&idx, _)| idx)
+}
+
+/// Its reader sends `Ended` once it sees the flag, which counts it out.
+fn stop_source(source_stops: &mut HashMap<String, CancellationToken>, pause_flags: &SourcePauseFlags, profile_id: &str) {
+    if let Some(source_stop) = source_stops.remove(profile_id) {
+        source_stop.cancel();
+        tlog!("[IOBroker] Hot-removing source (profile '{}')", profile_id);
+    } else {
+        tlog!("[IOBroker] Hot-remove: profile '{}' not found in stop flags", profile_id);
+    }
+    forget_pause_flag(pause_flags, profile_id);
+}
+
 /// Re-adds waiting on the source they replace. A reader closes its device only
 /// after it sees its stop flag, so a re-add spawned at once would open an adapter
 /// the old reader still holds.
@@ -672,6 +692,14 @@ impl PendingReadds {
     fn removing(&mut self, index: usize, profile_id: String) {
         self.held.remove(&profile_id);
         self.removing.insert(index, profile_id);
+    }
+
+    /// The removal and its re-add in one step: sent as two commands, the old
+    /// reader's `Ended` could land between them and close a session left with no
+    /// live source.
+    fn replacing(&mut self, index: usize, config: SourceConfig) {
+        self.removing.insert(index, config.profile_id.clone());
+        self.held.insert(config.profile_id.clone(), config);
     }
 
     /// The config back if it can spawn now, `None` if it is held.
@@ -782,6 +810,27 @@ mod tests {
         assert!(pending.add(config("serial")).is_some());
         pending.source_ended(0);
         assert!(pending.add(config("can")).is_some());
+    }
+
+    #[test]
+    fn a_replaced_source_respawns_however_soon_it_ends() {
+        let mut live = LiveSources::new([0]);
+        let mut pending = PendingReadds::default();
+        pending.replacing(0, config("can"));
+
+        live.end(0);
+        assert!(live.is_empty());
+        assert_eq!(pending.source_ended(0).map(|c| c.profile_id), Some("can".into()));
+    }
+
+    #[test]
+    fn a_second_replacement_before_the_first_ends_respawns_on_the_newest() {
+        let mut pending = PendingReadds::default();
+        pending.replacing(0, config("can"));
+        let mut newer = config("can");
+        newer.display_name = "newer".into();
+        pending.replacing(0, newer);
+        assert_eq!(pending.source_ended(0).map(|c| c.display_name), Some("newer".into()));
     }
 
     #[test]

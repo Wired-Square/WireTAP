@@ -68,6 +68,8 @@ pub enum MergeCommand {
     AddSource(SourceConfig),
     /// Remove a source reader by profile ID
     RemoveSource(String),
+    /// Respawn a source on this config once the reader it replaces has ended
+    ReplaceSource(SourceConfig),
     /// Pause polling for a source (by profile ID) — source stays connected but stops emitting
     PauseSource(String),
     /// Resume polling for a paused source (by profile ID)
@@ -308,6 +310,22 @@ impl IOBroker {
             emit_capture_changed(&self.session_id);
         }
         Ok(())
+    }
+
+    fn send_merge_command(&self, command: MergeCommand, action: &str) -> Result<(), String> {
+        let cmd_tx = self.merge_cmd_tx.lock()
+            .map_err(|e| format!("Failed to lock merge command channel: {}", e))?;
+        let tx = cmd_tx.as_ref()
+            .ok_or_else(|| format!("Session not running — cannot {action}"))?;
+        tx.send(command).map_err(|e| format!("Failed to send {action} command: {}", e))
+    }
+
+    fn forget_source(&mut self, profile_id: &str) {
+        self.sources.retain(|c| c.profile_id != profile_id);
+        // A re-added reader opens on its config, not on a live change made to the one it replaces.
+        if let Ok(mut overrides) = self.framing_overrides.lock() {
+            overrides.remove(profile_id);
+        }
     }
 
     /// Create a broker with exactly one source.
@@ -965,29 +983,14 @@ impl IOSource for IOBroker {
     }
 
     fn add_source_hot(&mut self, source: SourceConfig) -> Result<(), String> {
-        let cmd_tx = self.merge_cmd_tx.lock()
-            .map_err(|e| format!("Failed to lock merge command channel: {}", e))?;
-        let tx = cmd_tx.as_ref()
-            .ok_or_else(|| "Session not running — cannot hot-add source".to_string())?;
-        tx.send(MergeCommand::AddSource(source.clone()))
-            .map_err(|e| format!("Failed to send add-source command: {}", e))?;
-        // Update local configs so broker_configs() reflects the change
+        self.send_merge_command(MergeCommand::AddSource(source.clone()), "hot-add source")?;
         self.sources.push(source);
         Ok(())
     }
 
     fn remove_source_hot(&mut self, profile_id: &str) -> Result<(), String> {
-        let cmd_tx = self.merge_cmd_tx.lock()
-            .map_err(|e| format!("Failed to lock merge command channel: {}", e))?;
-        let tx = cmd_tx.as_ref()
-            .ok_or_else(|| "Session not running — cannot hot-remove source".to_string())?;
-        tx.send(MergeCommand::RemoveSource(profile_id.to_string()))
-            .map_err(|e| format!("Failed to send remove-source command: {}", e))?;
-        self.sources.retain(|c| c.profile_id != profile_id);
-        // A re-added reader opens on its config, not on a live change made to the one it replaces.
-        if let Ok(mut overrides) = self.framing_overrides.lock() {
-            overrides.remove(profile_id);
-        }
+        self.send_merge_command(MergeCommand::RemoveSource(profile_id.to_string()), "hot-remove source")?;
+        self.forget_source(profile_id);
         Ok(())
     }
 
@@ -1013,10 +1016,9 @@ impl IOSource for IOBroker {
         let mut updated = existing;
         updated.bus_mappings = bus_mappings;
 
-        // Hot-swap: remove then re-add with updated mappings
-        self.remove_source_hot(profile_id)?;
-        self.add_source_hot(updated)?;
-
+        self.send_merge_command(MergeCommand::ReplaceSource(updated.clone()), "hot-swap source")?;
+        self.forget_source(profile_id);
+        self.sources.push(updated);
         Ok(())
     }
 

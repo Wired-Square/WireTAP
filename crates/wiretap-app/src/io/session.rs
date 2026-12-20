@@ -2158,7 +2158,11 @@ mod tests {
             id: format!("{session_id}-device"),
             name: "Virtual".into(),
             kind: "virtual".into(),
-            connection: [("traffic_type".to_string(), "can".into())].into(),
+            connection: serde_json::from_value(serde_json::json!({
+                "traffic_type": "can",
+                "interfaces": [{ "bus": 0, "signal_generator": true, "frame_rate_hz": 200.0 }],
+            }))
+            .unwrap(),
             ..Default::default()
         };
         let config = SourceConfig {
@@ -2206,7 +2210,7 @@ mod tests {
     }
 
     async fn until_captured(session_id: &str, more_than: usize) -> (String, usize) {
-        tokio::time::timeout(Duration::from_secs(5), async {
+        tokio::time::timeout(Duration::from_secs(2), async {
             loop {
                 if let Some((id, count)) = captured(session_id).filter(|(_, n)| *n > more_than) {
                     return (id, count);
@@ -2224,14 +2228,18 @@ mod tests {
         let id = "f_reload_keeps_frames";
         create_session(id.into(), Box::new(virtual_device(id)), None, None, None, vec![]).await;
         start_session(id).await.unwrap();
-        let (capture, before) = until_captured(id, 0).await;
+        let (capture, mut count) = until_captured(id, 0).await;
 
-        let reloaded = reload_session_source(id, &format!("{id}-device"), || unreachable!("a broker is not rebuilt")).await;
-        let after = until_captured(id, before).await;
+        // The device being the session's only source is what once let a reload end the stream.
+        for _ in 0..20 {
+            let reloaded = reload_session_source(id, &format!("{id}-device"), || unreachable!("a broker is not rebuilt")).await;
+            assert_eq!(reloaded, Ok(()));
+            let (after, now) = until_captured(id, count).await;
+            assert_eq!(after, capture, "the device came back into a new capture");
+            assert_eq!(super::super::get_session_state(id).await, Some(IOState::Running));
+            count = now;
+        }
         destroy_session(id, false).await.unwrap();
-
-        assert_eq!(reloaded, Ok(()));
-        assert_eq!(after.0, capture, "the device came back into a new capture");
     }
 
     #[test]

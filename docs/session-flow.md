@@ -528,8 +528,10 @@ sequence: the profile must be written *before* the source respawns, or the devic
 comes back on the settings that were just replaced.
 
 `reload_session_source` re-applies the bus mappings the source already has, which
-is a remove-then-add through the broker — and the merge task re-reads the profile
-when it respawns the source. **The session id does not change**, so every app
+is one `ReplaceSource` command to the broker's merge task, which stops the reader and
+holds its successor in the same step, and re-reads the profile when it respawns the
+source. As a separate remove and add, the old reader's `Ended` could land between
+them and end the stream of a session with no other source. **The session id does not change**, so every app
 watching simply sees the device reconnect. **Neither does its capture**: the hot swap
 never calls the broker's `start()`, which is what orphans a session's captures, so
 frames keep appending to the same capture and the WS frame offset runs on. A source
