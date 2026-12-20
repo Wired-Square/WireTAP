@@ -64,13 +64,15 @@ As frames arrive, they appear in the table. Click the session button to open the
 
 Choose **Stop session** from the session menu to stop the source for every app on the session. The captured data stays available as a capture for review, export, replay or decoding in the [Decoder](decoder.md). **Leave session** detaches only Discovery and leaves the others running.
 
+The session menu lists each device of a running session under **Interface**, with its current settings and, for a CAN adapter that can do both, whether it is **Listen-only** or **Acknowledges**. Click a device to change its bitrate, listen-only mode or other connection settings; **Apply & reconnect** reconnects it on the new settings, keeps the frames captured so far and leaves the session running.
+
 ## Interface Elements
 
 ### Toolbar
 
 | Control | Function |
 |--------|----------|
-| **Session button** | Opens the session menu: change source, play/pause, speed, rename or pin the capture, clear, leave, stop or destroy the session |
+| **Session button** | Opens the session menu: device settings, change source, play/pause, speed, rename or pin the capture, clear, leave, stop or destroy the session |
 | **Frame picker** | Choose which frame IDs are shown, and save or load selection sets |
 | **Save** | Save the discovered frames as a boilerplate decoder (`.toml`) |
 | **Export** | Save frames or bytes to file (CSV, JSON, candump log, hex dump, binary) |
