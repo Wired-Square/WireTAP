@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { iconMd } from "../../../styles/spacing";
 import type { IOProfile } from "../stores/settingsStore";
 import { useConnectionDefaults } from "../../../hooks/useConnectionDefaults";
-import type { ConnectionDefaults } from "../../../api/deviceKinds";
+import { withDefaults } from "../../../utils/connectionSummary";
 import { useProfileTraits } from "../../../stores/profileBusStore";
 import { getIOKindLabel } from "../../../utils/ioKindLabel";
 import { displayProtocols, protocolLabel, protocolTone } from "../../../utils/profileTraits";
@@ -41,17 +41,9 @@ type DataIOViewProps = {
 };
 
 
-
-
-/** The saved connection over the kind's defaults, a blank field reading as unset. */
-function withDefaults(connection: object | undefined, defaults: ConnectionDefaults): any {
-  const set = Object.entries(connection ?? {}).filter(([, v]) => v !== "" && v != null);
-  return { ...defaults, ...Object.fromEntries(set) };
-}
-
 function ConnectionSummary({ profile }: { profile: IOProfile }) {
   const { t } = useTranslation("settings");
-  const c = withDefaults(profile.connection, useConnectionDefaults(profile.kind));
+  const c: any = withDefaults(profile.connection, useConnectionDefaults(profile.kind));
   const s = (key: string) => t(`dataIO.summary.${key}`);
 
   if (profile.kind === "mqtt") {

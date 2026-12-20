@@ -530,7 +530,11 @@ comes back on the settings that were just replaced.
 `reload_session_source` re-applies the bus mappings the source already has, which
 is a remove-then-add through the broker — and the merge task re-reads the profile
 when it respawns the source. **The session id does not change**, so every app
-watching simply sees the device reconnect.
+watching simply sees the device reconnect. **Neither does its capture**: the hot swap
+never calls the broker's `start()`, which is what orphans a session's captures, so
+frames keep appending to the same capture and the WS frame offset runs on. A source
+outside the broker (MQTT) is rebuilt and restarted, and reopens its capture with
+`capture_store::resume_session_capture` rather than creating a second one.
 
 Reconnecting is a session-lifecycle operation, not a device capability: no device
 can re-tune a bitrate or a baud rate in place, so there is nothing per-type to
@@ -540,7 +544,10 @@ its device directly) reports the limit rather than failing obscurely.
 Two surfaces open this, both landing on the same command:
 
 - **The session menu's interface rows** ([SessionControls](../frontend/wiretap-ui/src/components/SessionControls.tsx)),
-  one row per interface, so a multi-bus session needs no "which device?" step.
+  one menu item per device, so a multi-bus session needs no "which device?" step.
+  Each shows its buses and a one-line summary of its connection
+  ([connectionSummary](../frontend/wiretap-ui/src/utils/connectionSummary.ts)), with a
+  Listen-only or Acknowledges badge on a CAN adapter. A capture session lists none.
 - **The pencil on a device row** in the source picker, which reconnects every
   session holding the device.
 
