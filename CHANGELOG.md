@@ -2,7 +2,7 @@
 
 All notable changes to WireTAP will be documented in this file.
 
-## [0.17.0] - 2026-12-12
+## [0.17.0] - 2026-12-20
 
 ### Added
 
