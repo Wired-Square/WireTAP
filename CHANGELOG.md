@@ -2,6 +2,17 @@
 
 All notable changes to WireTAP will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **DBC import keeps muxed signals it used to drop, and refuses what it cannot represent.** A muxed signal with no `SG_MUL_VAL_` line and a nested selector in a message without any are now imported. A file whose multiplexing a catalogue cannot hold (two nested selectors in one case, a selector that selects itself, a signal under a multiplexer that does not exist) is refused with the message and signal named, where it used to import with signals missing. Re-import any DBC with nested multiplexing.
+- **DBC export follows the catalogue's byte order and writes every mux case.** Signals and mux selectors without their own byte order are exported in the `[meta.can]` default, so a big-endian catalogue's export changes; `[meta] default_endianness` alone has no effect, as in decoding. Mux cases keyed by a range or a list, mirrored frames and frames with `[frame.can.config]` now export, and a nested mux one selector cannot describe is written in the extended form. Re-export a DBC you made from a big-endian or muxed catalogue.
+
+### Fixed
+
+- **A SocketCAN send no longer stalls the interface.** A frame the socket does not take within one second fails as timed out and is not sent later; the session keeps reading and stays connected.
+
 ## [0.17.0] - 2026-12-20
 
 ### Added
