@@ -9406,9 +9406,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-can-bus"
-version = "0.3.0"
+version = "0.3.1"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "b4f68b24ceff5a4cf95cd74becec4e7e76a5968f39870ce1e7abafa41e0cfe93"
+checksum = "60b462c588b937bf92e35811a4f02086af881031cd6989353260c3482db251d1"
 
 [[package]]
 name = "wslib-can-gsusb"
@@ -9458,9 +9458,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-can-socketcan"
-version = "0.2.0"
+version = "0.2.1"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "d2d84312e8824257cfd71c0db58cbe11401146b583de01d0496eb7692b46e1c6"
+checksum = "ac7dce455399eccec263d7a7ee64ff6d01570a20f41a37658a9311766b1a8855"
 dependencies = [
  "libc",
  "socketcan",
@@ -9645,9 +9645,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-modbus"
-version = "0.3.0"
+version = "0.3.1"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "98ea7a3f21d93cf163857966e08bd19013d87cdd32a8b53284a8b36fa594eca2"
+checksum = "df5412e84e1a59be033ade868cdc9e523223e77e0ee4dd472a4bf370a8361516"
 dependencies = [
  "rust_decimal",
  "serde",
@@ -9723,9 +9723,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-wiretap-catalogue"
-version = "0.6.0"
+version = "0.6.3"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "8b5f168de08380e2f9147374886ef6b5ed1c092e522200f7f84cd28e1c288776"
+checksum = "84172345ed2a4d363e5bcaeb3f298e071576b8186fb01701de2bc394079c8e37"
 dependencies = [
  "can-dbc",
  "rust_decimal",
