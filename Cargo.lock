@@ -9723,9 +9723,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-wiretap-catalogue"
-version = "0.6.3"
+version = "0.6.4"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "84172345ed2a4d363e5bcaeb3f298e071576b8186fb01701de2bc394079c8e37"
+checksum = "124345f661da2de435c5b3e7ed73c69a5ab92d3e5472badea638007ca9384e8a"
 dependencies = [
  "can-dbc",
  "rust_decimal",

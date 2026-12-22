@@ -6,8 +6,9 @@ All notable changes to WireTAP will be documented in this file.
 
 ### Changed
 
-- **DBC import keeps muxed signals it used to drop, and refuses what it cannot represent.** A muxed signal with no `SG_MUL_VAL_` line and a nested selector in a message without any are now imported. A file whose multiplexing a catalogue cannot hold (two nested selectors in one case, a selector that selects itself, a signal under a multiplexer that does not exist) is refused with the message and signal named, where it used to import with signals missing. Re-import any DBC with nested multiplexing.
+- **DBC import keeps muxed signals it used to drop, and refuses what it cannot represent.** A muxed signal with no `SG_MUL_VAL_` line and a nested selector in a message without any are now imported. A file whose multiplexing a catalogue cannot hold (two nested selectors in one case, a selector that selects itself, a signal under a multiplexer that does not exist, a muxed signal in a message with no selector, a signal whose mux ranges hold no value) is refused with the message and signal named, where it used to import with signals missing. Re-import any DBC with nested multiplexing.
 - **DBC export follows the catalogue's byte order and writes every mux case.** Signals and mux selectors without their own byte order are exported in the `[meta.can]` default, so a big-endian catalogue's export changes; `[meta] default_endianness` alone has no effect, as in decoding. Mux cases keyed by a range or a list, mirrored frames and frames with `[frame.can.config]` now export, and a nested mux one selector cannot describe is written in the extended form. Re-export a DBC you made from a big-endian or muxed catalogue.
+- **DBC export writes names another tool will accept, and exact ranges.** A signal, message or node name that starts with a digit is written with `_` before it (`70d_Status` becomes `_70d_Status`), and a re-import reads the prefixed name. A computed range is exact: a 64-bit unsigned signal ends at `18446744073709551615`, and a scaled range no longer carries rounding noise such as `3276.7000000000003`. A range you set yourself is written as before.
 
 ### Fixed
 
