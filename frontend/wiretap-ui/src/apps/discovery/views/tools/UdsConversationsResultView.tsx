@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader2, RefreshCw, Stethoscope, X } from "lucide-react";
+import { Loader2, RefreshCw, Stethoscope, X } from "../../../../components/icons";
 import {
   bgDataView,
   borderDivider,

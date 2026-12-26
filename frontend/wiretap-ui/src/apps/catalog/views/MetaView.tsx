@@ -1,7 +1,7 @@
 // ui/src/apps/catalog/views/MetaView.tsx
 
 import { useTranslation } from "react-i18next";
-import { FileText, Pencil, Network, Cable, Check, Stethoscope } from "lucide-react";
+import { FileText, Pencil, Network, Cable, Check, Stethoscope } from "../../../components/icons";
 import { iconMd, iconXs, iconLg, flexRowGap2 } from "../../../styles/spacing";
 import { labelSmallMuted, monoBody, bgSurface, captionMuted, sectionHeaderText } from "../../../styles";
 import type { Catalog } from "../../../types/catalogModel";

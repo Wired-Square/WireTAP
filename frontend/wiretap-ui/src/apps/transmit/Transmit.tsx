@@ -4,7 +4,7 @@
 // Uses useIOSessionManager for session management and useTransmitHandlers for business logic.
 
 import { useEffect, useCallback } from "react";
-import { Send } from "lucide-react";
+import { Send } from "../../components/icons";
 import { useTranslation } from "react-i18next";
 import { useTransmitStore, replaysInSession } from "../../stores/transmitStore";
 import { useSessionStore } from "../../stores/sessionStore";

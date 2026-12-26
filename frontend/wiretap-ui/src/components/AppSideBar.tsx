@@ -1,7 +1,7 @@
 // A collapsible side nav for an app with sections, like Settings: a vertical
 // tab strip of icon-and-label rows, and a toggle that folds it to the icons.
 
-import { type LucideIcon, PanelLeftClose, PanelLeft } from "lucide-react";
+import { type Glyph, PanelLeftClose, PanelLeft } from "./icons";
 import { useTranslation } from "react-i18next";
 import { iconMd } from "../styles/spacing";
 import { bgPrimary, borderDefault } from "../styles";
@@ -11,7 +11,7 @@ import { Tab, Tabs } from "./Tabs";
 export interface SideBarItem {
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon: Glyph;
 }
 
 export interface AppSideBarProps {

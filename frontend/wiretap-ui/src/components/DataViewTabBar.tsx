@@ -5,7 +5,7 @@
 
 import { ReactNode, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { X } from './icons';
 import TimeDisplay from './TimeDisplay';
 import ProtocolBadge, { type StreamingStatus } from './ProtocolBadge';
 import ContextMenu from './ContextMenu';

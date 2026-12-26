@@ -4,7 +4,7 @@
 // The scrubber above the list carries every event as a marker; the list edits them.
 
 import { useEffect, useMemo, useState } from "react";
-import { Flag } from "lucide-react";
+import { Flag } from "../../components/icons";
 import { useTranslation } from "react-i18next";
 import AppLayout from "../../components/AppLayout";
 import AppTabView from "../../components/AppTabView";

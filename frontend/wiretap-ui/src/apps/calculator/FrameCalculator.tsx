@@ -1,7 +1,7 @@
 // ui/src/apps/calculator/FrameCalculator.tsx
 
 import { useMemo, useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
-import { RotateCcw, Copy, ClipboardPaste, History, Trash2, ArrowRight, Hash, Type, Binary, CopyPlus, Divide } from "lucide-react";
+import { RotateCcw, Copy, ClipboardPaste, History, Trash2, ArrowRight, Hash, Type, Binary, CopyPlus, Divide } from "../../components/icons";
 import { useTranslation } from "react-i18next";
 import { useCalculatorStore } from "../../stores/calculatorStore";
 import AppLayout from "../../components/AppLayout";

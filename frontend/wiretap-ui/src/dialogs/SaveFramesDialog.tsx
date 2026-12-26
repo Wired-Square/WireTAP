@@ -1,7 +1,7 @@
 // ui/src/dialogs/SaveFramesDialog.tsx
 
 import { useState, useEffect } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle } from '../components/icons';
 import { useTranslation } from 'react-i18next';
 import { iconXs, flexRowGap2 } from '../styles/spacing';
 import Dialog, { DialogBody, DialogFooter } from '../components/Dialog';

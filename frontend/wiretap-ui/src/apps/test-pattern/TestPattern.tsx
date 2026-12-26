@@ -5,7 +5,7 @@
 // role, so two WireTAP instances can test against each other.
 
 import { useCallback, useEffect, useState } from "react";
-import { FlaskConical, Play, Square, Trash2 } from "lucide-react";
+import { FlaskConical, Play, Square, Trash2 } from "../../components/icons";
 import { useTranslation } from "react-i18next";
 import {
   textPrimary,

@@ -1,7 +1,7 @@
 // ui/src/dialogs/DecoderInfoDialog.tsx
 
 import { useEffect, useState } from "react";
-import { FileText, Shuffle, Zap, GitBranch, Clock, Layers } from "lucide-react";
+import { FileText, Shuffle, Zap, GitBranch, Clock, Layers } from "../components/icons";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { iconMd, iconXs, flexRowGap2 } from "../styles/spacing";

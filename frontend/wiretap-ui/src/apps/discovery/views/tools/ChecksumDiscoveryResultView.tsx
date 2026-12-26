@@ -7,7 +7,7 @@
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ShieldCheck, ChevronDown, ChevronRight, Copy, Check, X } from "lucide-react";
+import { ShieldCheck, ChevronDown, ChevronRight, Copy, Check, X } from "../../../../components/icons";
 import { iconXs, iconMd, iconSm, flexRowGap2 } from "../../../../styles/spacing";
 import {
   emptyStateContainer,

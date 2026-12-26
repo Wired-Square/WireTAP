@@ -10,7 +10,7 @@
 
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Calculator, ClipboardCopy, Copy, Filter, Flag, Send, Target } from "lucide-react";
+import { Calculator, ClipboardCopy, Copy, Filter, Flag, Send, Target } from "../../../components/icons";
 import type { TFunction } from "i18next";
 import { useShallow } from "@wired-square/store/react";
 import type { ContextMenuItem } from "../../../components/ContextMenu";

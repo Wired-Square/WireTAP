@@ -15,7 +15,7 @@ import {
   Terminal,
   Loader2,
   AlertTriangle,
-} from "lucide-react";
+} from "../../../components/icons";
 import { useQueryStore, type DatabaseActivity } from "../stores/queryStore";
 import { emptyStateContainer, emptyStateText, emptyStateHeading, emptyStateDescription } from "../../../styles/typography";
 import { iconSm, iconMd, iconXl } from "../../../styles/spacing";

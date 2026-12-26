@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Download, RefreshCw } from "lucide-react";
+import { BookOpen, Download, RefreshCw } from "../../../components/icons";
 import Dialog, { DialogBody, DialogFooter } from "../../../components/Dialog";
 import { Alert, type AlertTone } from "../../../components/Alert";
 import { Badge, type BadgeTone } from "../../../components/Badge";

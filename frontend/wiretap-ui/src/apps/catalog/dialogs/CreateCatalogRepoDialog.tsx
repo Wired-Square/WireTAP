@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Globe, Lock } from "lucide-react";
+import { Globe, Lock } from "../../../components/icons";
 import * as ShareIcon from "../../../components/catalogIcons";
 import Alert from "../../../components/Alert";
 import Dialog, { DialogBody, DialogFooter } from "../../../components/Dialog";

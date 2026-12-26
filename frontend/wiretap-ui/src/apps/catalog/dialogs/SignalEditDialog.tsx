@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { List, X } from "lucide-react";
+import { List, X } from "../../../components/icons";
 import Dialog, { DialogBody, DialogFooter } from "../../../components/Dialog";
 import { Input, Select, Textarea, Checkbox, FormField, SecondaryButton, PrimaryButton } from "../../../components/forms";
 import { h3, labelSmall } from "../../../styles";

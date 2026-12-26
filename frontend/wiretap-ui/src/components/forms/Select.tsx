@@ -2,7 +2,7 @@
 // than the platform's. `className` sizes the wrapper; `ref` reaches the select.
 
 import { forwardRef, type SelectHTMLAttributes } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "../icons";
 import { inputClass, type InputStyleProps } from "./Input";
 
 export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "size">, InputStyleProps {}

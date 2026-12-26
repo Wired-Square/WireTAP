@@ -2,7 +2,7 @@
 
 import { Fragment, useState, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { GitCompare, RefreshCw, Minus, Activity, ChevronDown, ChevronRight, Layers, Thermometer, Type, Ruler, Copy, GitMerge, Download, X } from "lucide-react";
+import { GitCompare, RefreshCw, Minus, Activity, ChevronDown, ChevronRight, Layers, Thermometer, Type, Ruler, Copy, GitMerge, Download, X } from "../../../../components/icons";
 import { iconSm, iconXs, iconLg, flexRowGap2 } from "../../../../styles/spacing";
 import { caption, captionMuted, emptyStateContainer, emptyStateText, emptyStateHeading, emptyStateDescription, borderDivider, sectionHeaderText, textMuted } from "../../../../styles";
 import { useDiscoveryStore } from "../../../../stores/discoveryStore";

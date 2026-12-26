@@ -1,7 +1,7 @@
 // ui/src/apps/settings/components/SecurePasswordField.tsx
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Shield, ShieldAlert, Eye, EyeOff } from "lucide-react";
+import { Shield, ShieldAlert, Eye, EyeOff } from "../icons";
 import { iconMd, iconXs } from "../../styles/spacing";
 import { Input } from "../../components/forms";
 import { labelDefault, helpText } from "../../styles";

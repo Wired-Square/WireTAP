@@ -4,12 +4,12 @@
 // transmit-risk radio); a message that needs its own layout is a toned <Card>.
 
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
-import { CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleCheck, Info, TriangleAlert, type Glyph } from "./icons";
 
 export type AlertTone = "info" | "success" | "warning" | "danger";
 export type AlertSize = "sm" | "md" | "lg";
 
-const GLYPH: Record<AlertTone, LucideIcon> = {
+const GLYPH: Record<AlertTone, Glyph> = {
   info: Info,
   success: CircleCheck,
   warning: TriangleAlert,
@@ -29,13 +29,13 @@ export interface AlertProps extends HTMLAttributes<HTMLDivElement> {
 
 export const Alert = forwardRef<HTMLDivElement, AlertProps>(
   ({ tone, size = "md", banner = false, icon, action, className = "", children, ...rest }, ref) => {
-    const Glyph = GLYPH[tone];
+    const Icon = GLYPH[tone];
     const classes = ["alert", `alert--${tone}`, size !== "md" && `alert--${size}`, banner && "alert--banner", className]
       .filter(Boolean)
       .join(" ");
     return (
       <div ref={ref} className={classes} {...rest}>
-        <span className="alert__icon">{icon === undefined ? <Glyph /> : icon}</span>
+        <span className="alert__icon">{icon === undefined ? <Icon /> : icon}</span>
         <div className="alert__body">{children}</div>
         {action && <div className="alert__action">{action}</div>}
       </div>

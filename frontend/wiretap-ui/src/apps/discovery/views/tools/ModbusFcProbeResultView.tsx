@@ -9,7 +9,7 @@
 // implemented. Those want different next moves, so they are never one colour.
 
 import { useTranslation } from "react-i18next";
-import { X } from "lucide-react";
+import { X } from "../../../../components/icons";
 import type { ModbusFcProbeResults } from "../../../../stores/discoveryToolboxStore";
 import {
   bgDataView,

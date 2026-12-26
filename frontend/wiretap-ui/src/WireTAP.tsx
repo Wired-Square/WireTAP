@@ -28,7 +28,7 @@ import { initMcpBridge } from "./services/mcpBridge";
 import "./services/memoryDiag"; // Memory diagnostic counters
 import ErrorDialog from "./dialogs/ErrorDialog";
 import DeviceSettingsDialog from "./dialogs/DeviceSettingsDialog";
-import { Shield, BarChart3 } from "lucide-react";
+import { Shield, BarChart3 } from "./components/icons";
 import ConsentDialog from "./dialogs/ConsentDialog";
 
 // Lazy load AboutDialog since it's rarely used

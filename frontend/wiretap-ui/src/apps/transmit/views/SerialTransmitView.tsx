@@ -4,7 +4,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, RotateCcw, Send } from "lucide-react";
+import { Plus, RotateCcw, Send } from "../../../components/icons";
 import { useTransmitStore } from "../../../stores/transmitStore";
 import { useActiveSession } from "../../../stores/sessionStore";
 import { ioTransmitSerial, serialFraming } from "../../../api/transmit";

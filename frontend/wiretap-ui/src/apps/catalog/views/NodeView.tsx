@@ -3,7 +3,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../../../i18n";
-import { Plus, Trash2, Pencil } from "lucide-react";
+import { Plus, Trash2, Pencil } from "../../../components/icons";
 import { iconMd, flexRowGap2 } from "../../../styles/spacing";
 import { caption, labelSmallMuted, monoBody, textMedium, bgSurface, sectionHeaderText, emptyStateText } from "../../../styles";
 import type { TomlNode } from "../types";

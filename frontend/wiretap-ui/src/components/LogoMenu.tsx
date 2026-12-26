@@ -1,6 +1,6 @@
 // ui/src/components/LogoMenu.tsx
 
-import { ArrowUpCircle } from "lucide-react";
+import { ArrowUpCircle } from "./icons";
 import { useTranslation } from "react-i18next";
 import { iconMd } from "../styles/spacing";
 import { openUrl } from "@tauri-apps/plugin-opener";

@@ -1,6 +1,6 @@
 // ui/src/apps/discovery/views/DiscoveryTopBar.tsx
 
-import { ChevronRight, Save, Info, Wrench, Download, Undo2 } from "lucide-react";
+import { ChevronRight, Save, Info, Wrench, Download, Undo2 } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import type { IOProfile } from "../../../types/common";
 import type { CaptureMetadata } from "../../../api/capture";

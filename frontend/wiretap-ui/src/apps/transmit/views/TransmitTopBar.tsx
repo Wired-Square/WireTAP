@@ -3,7 +3,7 @@
 // Top toolbar for the Transmit app with IO picker button and session controls.
 // Uses shared AppTopBar component for consistent layout.
 
-import { GitMerge } from "lucide-react";
+import { GitMerge } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { flexRowGap2 } from "../../../styles/spacing";
 import { Badge } from "../../../components/Badge";

@@ -7,7 +7,7 @@
 // rendered separately by the parent and placed in the toolbar's info/right slots.
 
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, FastForward, Play, RefreshCw, Rewind, SkipBack, SkipForward, Square } from "lucide-react";
+import { ChevronLeft, ChevronRight, FastForward, Play, RefreshCw, Rewind, SkipBack, SkipForward, Square } from "./icons";
 import { iconSm } from "../styles/spacing";
 import { textPrimary } from "../styles/colourTokens";
 import type { PlaybackSpeed } from "./TimeController";

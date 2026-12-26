@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Trash2, ArrowDown } from "lucide-react";
+import { Plus, Trash2, ArrowDown } from "../../../components/icons";
 import Dialog, { DialogBody, DialogFooter } from "../../../components/Dialog";
 import { labelDefault } from "../../../styles/typography";
 import { textSecondary } from "../../../styles";

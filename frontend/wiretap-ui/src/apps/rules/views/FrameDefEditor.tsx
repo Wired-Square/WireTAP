@@ -6,7 +6,7 @@
 
 import { useReducer, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "../../../components/icons";
 import type { SignalDefDescriptor } from "../../../api/framelinkRules";
 import { QTY_RAW } from "../../../api/framelinkAxes";
 import { textPrimary, textSecondary } from "../../../styles";

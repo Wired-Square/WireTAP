@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Play, Pause, Square, Trash2, UserMinus, Plus, X, Save, Unplug, Plug } from "lucide-react";
+import { Play, Pause, Square, Trash2, UserMinus, Plus, X, Save, Unplug, Plug } from "../../../components/icons";
 import { useSessionManagerStore } from "../stores/sessionManagerStore";
 import { useSettingsStore } from "../../settings/stores/settingsStore";
 import { useSessionStore } from "../../../stores/sessionStore";

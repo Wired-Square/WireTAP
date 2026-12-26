@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "../../../components/icons";
 import { iconMd } from "../../../styles/spacing";
 import { sectionHeaderText } from "../../../styles";
 import type { Frame } from "../../../types/catalogModel";

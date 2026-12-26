@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "../../../components/icons";
 import { iconMd, iconSm } from "../../../styles/spacing";
 import { captionMuted, sectionHeaderText } from "../../../styles";
 import type { UdsTables } from "../../../types/catalogModel";

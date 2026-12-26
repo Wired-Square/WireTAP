@@ -17,7 +17,7 @@ import {
   Wifi,
   WifiOff,
   XCircle,
-} from "lucide-react";
+} from "../../../components/icons";
 import {
   iconMd,
   textPrimary,

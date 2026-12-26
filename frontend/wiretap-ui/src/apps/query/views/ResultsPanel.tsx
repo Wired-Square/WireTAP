@@ -5,7 +5,7 @@
 
 import { useCallback, useState, useMemo, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { PlayCircle, Download, AlertCircle, Database, Flag, FileDown, ChevronRight, ChevronDown } from "lucide-react";
+import { PlayCircle, Download, AlertCircle, Database, Flag, FileDown, ChevronRight, ChevronDown } from "../../../components/icons";
 import { queryTypeLabel } from "../stores/queryStore";
 import type {
   ByteChangeResult,

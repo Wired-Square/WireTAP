@@ -2,7 +2,7 @@
 // chosen from the signal's identity tuple (quantity/aspect) and interface type.
 
 import { useState, useCallback } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "../../../components/icons";
 import { iconXs } from "../../../styles/spacing";
 import { Input, Select, FormField } from "../../../components/forms";
 import { caption, textMuted } from "../../../styles";

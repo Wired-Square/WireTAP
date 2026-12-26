@@ -13,7 +13,7 @@
 
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Bluetooth, CircleDot, HardDrive, RefreshCcw, Usb } from "lucide-react";
+import { Bluetooth, CircleDot, HardDrive, RefreshCcw, Usb } from "./icons";
 import {
   bgPrimary,
   borderDivider,

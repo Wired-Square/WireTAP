@@ -1,6 +1,6 @@
 // ui/src/apps/decoder/views/DecoderTopBar.tsx
 
-import { Glasses, Trash2, Users, User, Filter, Eye, EyeOff, Type, Play, Square, Server } from "lucide-react";
+import { Glasses, Trash2, Users, User, Filter, Eye, EyeOff, Type, Play, Square, Server } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { iconSm, iconMd } from "../../../styles/spacing";
 import type { CatalogMetadata } from "../../../api/catalog";

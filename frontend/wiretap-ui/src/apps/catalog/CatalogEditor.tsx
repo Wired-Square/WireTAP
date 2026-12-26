@@ -9,7 +9,7 @@ import { useCatalogEditorStore } from "../../stores/catalogEditorStore";
 import { useFocusStore } from "../../stores/focusStore";
 import { diffCatalog, parseCatalog } from "../../api/catalog";
 import { useCatalogList } from "../../hooks/useCatalogList";
-import { Eye, X } from "lucide-react";
+import { Eye, X } from "../../components/icons";
 import AppLayout from "../../components/AppLayout";
 import { borderDefault, bgDataView } from "../../styles/colourTokens";
 import { iconSm } from "../../styles/spacing";

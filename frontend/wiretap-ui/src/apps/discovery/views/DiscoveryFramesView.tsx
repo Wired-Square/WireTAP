@@ -1,6 +1,6 @@
 // ui/src/apps/discovery/views/DiscoveryFramesView.tsx
 import React, { useEffect, useRef, useMemo, memo, useState, useCallback } from "react";
-import { FileText, Hash, Network, Snowflake, RefreshCw, Send, Gauge, Search, Play } from "lucide-react";
+import { FileText, Hash, Network, Snowflake, RefreshCw, Send, Gauge, Search, Play } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { iconSm, flexRowGap2 } from "../../../styles/spacing";
 import { formatIsoUs, formatHumanUs, renderDeltaNode } from "../../../utils/timeFormat";

@@ -5,7 +5,7 @@
 // For serial devices, also shows framing configuration.
 
 import { useTranslation } from "react-i18next";
-import { Loader2, AlertCircle, CheckCircle2, Bus, Layers, Lock } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2, Bus, Layers, Lock } from "../../components/icons";
 import { iconMd, iconXs, flexRowGap2 } from "../../styles/spacing";
 import { caption, sectionHeaderText } from "../../styles/typography";
 import type { DeviceProbeResult, FramingMode, InterfaceFramingConfig } from "../../api/io";

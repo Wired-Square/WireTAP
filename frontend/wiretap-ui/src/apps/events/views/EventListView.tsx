@@ -1,6 +1,6 @@
 // src/apps/events/views/EventListView.tsx
 
-import { Crosshair, Pencil, Trash2 } from "lucide-react";
+import { Crosshair, Pencil, Trash2 } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import type { CaptureEvent } from "../../../api/captureEvents";
 import { IconButton } from "../../../components/Button";

@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { FlaskConical, ChevronRight, ChevronLeft, CheckSquare, Square, ChevronsUp } from "lucide-react";
+import { FlaskConical, ChevronRight, ChevronLeft, CheckSquare, Square, ChevronsUp } from "../../../components/icons";
 import { iconSm } from "../../../styles/spacing";
 import { textSecondary } from "../../../styles";
 import Dialog, { DialogBody } from "../../../components/Dialog";

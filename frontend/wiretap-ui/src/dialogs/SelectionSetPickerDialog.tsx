@@ -2,7 +2,7 @@
 // Dialog for managing and loading selection sets
 
 import { useState, useEffect } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2 } from "../components/icons";
 import { useTranslation } from "react-i18next";
 import { iconMd, flexRowGap2 } from "../styles/spacing";
 import { labelSmall, captionMuted, sectionHeaderText } from "../styles/typography";

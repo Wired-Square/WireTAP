@@ -4,7 +4,7 @@
 // AppTopBar, with role/mode/params and start/stop inline.
 
 import { useState, useCallback } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { iconSm } from "../../../styles/spacing";
 import { textSecondary } from "../../../styles";

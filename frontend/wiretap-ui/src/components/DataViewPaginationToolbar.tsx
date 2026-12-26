@@ -7,7 +7,7 @@
 // with informational displays (frame counter, page counter) centered between them.
 
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "./icons";
 import { iconSm } from "../styles/spacing";
 import {
   bgSurface,

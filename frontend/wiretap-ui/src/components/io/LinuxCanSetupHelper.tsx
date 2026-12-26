@@ -5,7 +5,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Copy, Check } from "lucide-react";
+import { Copy, Check } from "../icons";
 import { iconMd, flexRowGap2 } from "../../styles/spacing";
 import { getCanSetupCommand } from "../../api/gs_usb";
 import { COPY_FEEDBACK_TIMEOUT_MS } from "../../constants";

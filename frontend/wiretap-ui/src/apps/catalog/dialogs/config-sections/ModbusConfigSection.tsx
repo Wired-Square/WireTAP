@@ -2,7 +2,7 @@
 // Modbus protocol configuration section for unified config dialog
 
 import { useTranslation } from "react-i18next";
-import { Network } from "lucide-react";
+import { Network } from "../../../../components/icons";
 import { iconMd } from "../../../../styles/spacing";
 import { caption, textMedium } from "../../../../styles/typography";
 import { Select, Input } from "../../../../components/forms";

@@ -8,7 +8,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Star, FileText, Play, Pause, Gauge, Flag, LogOut, Pencil, Pin, PinOff, Trash2, ArrowRightLeft, Power, Square, SlidersHorizontal } from "lucide-react";
+import { Star, FileText, Play, Pause, Gauge, Flag, LogOut, Pencil, Pin, PinOff, Trash2, ArrowRightLeft, Power, Square, SlidersHorizontal } from "./icons";
 import { iconSm } from "../styles/spacing";
 import { sourceKindColours } from "../styles/colourTokens";
 import type { IOProfile } from "../types/common";

@@ -14,7 +14,7 @@ import {
   GripVertical,
   AlertTriangle,
   Trash2,
-} from "lucide-react";
+} from "../components/icons";
 import Dialog, { DialogBody, DialogFooter } from "../components/Dialog";
 import ContextMenu, { type ContextMenuItem } from "../components/ContextMenu";
 import { previewCsv } from "../api/capture";

@@ -8,7 +8,7 @@ import type { CandidateChecksum, CandidateSourceAddress } from "../../../../util
 import type { FramingCandidate } from "../../../../api/framingDetection";
 import ChecksumCandidateList from "../../components/ChecksumCandidateList";
 import { configFromCandidate, serialChecksumFromConfig } from "../serial/checksumConfig";
-import { Hash, Shield, Info, CheckCircle2, AlertCircle, Check, Layers, Radio, MapPin, X } from "lucide-react";
+import { Hash, Shield, Info, CheckCircle2, AlertCircle, Check, Layers, Radio, MapPin, X } from "../../../../components/icons";
 import { iconMd, iconXs, iconLg, icon2xl, flexRowGap2 } from "../../../../styles/spacing";
 import { caption, captionMuted, textMedium, sectionHeaderText } from "../../../../styles";
 import { Button, IconButton } from "../../../../components/Button";

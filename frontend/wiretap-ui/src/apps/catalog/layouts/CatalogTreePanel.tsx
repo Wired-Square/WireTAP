@@ -1,7 +1,7 @@
 // ui/src/apps/catalog/layout/CatalogTreePanel.tsx
 
 import React, { useState } from "react";
-import { Cable, ChevronDown, ChevronRight, FoldVertical, Network, Plus, Server, Stethoscope, UnfoldVertical, UserPlus } from "lucide-react";
+import { Cable, ChevronDown, ChevronRight, FoldVertical, Network, Plus, Server, Stethoscope, UnfoldVertical, UserPlus } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { iconMd, iconSm, iconXs } from "../../../styles/spacing";
 import { emptyStateText, emptyStateHeading } from "../../../styles/typography";

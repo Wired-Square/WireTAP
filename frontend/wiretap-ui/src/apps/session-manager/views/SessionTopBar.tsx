@@ -1,6 +1,6 @@
 // src/apps/session-manager/views/SessionTopBar.tsx
 
-import { RefreshCw, ToggleLeft, ToggleRight } from "lucide-react";
+import { RefreshCw, ToggleLeft, ToggleRight } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { useSessionManagerStore } from "../stores/sessionManagerStore";
 import { iconLg, iconMd } from "../../../styles/spacing";

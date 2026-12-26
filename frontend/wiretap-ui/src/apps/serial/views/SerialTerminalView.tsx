@@ -22,7 +22,7 @@ import {
 import { Terminal as XTerm } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebglAddon } from "@xterm/addon-webgl";
-import { Copy, ClipboardPaste, TextSelect, CopyPlus } from "lucide-react";
+import { Copy, ClipboardPaste, TextSelect, CopyPlus } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import "@xterm/xterm/css/xterm.css";
 

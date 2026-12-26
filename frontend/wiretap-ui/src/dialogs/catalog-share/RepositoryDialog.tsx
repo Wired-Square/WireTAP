@@ -17,7 +17,7 @@
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
-import { Copy, Lock, Search } from "lucide-react";
+import { Copy, Lock, Search } from "../../components/icons";
 import * as ShareIcon from "../../components/catalogIcons";
 import Alert from "../../components/Alert";
 import Dialog, { DialogBody, DialogFooter } from "../../components/Dialog";

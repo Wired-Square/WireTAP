@@ -14,7 +14,7 @@ import {
   User,
   Copy,
   Check,
-} from "lucide-react";
+} from "../../../components/icons";
 import {
   useSessionLogStore,
   useFilteredEntries,

@@ -11,7 +11,7 @@
 // the terminal and device selection for the Flash view.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Terminal as TerminalIcon, Cpu, Plug } from "lucide-react";
+import { Terminal as TerminalIcon, Cpu, Plug } from "../../components/icons";
 import { useTranslation } from "react-i18next";
 import AppLayout from "../../components/AppLayout";
 import { Tab, Tabs } from "../../components/Tabs";

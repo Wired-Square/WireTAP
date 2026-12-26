@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, ChevronDown, Search } from "lucide-react";
+import { ChevronRight, ChevronDown, Search } from "../../../components/icons";
 import { iconSm } from "../../../styles/spacing";
 import { textSecondary, hoverLight } from "../../../styles";
 import Dialog, { DialogBody, DialogFooter } from "../../../components/Dialog";

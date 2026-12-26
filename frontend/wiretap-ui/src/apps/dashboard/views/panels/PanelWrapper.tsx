@@ -2,7 +2,7 @@
 
 import { type ReactNode, useRef, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Trash2, Settings2, Copy, Maximize2, ChevronsRight, BarChart2, Download, EllipsisVertical, Image, FileCode } from "lucide-react";
+import { Trash2, Settings2, Copy, Maximize2, ChevronsRight, BarChart2, Download, EllipsisVertical, Image, FileCode } from "../../../../components/icons";
 import { iconSm } from "../../../../styles/spacing";
 import { useDashboardStore, type DashboardPanel } from "../../../../stores/dashboardStore";
 import { getWidget } from "../../widgets/registry";

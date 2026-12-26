@@ -3,7 +3,7 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Port } from "./Port";
-import { Radio, Pause, Square, AlertCircle, Users, Database } from "lucide-react";
+import { Radio, Pause, Square, AlertCircle, Users, Database } from "../../../components/icons";
 import type { ActiveSessionInfo } from "../../../api/io";
 import { ioStateLabel } from "../stores/sessionLogStore";
 import { iconSm, iconXs } from "../../../styles/spacing";

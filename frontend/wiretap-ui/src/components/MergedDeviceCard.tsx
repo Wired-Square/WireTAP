@@ -8,7 +8,7 @@
 // transport. Two connect buttons (BLE blue, IP purple) light up when their
 // transport is present.
 
-import { Bluetooth, Globe, Wifi, HardDriveDownload, Cable, Plug } from "lucide-react";
+import { Bluetooth, Globe, Wifi, HardDriveDownload, Cable, Plug } from "./icons";
 import { useTranslation } from "react-i18next";
 import { textPrimary } from "../styles";
 import { iconMd, gapSmall } from "../styles/spacing";

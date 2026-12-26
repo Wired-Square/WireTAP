@@ -7,7 +7,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronRight, RefreshCw } from "../../../components/icons";
 import { iconMd, iconXs } from "../../../styles/spacing";
 import Dialog, { DialogBody, DialogFooter } from "../../../components/Dialog";
 import type { IOProfile, ConnectionFieldValue } from "../../../hooks/useSettings";

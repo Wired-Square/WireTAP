@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Play } from "lucide-react";
+import { Play } from "../icons";
 import { borderDefault, textMuted } from "../../styles";
 import { iconMd } from "../../styles/spacing";
 import CheckboxField, { type CheckboxFieldProps } from "../forms/CheckboxField";

@@ -1,7 +1,7 @@
 // ui/src/apps/catalog/views/ChecksumView.tsx
 
 import { useTranslation } from "react-i18next";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "../../../components/icons";
 import { iconMd, flexRowGap2 } from "../../../styles/spacing";
 import { labelSmallMuted, monoBody, bgSurface } from "../../../styles";
 import { getAlgorithmInfo } from "../checksums";

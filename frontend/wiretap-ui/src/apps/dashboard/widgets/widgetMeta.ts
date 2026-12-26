@@ -4,8 +4,8 @@
 // store can read defaults (title/size) without importing the panel component
 // tree — which would import the store back and form a cycle.
 
-import type { LucideIcon } from "lucide-react";
-import { LineChart, Gauge, List, Waves, Grid3X3, BarChart2, Lightbulb, LifeBuoy, SlidersHorizontal, Binary, PenTool, Shapes } from "lucide-react";
+import type { Glyph } from "../../../components/icons";
+import { LineChart, Gauge, List, Waves, Grid3X3, BarChart2, Lightbulb, LifeBuoy, SlidersHorizontal, Binary, PenTool, Shapes } from "../../../components/icons";
 import i18n from "i18next";
 import type { DashboardPanel, PanelType } from "../../../stores/dashboardStore";
 import { FALLBACK_LANGUAGE } from "../../../locales";
@@ -23,7 +23,7 @@ export interface WidgetMeta {
   type: PanelType;
   /** i18n key under the "dashboard" namespace, e.g. "topBar.panelTypes.lineChart". */
   displayName: string;
-  icon: LucideIcon;
+  icon: Glyph;
   surface: Surface;
   dataShape: DataShape;
   category: WidgetCategory;

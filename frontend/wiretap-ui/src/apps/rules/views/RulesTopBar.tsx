@@ -4,7 +4,7 @@
 // pattern (single AppTopBar row, custom identity picker, action buttons on
 // the right).
 
-import { RefreshCw, Save, Trash2, Loader2, Check, AlertCircle } from "lucide-react";
+import { RefreshCw, Save, Trash2, Loader2, Check, AlertCircle } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import AppTopBar from "../../../components/AppTopBar";
 // Title intentionally omitted to match the icon-only top-nav of Discovery /

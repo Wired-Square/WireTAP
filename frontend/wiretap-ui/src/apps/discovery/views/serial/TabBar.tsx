@@ -5,7 +5,7 @@
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Layers, Filter, Settings, Network, FileText } from 'lucide-react';
+import { Layers, Filter, Settings, Network, FileText } from '../../../../components/icons';
 import { iconSm, iconXs } from '../../../../styles/spacing';
 import { DiscoveryTabBar, type TabDefinition } from '../../components';
 import type { FramingConfig } from '../../../../stores/discoveryStore';

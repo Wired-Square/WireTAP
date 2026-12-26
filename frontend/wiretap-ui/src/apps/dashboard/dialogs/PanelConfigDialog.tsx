@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { GripVertical, ArrowLeftRight, Plus, Trash2 } from "lucide-react";
+import { GripVertical, ArrowLeftRight, Plus, Trash2 } from "../../../components/icons";
 import { iconSm } from "../../../styles/spacing";
 import Dialog, { DialogBody } from "../../../components/Dialog";
 import { useDashboardStore, getSignalLabel, getConfidenceColour } from "../../../stores/dashboardStore";

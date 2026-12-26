@@ -6,7 +6,7 @@
 // tab itself handles its own connection lifecycle.
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { ChevronDown, ChevronRight, Globe, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronRight, Globe, RefreshCw } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { textSecondary } from "../../../styles";
 import { iconMd } from "../../../styles/spacing";

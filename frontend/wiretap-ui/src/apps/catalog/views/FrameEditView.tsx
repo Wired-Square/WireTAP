@@ -3,7 +3,7 @@
 
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Network, Server, Cable, Stethoscope } from "lucide-react";
+import { Network, Server, Cable, Stethoscope } from "../../../components/icons";
 import { iconMd, iconLg } from "../../../styles/spacing";
 import { caption, textMedium } from "../../../styles";
 import type {

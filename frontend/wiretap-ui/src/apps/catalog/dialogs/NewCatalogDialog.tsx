@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Network, Server, Cable } from "lucide-react";
+import { Network, Server, Cable } from "../../../components/icons";
 import { iconLg } from "../../../styles/spacing";
 import Dialog, { DialogBody, DialogFooter } from "../../../components/Dialog";
 import { Input, Select, FormField, SecondaryButton, SuccessButton } from "../../../components/forms";

@@ -18,7 +18,7 @@
 
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, ArrowLeft } from "lucide-react";
+import { ArrowRight, ArrowLeft } from "../../../components/icons";
 import {
   bgDataView,
   emptyStateContainer,

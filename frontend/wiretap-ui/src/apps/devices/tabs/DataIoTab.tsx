@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus } from "../../../components/icons";
 import {
   iconMd,
   textPrimary,

@@ -1,7 +1,7 @@
 // ui/src/apps/catalog/views/ModbusFrameView.tsx
 
 import { useTranslation } from "react-i18next";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "../../../components/icons";
 import { iconMd } from "../../../styles/spacing";
 import { labelSmall, labelSmallMuted, monoBody, bgSurface } from "../../../styles";
 import type { TomlNode } from "../types";

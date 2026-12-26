@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, AlertTriangle, Check } from "lucide-react";
+import { ChevronDown, ChevronRight, AlertTriangle, Check } from "../../../../components/icons";
 import { iconMd, iconXs, flexRowGap2 } from "../../../../styles/spacing";
 import { Button } from "../../../../components/Button";
 

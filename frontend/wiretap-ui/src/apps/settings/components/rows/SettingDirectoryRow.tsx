@@ -5,7 +5,7 @@
 // LocationsView.
 
 import type { ReactNode } from "react";
-import { FolderOpen, AlertCircle } from "lucide-react";
+import { FolderOpen, AlertCircle } from "../../../../components/icons";
 import {
   textMedium,
   textMuted,

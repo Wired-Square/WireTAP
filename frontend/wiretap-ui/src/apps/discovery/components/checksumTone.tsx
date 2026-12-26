@@ -5,7 +5,7 @@
 // definition, so a 96% candidate is not green in one view and amber in the
 // other.
 
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "../../../components/icons";
 import { iconLg } from "../../../styles/spacing";
 import type { CardTone } from "../../../components/Card";
 import {

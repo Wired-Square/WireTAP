@@ -1,6 +1,6 @@
 // ui/src/apps/settings/views/SelectionSetsView.tsx
 
-import { Star, Edit2, Trash2 } from "lucide-react";
+import { Star, Edit2, Trash2 } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { iconMd, flexRowGap2 } from "../../../styles/spacing";
 import { selectionSetSize, type SelectionSet } from "../../../utils/selectionSets";
