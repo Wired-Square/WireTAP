@@ -1140,13 +1140,15 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
 
   isProfileInUse: (profileId) => get().getSessionsForProfile(profileId).length > 0,
 
-  getSessionsForProfile: (profileId) =>
-    // A session replaying its capture no longer feeds from its later sources.
-    Object.values(get().sessions).filter(
+  getSessionsForProfile: (profileId) => {
+    const holders = get().profileUsage[profileId]?.session_ids ?? [];
+    // Rust frees a session's devices while it replays its capture; it stays its first device's to resume.
+    return Object.values(get().sessions).filter(
       (s) =>
         s?.lifecycleState === "connected" &&
-        (s.profileId === profileId || (s.mode !== "replaying" && s.originProfileIds.includes(profileId)))
-    ),
+        (holders.includes(s.id) || (s.mode === "replaying" && s.profileId === profileId))
+    );
+  },
 
   getProfileIoState: (profileId) => {
     const states = get().getSessionsForProfile(profileId).map((s) => s.ioState);

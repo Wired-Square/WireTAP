@@ -13,6 +13,7 @@ import { useSessionStore, type Session } from "../stores/sessionStore";
 import { useDeviceEditorStore } from "../stores/deviceEditorStore";
 import { useSettingsStore } from "../apps/settings/stores/settingsStore";
 import type { IOProfile } from "../hooks/useSettings";
+import { heldBy } from "./fixtures/profileUsage";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -59,7 +60,7 @@ afterEach(() => unmount());
 
 describe("the session menu's device settings", () => {
   it("reconnect every session holding the device", () => {
-    useSessionStore.setState({ sessions: { f_mine: sessionOn("f_mine", gvret), f_other: sessionOn("f_other", gvret) } });
+    useSessionStore.setState({ sessions: { f_mine: sessionOn("f_mine", gvret), f_other: sessionOn("f_other", gvret) }, profileUsage: heldBy(gvret.id, "f_mine", "f_other") });
     openMenu(gvret);
 
     const item = interfaceItem(gvret)!;

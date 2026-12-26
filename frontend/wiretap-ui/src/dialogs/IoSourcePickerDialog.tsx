@@ -823,14 +823,12 @@ export default function IoSourcePickerDialog({
     onClose();
   };
 
-  // Handle Join button - join an existing live session (no options needed)
-  // This also handles joining active multi-source sessions
+  // Handle Join button - join the checked session, or the one replaying the checked device's capture
   const handleJoinClick = () => {
     if (onJoinSession && checkedSourceId) {
-      // Check if this is a multi-source session and get source profile IDs
-      const multiSourceSession = joinableSessions.find((s) => s.session_id === checkedSourceId);
-      const sourceProfileIds = multiSourceSession?.broker_configs?.map((c) => c.profile_id);
-      onJoinSession(checkedSourceId, sourceProfileIds);
+      const replaying = getSessionsForProfile(checkedSourceId).find((s) => s.capabilities?.traits.temporal_mode === "capture");
+      const sourceProfileIds = checkedMultiSourceSession?.broker_configs?.map((c) => c.profile_id);
+      onJoinSession(replaying?.id ?? checkedSourceId, sourceProfileIds);
     }
     onClose();
   };

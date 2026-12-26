@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { IOProfile } from "../hooks/useSettings";
 import { servedTable } from "./fixtures/profileTraits";
+import { heldBy } from "./fixtures/profileUsage";
 
 const invoke = vi.fn(async (cmd: string) => {
   switch (cmd) {
@@ -34,6 +35,7 @@ const stoppedSession = (id: string, temporalMode?: "capture") => ({
   profileName: gvret.name,
   lifecycleState: "connected",
   ioState: "stopped",
+  mode: temporalMode ? "replaying" : "live",
   capabilities: temporalMode ? { traits: { temporal_mode: temporalMode } } : undefined,
 });
 
@@ -43,7 +45,7 @@ describe("the picker reads a profile several sessions hold as a capture from all
   });
 
   it("does not offer Resume while any session holding the checked profile replays its capture", async () => {
-    useSessionStore.setState({ sessions: { f_0: stoppedSession("f_0"), f_1: stoppedSession("f_1", "capture") } } as never);
+    useSessionStore.setState({ sessions: { f_0: stoppedSession("f_0"), f_1: stoppedSession("f_1", "capture") }, profileUsage: heldBy(gvret.id, "f_0") } as never);
     const root = createRoot(document.body.appendChild(document.createElement("div")));
     await act(async () => root.render(<IoSourcePickerDialog isOpen onClose={() => {}} ioProfiles={[gvret]} onSelect={() => {}} selectedId={gvret.id} />));
     await act(async () => {});

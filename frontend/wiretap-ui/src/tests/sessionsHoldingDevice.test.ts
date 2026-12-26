@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { heldBy } from "./fixtures/profileUsage";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}), emit: vi.fn(async () => {}) }));
@@ -18,6 +19,7 @@ function openMultiBus(mode: Session["mode"]) {
         ioState: "stopped",
       } as unknown as Session,
     },
+    profileUsage: mode === "live" ? { ...heldBy("io_first", "f_multi"), ...heldBy("io_second", "f_multi") } : {},
   });
 }
 
