@@ -211,7 +211,6 @@ export interface CatalogEditorState {
    * baseline, so the update is reviewed and saved rather than written behind the
    * user's back. */
   openSuccessRemote: (path: string, localToml: string, remoteToml: string, source: string) => void;
-  openError: (error: string) => void;
   saveStart: () => void;
   saveSuccess: (toml: string) => void;
   /**
@@ -248,7 +247,6 @@ export interface CatalogEditorState {
   clearValidation: () => void;
 
   // Actions - Tree
-  setTree: (nodes: TomlNode[]) => void;
   setTreeData: (data: { nodes: TomlNode[]; catalog: Catalog | null }) => void;
   setSelectedPath: (path: string[] | null) => void;
   toggleExpanded: (id: string) => void;
@@ -266,7 +264,6 @@ export interface CatalogEditorState {
   setTreeScrollTop: (scrollTop: number) => void;
 
   // Actions - Find (UI mode)
-  openFind: () => void;
   closeFind: () => void;
   setFindQuery: (query: string) => void;
   setFindMatches: (matches: string[][]) => void;
@@ -284,7 +281,6 @@ export interface CatalogEditorState {
   // Actions - Dialogs
   openDialog: (name: keyof CatalogEditorState['ui']['dialogs']) => void;
   closeDialog: (name: keyof CatalogEditorState['ui']['dialogs']) => void;
-  resetDialogs: () => void;
   setDialogPayload: (payload: Partial<CatalogEditorState['ui']['dialogPayload']>) => void;
 
   // Actions - Forms
@@ -512,11 +508,6 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
     }));
   },
 
-  openError: (error) =>
-    set((state) => ({
-      status: { ...state.status, isLoading: false, lastError: error, banner: null },
-    })),
-
   dismissBanner: () =>
     set((state) => ({ status: { ...state.status, banner: null } })),
 
@@ -590,9 +581,6 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
   clearValidation: () => set({ validation: { errors: [], isValid: null } }),
 
   // Tree actions
-  setTree: (nodes) =>
-    set((state) => ({ tree: { ...state.tree, nodes } })),
-
   setTreeData: (data) =>
     set((state) => ({
       tree: {
@@ -652,11 +640,6 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
     set((state) => ({ ui: { ...state.ui, treeScrollTop: scrollTop } })),
 
   // Find actions
-  openFind: () =>
-    set((state) => ({
-      ui: { ...state.ui, find: { ...state.ui.find, isOpen: true } },
-    })),
-
   closeFind: () =>
     set((state) => ({
       ui: {
@@ -763,15 +746,6 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
   closeDialog: (name) =>
     set((state) => ({
       ui: { ...state.ui, dialogs: { ...state.ui.dialogs, [name]: false } },
-    })),
-
-  resetDialogs: () =>
-    set((state) => ({
-      ui: {
-        ...state.ui,
-        dialogs: { ...initialDialogs },
-        dialogPayload: { ...initialDialogPayload },
-      },
     })),
 
   setDialogPayload: (payload) =>

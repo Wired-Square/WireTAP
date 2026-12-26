@@ -62,13 +62,18 @@ describe("Payload Changes text pattern", () => {
   let root: Root;
 
   beforeEach(async () => {
-    useDiscoveryToolboxStore.getState().setChangesResults({
-      tool: "changes",
-      window: { captureId: "capture", selection: [] },
-      frameCount: 100,
-      frames: [frame],
-      mirrors: [],
-    });
+    useDiscoveryToolboxStore.setState(({ toolbox }) => ({
+      toolbox: {
+        ...toolbox,
+        changesResults: {
+          tool: "changes",
+          window: { captureId: "capture", selection: [] },
+          frameCount: 100,
+          frames: [frame],
+          mirrors: [],
+        },
+      },
+    }));
     root = createRoot(document.body.appendChild(document.createElement("div")));
     await act(async () => root.render(<ChangesResultView />));
   });

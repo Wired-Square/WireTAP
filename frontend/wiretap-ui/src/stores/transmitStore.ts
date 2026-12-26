@@ -40,18 +40,12 @@ import { hexToBytes } from "../utils/byteUtils";
 
 import { useSessionStore, type Session } from "./sessionStore";
 
-import { CAN_FD_DLC_VALUES } from "../constants";
-
 // ============================================================================
 // Types
 // ============================================================================
 
 /** Active tab in the transmit UI */
 export type TransmitTab = "frame" | "queue" | "history" | "replay";
-
-/** Re-export CAN_FD_DLC_VALUES for backwards compatibility */
-export { CAN_FD_DLC_VALUES };
-export type CanFdDlc = (typeof CAN_FD_DLC_VALUES)[number];
 
 /** GVRET bus numbers; what each carries varies by device. */
 export const GVRET_BUSES = [0, 1, 2, 3, 4] as const;

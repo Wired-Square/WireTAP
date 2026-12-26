@@ -4,7 +4,8 @@
 
 import { useCallback, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useTransmitStore, CAN_FD_DLC_VALUES } from "../../../stores/transmitStore";
+import { CAN_FD_DLC_VALUES } from "../../../constants";
+import { useTransmitStore } from "../../../stores/transmitStore";
 import { useActiveSession } from "../../../stores/sessionStore";
 import {
   textSecondary,
