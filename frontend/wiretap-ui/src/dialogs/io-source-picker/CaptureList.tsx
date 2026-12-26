@@ -10,8 +10,6 @@ import { sectionHeader, caption, captionMuted, textMedium } from "../../styles/t
 import { borderDivider } from "../../styles";
 import type { CaptureMetadata } from "../../api/capture";
 import { useSessionStore } from "../../stores/sessionStore";
-import DeviceBusConfig from "./DeviceBusConfig";
-import type { BusMapping } from "../../api/io";
 import SendCaptureToBackendDialog from "../SendCaptureToBackendDialog";
 import { Button, IconButton } from "../../components/Button";
 import { Badge } from "../../components/Badge";
@@ -28,14 +26,6 @@ type Props = {
   onClearAllCaptures: () => void;
   /** Map of buffer ID to session ID for captures owned by active sessions */
   activeSessionCaptureMap?: Map<string, string>;
-  /** Bus mappings for the selected buffer (from shared probe maps) */
-  busConfig?: BusMapping[];
-  /** Called when buffer bus config changes */
-  onBusConfigChange?: (config: BusMapping[]) => void;
-  /** Whether the buffer is being probed */
-  isProbing?: boolean;
-  /** Probe error message */
-  probeError?: string | null;
 };
 
 export default function CaptureList({
@@ -47,10 +37,6 @@ export default function CaptureList({
   onDeleteCapture,
   onClearAllCaptures,
   activeSessionCaptureMap = new Map(),
-  busConfig,
-  onBusConfigChange,
-  isProbing = false,
-  probeError = null,
 }: Props) {
   const { t } = useTranslation("dialogs");
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -129,8 +115,8 @@ export default function CaptureList({
           const sessionId = activeSessionCaptureMap.get(capture.id);
           const isInSession = sessionId !== undefined;
           return (
-            <React.Fragment key={capture.id}>
             <Option
+              key={capture.id}
               as="div"
               selected={isThisCaptureSelected}
               onClick={() => !isRenaming && onSelectCapture(capture.id)}
@@ -226,19 +212,6 @@ export default function CaptureList({
                 </IconButton>
               )}
             </Option>
-            {/* Show bus mapping UI when this buffer is selected and has buses */}
-            {isThisCaptureSelected && busConfig && busConfig.length > 0 && onBusConfigChange ? (
-              <DeviceBusConfig
-                deviceInfo={{ bus_count: busConfig.length }}
-                isLoading={isProbing}
-                error={probeError}
-                busConfig={busConfig}
-                onBusConfigChange={onBusConfigChange}
-                compact
-                showOutputBus
-              />
-            ) : null}
-          </React.Fragment>
           );
         })}
       </Listbox>
