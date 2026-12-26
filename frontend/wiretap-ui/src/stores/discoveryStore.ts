@@ -10,14 +10,11 @@
 // - discoveryToolboxStore.ts - analysis tools, the catalogue draft
 
 import { useDiscoveryFrameStore, type FrameInfo } from './discoveryFrameStore';
-import { useDiscoveryUIStore, type FrameMetadata, type PlaybackSpeed } from './discoveryUIStore';
+import { useDiscoveryUIStore } from './discoveryUIStore';
 import { useDiscoverySerialStore } from './discoverySerialStore';
 import { useDiscoveryToolboxStore } from './discoveryToolboxStore';
-import type { CaptureFrameInfo } from '../api/capture';
 import type { FrameMessage } from '../types/frame';
 import { groupKeysByProtocol } from '../utils/frameKey';
-import type { PageSize } from '../utils/pageSize';
-import { selectionSetKeys, type SelectionSet } from '../utils/selectionSets';
 import { tlog } from '../api/settings';
 
 // Re-export types for backward compatibility
@@ -66,99 +63,39 @@ type CombinedDiscoveryState = {
   frameInfoMap: Map<string, FrameInfo>;
   selectedFrames: Set<string>;
   seenIds: Set<string>;
-  streamStartTimeUs: number | null;
   captureMode: { enabled: boolean; totalFrames: number };
   renderFrozen: boolean;
 
   // UI store
-  maxBuffer: number;
-  renderBuffer: PageSize;
-  ioProfile: string | null;
-  playbackSpeed: PlaybackSpeed;
-  currentTime: number | null;
-  currentFrameIndex: number | null;
-  startTime: string;
-  endTime: string;
-  showSaveDialog: boolean;
-  saveMetadata: FrameMetadata;
   serialConfig: import('../utils/frameExport').SerialFrameConfig | null;
-  activeSelectionSetId: string | null;
-  selectionSetDirty: boolean;
 
   // Serial store
-  isSerialMode: boolean;
   framingConfig: import('./discoverySerialStore').FramingConfig | null;
-  framingAccepted: boolean;
-  rawBytesViewConfig: import('./discoverySerialStore').RawBytesViewChoice;
-  serialViewConfig: import('./discoverySerialStore').SerialViewConfig;
-  serialActiveTab: import('./discoverySerialStore').SerialTabId;
-  framedPageSize: PageSize;
-  rawBytesPageSize: number;
-  minFrameLength: number;
 
   // Toolbox store
   toolbox: import('./discoveryToolboxStore').ToolboxState;
   draft: import('../api/drafting').Draft | null;
-  showInfoView: boolean;
 
   // Combined actions
-  setStreamStartTimeUs: (timeUs: number | null) => void;
-  clearAll: () => void;
   toggleFrameSelection: (id: string) => void;
-  bulkSelectBus: (bus: number | null, select: boolean) => void;
-  setMaxBuffer: (value: number) => void;
-  setRenderBuffer: (value: PageSize) => void;
-  setIoProfile: (profile: string | null) => void;
-  setPlaybackSpeed: (speed: PlaybackSpeed) => void;
-  updateCurrentTime: (time: number | null) => void;
-  setCurrentFrameIndex: (index: number | null) => void;
-  setStartTime: (time: string) => void;
-  setEndTime: (time: string) => void;
-  openSaveDialog: () => void;
-  closeSaveDialog: () => void;
-  updateSaveMetadata: (metadata: FrameMetadata) => void;
   setSerialConfig: (config: import('../utils/frameExport').SerialFrameConfig | null) => void;
-  saveFrames: (decoderDir: string, saveFrameIdFormat: 'hex' | 'decimal') => Promise<void>;
-  setActiveSelectionSet: (id: string | null) => void;
-  setSelectionSetDirty: (dirty: boolean) => void;
-  applySelectionSet: (selectionSet: SelectionSet) => void;
-  selectAllFrames: () => void;
-  deselectAllFrames: () => void;
-  setRenderFrozen: (frozen: boolean) => void;
-  refreshFrozenView: () => void;
-  enableCaptureMode: (totalFrames: number) => void;
-  disableCaptureMode: () => void;
-  setFrameInfoFromCapture: (frameInfoList: CaptureFrameInfo[]) => void;
 
   // Serial actions
-  setSerialMode: (enabled: boolean) => void;
-  clearSerialBytes: () => void;
   setFramingConfig: (config: import('./discoverySerialStore').FramingConfig | null) => void;
   acceptFraming: () => Promise<void>;
   resetFraming: () => void;
-  undoAcceptFraming: () => void;
   applyFrameIdMapping: (config: import('./discoverySerialStore').ByteExtractionConfig) => void;
   clearFrameIdMapping: () => void;
   applySourceMapping: (config: import('./discoverySerialStore').ByteExtractionConfig) => void;
   clearSourceMapping: () => void;
-  setRawBytesViewConfig: (config: import('./discoverySerialStore').RawBytesViewChoice) => void;
-  setSerialViewConfig: (config: import('./discoverySerialStore').SerialViewConfig) => void;
-  toggleShowAscii: () => void;
   setSerialActiveTab: (tab: import('./discoverySerialStore').SerialTabId) => void;
-  setFramedPageSize: (size: PageSize) => void;
-  setRawBytesPageSize: (size: number) => void;
   setMinFrameLength: (length: number) => void;
 
   // Toolbox actions
-  toggleToolboxExpanded: () => void;
   setActiveView: (view: import('./discoveryToolboxStore').ToolboxView) => void;
   updateMessageOrderOptions: (options: Partial<import('./discoveryToolboxStore').MessageOrderOptions>) => void;
   updateChangesOptions: (options: Partial<import('./discoveryToolboxStore').ChangesOptions>) => void;
   updateChecksumDiscoveryOptions: (options: Partial<import('../api/checksums').ChecksumScanOptions>) => void;
-  openInfoView: () => void;
-  closeInfoView: () => void;
-  resetDraft: () => void;
-  clearAnalysisResults: () => void;
   clearToolResult: (toolTabId: string) => void;
   /** `bytesCaptureId` is the session's byte capture — only the Serial Framing tool reads it. */
   runAnalysis: (bytesCaptureId?: string | null) => Promise<void>;
@@ -199,122 +136,28 @@ export function useDiscoveryStore<T>(selector: (state: CombinedDiscoveryState) =
     frameInfoMap: frameStore.frameInfoMap,
     selectedFrames: frameStore.selectedFrames,
     seenIds: frameStore.seenIds,
-    streamStartTimeUs: frameStore.streamStartTimeUs,
     captureMode: frameStore.captureMode,
     renderFrozen: frameStore.renderFrozen,
 
     // UI store state
-    maxBuffer: uiStore.maxBuffer,
-    renderBuffer: uiStore.renderBuffer,
-    ioProfile: uiStore.ioProfile,
-    playbackSpeed: uiStore.playbackSpeed,
-    currentTime: uiStore.currentTime,
-    currentFrameIndex: uiStore.currentFrameIndex,
-    startTime: uiStore.startTime,
-    endTime: uiStore.endTime,
-    showSaveDialog: uiStore.showSaveDialog,
-    saveMetadata: uiStore.saveMetadata,
     serialConfig: uiStore.serialConfig,
-    activeSelectionSetId: uiStore.activeSelectionSetId,
-    selectionSetDirty: uiStore.selectionSetDirty,
 
     // Serial store state
-    isSerialMode: serialStore.isSerialMode,
     framingConfig: serialStore.framingConfig,
-    framingAccepted: serialStore.framingAccepted,
-    rawBytesViewConfig: serialStore.rawBytesViewConfig,
-    serialViewConfig: serialStore.serialViewConfig,
-    serialActiveTab: serialStore.activeTab,
-    framedPageSize: serialStore.framedPageSize,
-    rawBytesPageSize: serialStore.rawBytesPageSize,
-    minFrameLength: serialStore.minFrameLength,
 
     // Toolbox store state
     toolbox: toolboxStore.toolbox,
     draft: toolboxStore.draft,
-    showInfoView: toolboxStore.showInfoView,
 
     // Frame store actions (with coordination)
-    setStreamStartTimeUs: frameStore.setStreamStartTimeUs,
-    clearAll: frameStore.clearAll,
     toggleFrameSelection: (id) => {
       frameStore.toggleFrameSelection(id, uiStore.activeSelectionSetId, uiStore.setSelectionSetDirty);
     },
-    bulkSelectBus: (bus, select) => {
-      frameStore.bulkSelectBus(bus, select, uiStore.activeSelectionSetId, uiStore.setSelectionSetDirty);
-    },
-    selectAllFrames: () => {
-      frameStore.selectAllFrames(uiStore.activeSelectionSetId, uiStore.setSelectionSetDirty);
-    },
-    deselectAllFrames: () => {
-      frameStore.deselectAllFrames(uiStore.activeSelectionSetId, uiStore.setSelectionSetDirty);
-    },
-    applySelectionSet: (selectionSet) => {
-      // Detect protocol from current frameInfoMap, default to 'can'
-      let protocol = 'can';
-      for (const info of frameStore.frameInfoMap.values()) {
-        if (info.protocol) { protocol = info.protocol; break; }
-      }
-      frameStore.applySelectionSet(selectionSet, protocol, uiStore.setActiveSelectionSet, uiStore.setSelectionSetDirty);
-      uiStore.setActiveSelectionSetSelectedIds(
-        new Set(selectionSetKeys(selectionSet, protocol).selected)
-      );
-    },
-    setRenderFrozen: frameStore.setRenderFrozen,
-    refreshFrozenView: frameStore.refreshFrozenView,
-    enableCaptureMode: frameStore.enableCaptureMode,
-    disableCaptureMode: frameStore.disableCaptureMode,
-    setFrameInfoFromCapture: frameStore.setFrameInfoFromCapture,
 
     // UI store actions
-    setMaxBuffer: uiStore.setMaxBuffer,
-    setRenderBuffer: uiStore.setRenderBuffer,
-    setIoProfile: uiStore.setIoProfile,
-    setPlaybackSpeed: uiStore.setPlaybackSpeed,
-    updateCurrentTime: uiStore.updateCurrentTime,
-    setCurrentFrameIndex: uiStore.setCurrentFrameIndex,
-    setStartTime: uiStore.setStartTime,
-    setEndTime: uiStore.setEndTime,
-    openSaveDialog: () => {
-      // Generate dynamic filename based on date/time and protocol
-      const now = new Date();
-      const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
-      const timeStr = now.toTimeString().slice(0, 5).replace(':', '');
-
-      // Detect protocol from frameInfoMap
-      let protocol = 'can';
-      for (const info of frameStore.frameInfoMap.values()) {
-        if (info.protocol) {
-          protocol = info.protocol;
-          break;
-        }
-      }
-      // Check serial mode
-      if (serialStore.isSerialMode) {
-        protocol = 'serial';
-      }
-
-      const filename = `${dateStr}-${timeStr}-${protocol}.toml`;
-      uiStore.updateSaveMetadata({ ...uiStore.saveMetadata, filename });
-      uiStore.openSaveDialog();
-    },
-    closeSaveDialog: uiStore.closeSaveDialog,
-    updateSaveMetadata: uiStore.updateSaveMetadata,
     setSerialConfig: uiStore.setSerialConfig,
-    saveFrames: (decoderDir, saveFrameIdFormat) => {
-      return uiStore.saveFrames(decoderDir, saveFrameIdFormat, frameStore.selectedFrames, frameStore.frameInfoMap);
-    },
-    setActiveSelectionSet: (id: string | null) => {
-      uiStore.setActiveSelectionSet(id);
-      if (id === null) {
-        uiStore.setActiveSelectionSetSelectedIds(null);
-      }
-    },
-    setSelectionSetDirty: uiStore.setSelectionSetDirty,
 
     // Serial store actions
-    setSerialMode: serialStore.setSerialMode,
-    clearSerialBytes: serialStore.clearSerialBytes,
     setFramingConfig: serialStore.setFramingConfig,
     acceptFraming: async () => {
       const { useSessionStore } = await import('./sessionStore');
@@ -337,29 +180,18 @@ export function useDiscoveryStore<T>(selector: (state: CombinedDiscoveryState) =
       }
     },
     resetFraming: serialStore.resetFraming,
-    undoAcceptFraming: serialStore.undoAcceptFraming,
     applyFrameIdMapping: serialStore.applyFrameIdMapping,
     clearFrameIdMapping: serialStore.clearFrameIdMapping,
     applySourceMapping: serialStore.applySourceMapping,
     clearSourceMapping: serialStore.clearSourceMapping,
-    setRawBytesViewConfig: serialStore.setRawBytesViewConfig,
-    setSerialViewConfig: serialStore.setSerialViewConfig,
-    toggleShowAscii: serialStore.toggleShowAscii,
     setSerialActiveTab: serialStore.setActiveTab,
-    setFramedPageSize: serialStore.setFramedPageSize,
-    setRawBytesPageSize: serialStore.setRawBytesPageSize,
     setMinFrameLength: serialStore.setMinFrameLength,
 
     // Toolbox store actions
-    toggleToolboxExpanded: toolboxStore.toggleToolboxExpanded,
     setActiveView: toolboxStore.setActiveView,
     updateMessageOrderOptions: toolboxStore.updateMessageOrderOptions,
     updateChangesOptions: toolboxStore.updateChangesOptions,
     updateChecksumDiscoveryOptions: toolboxStore.updateChecksumDiscoveryOptions,
-    openInfoView: toolboxStore.openInfoView,
-    closeInfoView: toolboxStore.closeInfoView,
-    resetDraft: toolboxStore.resetDraft,
-    clearAnalysisResults: toolboxStore.clearAnalysisResults,
     clearToolResult: toolboxStore.clearToolResult,
 
     // Combined runAnalysis that coordinates between stores
