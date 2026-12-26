@@ -181,6 +181,8 @@ export type DecodedFrame = {
   isBrs?: boolean;
   isExtended?: boolean;
   bus?: number;
+  /** Host timestamp (µs) of the frame last decoded into this row. */
+  timestampUs?: number;
 };
 
 /** View mode for decoded frames: single (most recent) or per-source (by source address) */
@@ -689,6 +691,7 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
         isBrs: msg.isBrs,
         isExtended: msg.isExtended,
         bus: msg.bus,
+        timestampUs: msg.t,
       };
       _decoded.set(id, decodedFrame);
 

@@ -206,6 +206,7 @@ function DashboardInner() {
     setPlaybackSpeed: setPlaybackSpeed as (speed: number) => void,
     onBeforeWatch: clearAll,
     onBeforeMultiWatch: clearAll,
+    reopenLastCapture: true,
   });
 
   const {

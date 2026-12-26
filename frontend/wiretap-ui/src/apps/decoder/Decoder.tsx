@@ -385,6 +385,7 @@ function DecoderInner() {
     streamCompletedRef,
     onSessionReconfigured: handleSessionReconfigured,
     onSessionDestroyed: handleSessionDestroyed,
+    reopenLastCapture: true,
   });
 
   // Destructure everything from the manager
@@ -660,7 +661,6 @@ function DecoderInner() {
     jumpToTimeRange,
     useLocalTimezone: settings?.display_timezone === "local",
   });
-  // Decoded rows carry no timestamp, so every add marks the playhead
   const openAddEventAtPlayhead = useCallback(() => {
     const at = useDecoderStore.getState().currentTime;
     const timestampUs = at !== null ? at * 1_000_000 : playheadNowUs();
@@ -1012,6 +1012,7 @@ function DecoderInner() {
           onSpeedChange={handlers.handleSpeedChange}
           hasCaptureData={hasCaptureData}
           onAddEvent={eventOwner ? openAddEventAtPlayhead : undefined}
+          onAddEventAt={eventOwner ? sessionEvents.openAdd : undefined}
           timelineMarkers={sessionEvents.markers}
           showTimeRange={showTimeRange}
           onToggleTimeRange={() => setShowTimeRange(!showTimeRange)}
