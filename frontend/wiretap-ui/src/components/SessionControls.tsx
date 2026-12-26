@@ -130,10 +130,10 @@ export interface SessionButtonProps {
   isCaptureMode?: boolean;
 }
 
-/** The saved profile a session was opened from. */
-function useSourceProfile(ioProfiles: IOProfile[], sessionId: string | null): IOProfile | undefined {
-  const profileId = useSessionStore((s) => (sessionId ? s.sessions[sessionId]?.originProfileIds[0] : undefined));
-  return ioProfiles.find((p) => p.id === profileId);
+/** The devices a session was opened from: the picked ones until it reports its own. */
+function useSessionDeviceIds(sessionId: string | null, picked: string[]): string[] {
+  const reported = useSessionStore((s) => (sessionId ? s.sessions[sessionId]?.originProfileIds : undefined));
+  return reported?.length ? reported : picked;
 }
 
 export function SessionButton({
@@ -153,8 +153,7 @@ export function SessionButton({
   const openedOnCapture = useSessionStore((s) => isCaptureSession(s, ioProfile));
   const sessionCaptureName = useSessionStore((s) => (ioProfile ? s.sessions[ioProfile]?.capture?.name : null));
   const isCaptureProfile = isCaptureModeProp ?? openedOnCapture;
-  const originProfileIds = useSessionStore((s) => (ioProfile ? s.sessions[ioProfile]?.originProfileIds : undefined));
-  const deviceIds = originProfileIds?.length ? originProfileIds : multiBusProfiles;
+  const deviceIds = useSessionDeviceIds(ioProfile, multiBusProfiles);
   const device = deviceIds.length === 1 ? ioProfiles.find((p) => p.id === deviceIds[0]) : undefined;
 
   // Never show as multi-bus when viewing a capture (capture takes precedence)
@@ -238,7 +237,7 @@ function getSessionDetails({
   ioProfile,
   devices,
   selectedProfile,
-  multiBusProfiles,
+  isMultiBus,
   ioState,
   outputBusToSource,
   isCaptureMode,
@@ -248,14 +247,12 @@ function getSessionDetails({
   /** Saved and ad-hoc devices: an interface row only for a device that can be edited. */
   devices: Device[];
   selectedProfile: IOProfile | undefined;
-  multiBusProfiles: string[];
+  isMultiBus: boolean;
   ioState?: string | null;
   outputBusToSource?: Map<number, BusSourceInfo>;
   isCaptureMode: boolean;
   t: TFunction;
 }): SessionDetails {
-  const showAsMultiBus = !isCaptureMode && multiBusProfiles.length > 0;
-
   let statusLabel: SessionDetails["statusLabel"] = null;
   if (ioState && ioProfile) {
     const { label, textColour } = sessionStatus(ioState);
@@ -264,7 +261,7 @@ function getSessionDetails({
 
   let typeLabel: string;
   if (isCaptureMode) typeLabel = t("session.types.capture");
-  else if (showAsMultiBus) typeLabel = t("session.types.realtime");
+  else if (isMultiBus) typeLabel = t("session.types.realtime");
   else if (selectedProfile?.kind) typeLabel = getIOKindLabel(selectedProfile.kind);
   else typeLabel = t("session.types.unknown");
 
@@ -475,12 +472,12 @@ export function IOSessionControls({
   const devices = useAllIOProfiles();
 
   // --- Details + action visibility ---
-  const selectedProfile = useSourceProfile(ioProfiles, ioProfile);
+  const deviceIds = useSessionDeviceIds(ioProfile, multiBusProfiles);
   const { statusLabel, typeLabel, interfaceEntries } = getSessionDetails({
     ioProfile,
     devices,
-    selectedProfile,
-    multiBusProfiles,
+    selectedProfile: ioProfiles.find((p) => p.id === deviceIds[0]),
+    isMultiBus: deviceIds.length > 1,
     ioState,
     outputBusToSource,
     isCaptureMode,
