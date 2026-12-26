@@ -1138,27 +1138,23 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
   // ---- Selectors ----
   getSession: (sessionId) => get().sessions[sessionId],
 
-  isProfileInUse: (profileId) =>
-    Object.values(get().sessions).some(
-      (s) => s && s.profileId === profileId && s.lifecycleState === "connected"
-    ),
+  isProfileInUse: (profileId) => get().getSessionsForProfile(profileId).length > 0,
 
   getSessionsForProfile: (profileId) =>
+    // A session replaying its capture no longer feeds from its later sources.
     Object.values(get().sessions).filter(
-      (s) => s && s.profileId === profileId && s.lifecycleState === "connected"
+      (s) =>
+        s?.lifecycleState === "connected" &&
+        (s.profileId === profileId || (s.mode !== "replaying" && s.originProfileIds.includes(profileId)))
     ),
 
   getProfileIoState: (profileId) => {
-    const states = Object.values(get().sessions)
-      .filter((s) => s && s.profileId === profileId && s.lifecycleState === "connected")
-      .map((s) => s.ioState);
+    const states = get().getSessionsForProfile(profileId).map((s) => s.ioState);
     return states.find((s) => s === "running") ?? states.find((s) => s !== "stopped") ?? states[0];
   },
 
   isProfileCapture: (profileId) =>
-    Object.values(get().sessions).some(
-      (s) => s && s.profileId === profileId && s.lifecycleState === "connected" && s.capabilities?.traits?.temporal_mode === "capture"
-    ),
+    get().getSessionsForProfile(profileId).some((s) => s.capabilities?.traits?.temporal_mode === "capture"),
 
   // ---- Global App Error Dialog ----
   showAppError: (title, message, details, fingerprint, sessionId) => {
