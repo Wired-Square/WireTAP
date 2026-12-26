@@ -3,9 +3,6 @@
 /** Frame def ID sentinel for device-owned signals (hardware config) */
 export const FRAME_DEF_ID_DEVICE = 0xFFFF;
 
-/** Frame def ID sentinel for user-created signals */
-export const FRAME_DEF_ID_USER = 0xFFFE;
-
 /** Default signal mask — all bits pass through */
 export const DEFAULT_SIGNAL_MASK = 0xFFFFFFFF;
 

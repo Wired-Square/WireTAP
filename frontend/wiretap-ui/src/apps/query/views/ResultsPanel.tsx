@@ -25,6 +25,8 @@ import { Textarea } from "../../../components/forms";
 import { useFrameIdFormat } from "../../../hooks/useFrameIdFormat";
 import MuxStatisticsView from "./MuxStatisticsView";
 import { useSettingsStore } from "../../settings/stores/settingsStore";
+import { byteToHex, spacedHex } from "../../../utils/byteUtils";
+import { formatFrameId } from "../../../utils/frameIds";
 import { formatHumanUs } from "../../../utils/timeFormat";
 import DataViewPaginationToolbar, { FRAME_PAGE_SIZE_OPTIONS } from "../../../components/DataViewPaginationToolbar";
 import { monoBody, emptyStateContainer, emptyStateText, emptyStateHeading, emptyStateDescription } from "../../../styles/typography";
@@ -44,6 +46,8 @@ interface Props {
   /** Absent when the source cannot hold events. */
   onAddEvent?: () => void;
 }
+
+const formatByte = (value: number) => `0x${byteToHex(value)}`;
 
 export default function ResultsPanel(props: Props) {
   return (
@@ -191,11 +195,6 @@ function ResultsBody({
     }
   }, [timezone]);
 
-  // Format byte value
-  const formatByte = useCallback((value: number) => {
-    return `0x${value.toString(16).toUpperCase().padStart(2, "0")}`;
-  }, []);
-
   // Render empty state (no query selected)
   if (!selectedQuery) {
     return (
@@ -288,8 +287,6 @@ function ResultsBody({
   // First/last results — summary view, not paginated
   if (queryType === "first_last" && results && !Array.isArray(results)) {
     const fl = results as FirstLastResult;
-    const formatPayload = (bytes: number[]) =>
-      bytes.map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
 
     return (
       <div className="flex flex-col h-full">
@@ -323,7 +320,7 @@ function ResultsBody({
               </span>
             </div>
             <div className={`${monoBody} text-xs ${textMuted} mt-1`}>
-              {formatPayload(fl.first_payload)}
+              {spacedHex(fl.first_payload)}
             </div>
             <Button
               onClick={() => onIngestEvent(fl.first_timestamp_us)}
@@ -344,7 +341,7 @@ function ResultsBody({
               </span>
             </div>
             <div className={`${monoBody} text-xs ${textMuted} mt-1`}>
-              {formatPayload(fl.last_payload)}
+              {spacedHex(fl.last_payload)}
             </div>
             <Button
               onClick={() => onIngestEvent(fl.last_timestamp_us)}
@@ -434,7 +431,6 @@ function ResultsBody({
                 showBus={showBus}
                 formatTimestamp={formatTimestamp}
                 formatTimestampFull={formatTimestampFull}
-                formatByte={formatByte}
                 onIngest={onIngestEvent}
               />
             </div>
@@ -454,7 +450,6 @@ interface ResultRowProps {
   showBus: boolean;
   formatTimestamp: (us: number) => string;
   formatTimestampFull: (us: number) => string;
-  formatByte: (value: number) => string;
   onIngest: (timestampUs: number) => Promise<void>;
 }
 
@@ -464,7 +459,6 @@ function ResultRow({
   showBus,
   formatTimestamp,
   formatTimestampFull,
-  formatByte,
   onIngest,
 }: ResultRowProps) {
   const { t } = useTranslation("query");
@@ -693,7 +687,7 @@ function ResultRow({
     const pat = result as PatternSearchResult;
     const formatPayloadWithMatches = (payload: number[], matchPositions: number[]) => {
       return payload.map((byte, idx) => {
-        const hex = byte.toString(16).toUpperCase().padStart(2, "0");
+        const hex = byteToHex(byte);
         const isMatch = matchPositions.includes(idx);
         return (
           <span key={idx} className={isMatch ? textDataCyan : textMuted}>
@@ -712,7 +706,7 @@ function ResultRow({
           {formatTimestamp(pat.timestamp_us)}
         </span>
         <span className={`${monoBody} text-xs ${textDataPurple} w-16 flex-shrink-0`}>
-          0x{pat.frame_id.toString(16).toUpperCase().padStart(3, "0")}
+          {formatFrameId(pat.frame_id)}
           {pat.is_extended ? "x" : ""}
         </span>
         <span className={`${monoBody} text-xs flex-1 min-w-0 truncate`}>

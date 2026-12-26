@@ -38,6 +38,7 @@ import {
   framelinkLabelSet,
   type LabelEntityType,
 } from "../../../api/framelinkRules";
+import { formatHexId } from "../utils/formatHex";
 
 // ============================================================================
 // Types
@@ -52,8 +53,6 @@ export type RulesTab =
   | "indicators"
   | "user-signals"
   | "log";
-
-export type RulePersistenceState = "existing" | "temporary" | "persisted";
 
 export interface StatusBarEntry {
   text: string;
@@ -131,7 +130,6 @@ interface RulesActions {
   setLabel: (entityType: LabelEntityType, id: number, name: string | null, description: string | null) => Promise<boolean>;
   selectItem: (id: string | null) => void;
   clearError: () => void;
-  setStatusBar: (entry: StatusBarEntry | null) => void;
   reset: () => void;
 }
 
@@ -184,11 +182,6 @@ function liveRules(s: RulesState): Set<string> {
     ...s.generators.map((g) => `gen:${g.generator_id}`),
     ...s.selectableSignals.filter((sig) => sig.tier === "user").map((sig) => `usersig:${sig.signal_id}`),
   ]);
-}
-
-/** Format a numeric ID as 0xNNNN for log readability. */
-function hexId(id: number): string {
-  return `0x${id.toString(16).toUpperCase().padStart(4, "0")}`;
 }
 
 const say = (key: string, options?: Record<string, unknown>) => i18n.t(`rules:store.${key}`, options);
@@ -337,9 +330,9 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
     },
 
     addFrameDef: (frameDef) =>
-      reported(say("adding.frameDef", { id: hexId(Number(frameDef.frame_def_id)) }), async () => {
+      reported(say("adding.frameDef", { id: formatHexId(Number(frameDef.frame_def_id)) }), async () => {
         await framelinkFrameDefAdd(deviceId(), frameDef);
-        const id = hexId(Number(frameDef.frame_def_id));
+        const id = formatHexId(Number(frameDef.frame_def_id));
         set((s) => {
           const temp = new Set(s.temporaryRules);
           temp.add(`framedef:${frameDef.frame_def_id}`);
@@ -350,9 +343,9 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
       }),
 
     removeFrameDef: (frameDefId) =>
-      reported(say("removing.frameDef", { id: hexId(frameDefId) }), async () => {
+      reported(say("removing.frameDef", { id: formatHexId(frameDefId) }), async () => {
         await framelinkFrameDefRemove(deviceId(), frameDefId);
-        const id = hexId(frameDefId);
+        const id = formatHexId(frameDefId);
         set((s) => {
           const temp = new Set(s.temporaryRules);
           temp.delete(`framedef:${frameDefId}`);
@@ -363,9 +356,9 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
       }),
 
     addBridge: (bridge) =>
-      reported(say("adding.bridge", { id: hexId(Number(bridge.bridge_id)) }), async () => {
+      reported(say("adding.bridge", { id: formatHexId(Number(bridge.bridge_id)) }), async () => {
         await framelinkBridgeAdd(deviceId(), bridge);
-        const id = hexId(Number(bridge.bridge_id));
+        const id = formatHexId(Number(bridge.bridge_id));
         set((s) => {
           const temp = new Set(s.temporaryRules);
           temp.add(`bridge:${bridge.bridge_id}`);
@@ -375,9 +368,9 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
       }),
 
     removeBridge: (bridgeId) =>
-      reported(say("removing.bridge", { id: hexId(bridgeId) }), async () => {
+      reported(say("removing.bridge", { id: formatHexId(bridgeId) }), async () => {
         await framelinkBridgeRemove(deviceId(), bridgeId);
-        const id = hexId(bridgeId);
+        const id = formatHexId(bridgeId);
         set((s) => {
           const temp = new Set(s.temporaryRules);
           temp.delete(`bridge:${bridgeId}`);
@@ -387,18 +380,18 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
       }),
 
     enableBridge: (bridgeId, enabled) =>
-      reported(say(`${enabled ? "enabling" : "disabling"}.bridge`, { id: hexId(bridgeId) }), async () => {
+      reported(say(`${enabled ? "enabling" : "disabling"}.bridge`, { id: formatHexId(bridgeId) }), async () => {
         await framelinkBridgeEnable(deviceId(), bridgeId, enabled);
         set({
-          statusBar: statusSuccess(say(`${enabled ? "enabled" : "disabled"}.bridge`, { id: hexId(bridgeId) })),
+          statusBar: statusSuccess(say(`${enabled ? "enabled" : "disabled"}.bridge`, { id: formatHexId(bridgeId) })),
         });
         await loadTab("bridges");
       }),
 
     addTransformer: (transformer) =>
-      reported(say("adding.transformer", { id: hexId(Number(transformer.transformer_id)) }), async () => {
+      reported(say("adding.transformer", { id: formatHexId(Number(transformer.transformer_id)) }), async () => {
         await framelinkXformAdd(deviceId(), transformer);
-        const id = hexId(Number(transformer.transformer_id));
+        const id = formatHexId(Number(transformer.transformer_id));
         set((s) => {
           const temp = new Set(s.temporaryRules);
           temp.add(`xform:${transformer.transformer_id}`);
@@ -408,9 +401,9 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
       }),
 
     removeTransformer: (transformerId) =>
-      reported(say("removing.transformer", { id: hexId(transformerId) }), async () => {
+      reported(say("removing.transformer", { id: formatHexId(transformerId) }), async () => {
         await framelinkXformRemove(deviceId(), transformerId);
-        const id = hexId(transformerId);
+        const id = formatHexId(transformerId);
         set((s) => {
           const temp = new Set(s.temporaryRules);
           temp.delete(`xform:${transformerId}`);
@@ -420,18 +413,18 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
       }),
 
     enableTransformer: (transformerId, enabled) =>
-      reported(say(`${enabled ? "enabling" : "disabling"}.transformer`, { id: hexId(transformerId) }), async () => {
+      reported(say(`${enabled ? "enabling" : "disabling"}.transformer`, { id: formatHexId(transformerId) }), async () => {
         await framelinkXformEnable(deviceId(), transformerId, enabled);
         set({
-          statusBar: statusSuccess(say(`${enabled ? "enabled" : "disabled"}.transformer`, { id: hexId(transformerId) })),
+          statusBar: statusSuccess(say(`${enabled ? "enabled" : "disabled"}.transformer`, { id: formatHexId(transformerId) })),
         });
         await loadTab("transformers");
       }),
 
     addGenerator: (generator) =>
-      reported(say("adding.generator", { id: hexId(Number(generator.generator_id)) }), async () => {
+      reported(say("adding.generator", { id: formatHexId(Number(generator.generator_id)) }), async () => {
         await framelinkGenAdd(deviceId(), generator);
-        const id = hexId(Number(generator.generator_id));
+        const id = formatHexId(Number(generator.generator_id));
         set((s) => {
           const temp = new Set(s.temporaryRules);
           temp.add(`gen:${generator.generator_id}`);
@@ -441,9 +434,9 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
       }),
 
     removeGenerator: (generatorId) =>
-      reported(say("removing.generator", { id: hexId(generatorId) }), async () => {
+      reported(say("removing.generator", { id: formatHexId(generatorId) }), async () => {
         await framelinkGenRemove(deviceId(), generatorId);
-        const id = hexId(generatorId);
+        const id = formatHexId(generatorId);
         set((s) => {
           const temp = new Set(s.temporaryRules);
           temp.delete(`gen:${generatorId}`);
@@ -453,10 +446,10 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
       }),
 
     enableGenerator: (generatorId, enabled) =>
-      reported(say(`${enabled ? "enabling" : "disabling"}.generator`, { id: hexId(generatorId) }), async () => {
+      reported(say(`${enabled ? "enabling" : "disabling"}.generator`, { id: formatHexId(generatorId) }), async () => {
         await framelinkGenEnable(deviceId(), generatorId, enabled);
         set({
-          statusBar: statusSuccess(say(`${enabled ? "enabled" : "disabled"}.generator`, { id: hexId(generatorId) })),
+          statusBar: statusSuccess(say(`${enabled ? "enabled" : "disabled"}.generator`, { id: formatHexId(generatorId) })),
         });
         await loadTab("generators");
       }),
@@ -505,9 +498,9 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
     },
 
     addUserSignal: (signalId, metadata) =>
-      reported(say("adding.userSignal", { id: hexId(signalId) }), async () => {
+      reported(say("adding.userSignal", { id: formatHexId(signalId) }), async () => {
         await framelinkUserSignalAdd(deviceId(), signalId, metadata);
-        const id = hexId(signalId);
+        const id = formatHexId(signalId);
         set((s) => {
           const temp = new Set(s.temporaryRules);
           temp.add(`usersig:${signalId}`);
@@ -520,9 +513,9 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
       }),
 
     removeUserSignal: (signalId) =>
-      reported(say("removing.userSignal", { id: hexId(signalId) }), async () => {
+      reported(say("removing.userSignal", { id: formatHexId(signalId) }), async () => {
         await framelinkUserSignalRemove(deviceId(), signalId);
-        const id = hexId(signalId);
+        const id = formatHexId(signalId);
         set((s) => {
           const temp = new Set(s.temporaryRules);
           temp.delete(`usersig:${signalId}`);
@@ -532,7 +525,7 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
       }),
 
     setLabel: (entityType, id, name, description) =>
-      reported(say(`settingLabel.${entityType}`, { id: hexId(id) }), async () => {
+      reported(say(`settingLabel.${entityType}`, { id: formatHexId(id) }), async () => {
         await framelinkLabelSet(deviceId(), entityType, id, name, description);
         const tabMap = { frame_def: "frame-defs", generator: "generators", transformer: "transformers" } as const;
         await loadTab(tabMap[entityType]);
@@ -540,7 +533,6 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
 
     selectItem: (id) => set({ selectedItemId: id }),
     clearError: () => set({ error: null }),
-    setStatusBar: (entry) => set({ statusBar: entry }),
     reset: () => set({ ...initialState, temporaryRules: new Set() }),
   };
 });

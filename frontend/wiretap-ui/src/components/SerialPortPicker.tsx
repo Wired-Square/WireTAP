@@ -23,7 +23,7 @@ import {
 } from "../styles/colourTokens";
 import type { SerialPortInfo } from "../api/serial";
 import type { IOProfile } from "../hooks/useSettings";
-import type { DfuDeviceInfo } from "../apps/serial/utils/flasherTypes";
+import { dfuDeviceSubline, type DfuDeviceInfo } from "../apps/serial/utils/flasherTypes";
 import { Button } from "./Button";
 import { Badge } from "./Badge";
 import { Select } from "./forms";
@@ -293,7 +293,7 @@ export default function SerialPortPicker({
                                 {d.display_name}
                               </div>
                               <div className={`${textMuted} font-mono truncate`}>
-                                {hexId(d.vid)}:{hexId(d.pid)} · {d.serial}
+                                {dfuDeviceSubline(d)}
                               </div>
                             </div>
                           </MenuItem>
@@ -418,10 +418,6 @@ export default function SerialPortPicker({
       </Popover>
     </div>
   );
-}
-
-function hexId(n: number): string {
-  return `0x${n.toString(16).padStart(4, "0")}`;
 }
 
 function Field({

@@ -1,6 +1,6 @@
 // ui/src/apps/serial/utils/flasherTypes.ts
 //
-// Shared types for the ESP32 + STM32 DFU flashers. The chip-info shapes mirror
+// Shared types and labels for the ESP32 + STM32 DFU flashers. The chip-info shapes mirror
 // `wslib-mcu-flash`, which exports no TypeScript.
 
 import type { DetectedChip } from "../../../generated/DetectedChip";
@@ -33,6 +33,12 @@ export interface DfuDeviceInfo {
    *  ST ROM bootloader (VID 0x0483, PID 0xDF11); `"DFU"` for any other DFU
    *  device. Drives the manufacturer badge in the unified Flash view. */
   manufacturer: string;
+}
+
+const usbId = (id: number) => `0x${id.toString(16).padStart(4, "0")}`;
+
+export function dfuDeviceSubline({ vid, pid, serial }: DfuDeviceInfo): string {
+  return `${usbId(vid)}:${usbId(pid)} · ${serial}`;
 }
 
 /**

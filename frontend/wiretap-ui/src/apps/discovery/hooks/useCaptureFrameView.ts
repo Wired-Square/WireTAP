@@ -15,6 +15,7 @@ import { tlog } from "../../../api/settings";
 import { BUFFER_POLL_INTERVAL_MS } from "../../../constants";
 import { useSessionStore } from "../../../stores/sessionStore";
 import type { FrameMessage } from "../../../types/frame";
+import { byteToHex } from "../../../utils/byteUtils";
 import { groupKeysByProtocol, type ProtocolFrames } from "../../../utils/frameKey";
 import { pageCount, pageForWindow, type ResolvedPageSize } from "../../../utils/pageSize";
 
@@ -113,7 +114,7 @@ function addHexBytes(frames: FrameMessage[]): FrameWithHex[] {
     is_brs: f.is_brs,
     is_esi: f.is_esi,
     source_address: f.source_address,
-    hexBytes: f.bytes.map((b) => b.toString(16).padStart(2, "0").toUpperCase()),
+    hexBytes: f.bytes.map(byteToHex),
   }));
 }
 

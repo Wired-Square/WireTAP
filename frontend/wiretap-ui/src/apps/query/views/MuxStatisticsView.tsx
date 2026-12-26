@@ -14,16 +14,12 @@ import type {
 } from "../../../api/query";
 import { bgPrimary, borderDivider, textPrimary, textSecondary, textMuted, textDataAmber, textDataGreen, textDataPurple } from "../../../styles/colourTokens";
 import { Table } from "../../../components/Table";
+import { byteToHex } from "../../../utils/byteUtils";
 
 interface Props {
   results: MuxStatisticsResult;
   stats: QueryStats | null;
   displayName: string;
-}
-
-/** Format a byte value as 2-digit hex */
-function hex8(v: number): string {
-  return v.toString(16).toUpperCase().padStart(2, "0");
 }
 
 /** Format a 16-bit value as 4-digit hex */
@@ -124,8 +120,8 @@ export default function MuxStatisticsView({ results, stats, displayName }: Props
                       >
                         <span className={distinctColour(bs.distinct_count)}>
                           {isStatic
-                            ? hex8(bs.min)
-                            : `${hex8(bs.min)}-${hex8(bs.max)}`}
+                            ? byteToHex(bs.min)
+                            : `${byteToHex(bs.min)}-${byteToHex(bs.max)}`}
                         </span>
                         <span className={`block ${textMuted}`}>
                           ({bs.distinct_count})
