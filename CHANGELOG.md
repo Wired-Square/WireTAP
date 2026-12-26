@@ -14,6 +14,10 @@ All notable changes to WireTAP will be documented in this file.
 ### Fixed
 
 - **A SocketCAN send no longer stalls the interface.** A frame the socket does not take within one second fails as timed out and is not sent later; the session keeps reading and stays connected.
+- **The source picker no longer offers a bus editor for a capture.** Choosing a capture showed bus tick boxes and output buses, but nothing you set there reached the session. A capture opens on the buses it was recorded with, as it always has.
+- **The source picker sees every device in a multi-bus session.** It used to notice only the first, and showed the others as unused. Changing any of those devices' settings there reconnects that session too, and a stopped one can be resumed by picking the device.
+- **The session button names the device.** A session with one device reads as the device's name and the session id however it was opened, where one started from the picker read `f_82e647 (1)`. It still does after you stop it and review its capture, until you rename the capture; a session with several devices shows its id and how many.
+- **The session menu's device line no longer starts with `bus0` on a single-bus session.** The bus numbers still show when the session has more than one bus.
 
 ## [0.17.0] - 2026-12-20
 
