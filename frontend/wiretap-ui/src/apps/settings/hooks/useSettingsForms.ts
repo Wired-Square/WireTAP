@@ -2,11 +2,6 @@
 
 import { useState, useCallback } from 'react';
 
-export interface CatalogFormState {
-  name: string;
-  filename: string;
-}
-
 export function useSettingsForms() {
   // Catalog dialog form (used for both duplicate and edit)
   const [catalogName, setCatalogName] = useState('');
@@ -77,5 +72,3 @@ export function useSettingsForms() {
     initEditDashboardLayoutForm,
   };
 }
-
-export type SettingsFormsState = ReturnType<typeof useSettingsForms>;

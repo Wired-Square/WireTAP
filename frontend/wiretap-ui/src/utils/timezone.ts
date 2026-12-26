@@ -22,13 +22,6 @@ export function getEffectiveTimezone(mode: TimezoneMode, defaultTz: "local" | "u
   return mode;
 }
 
-/** Convert a datetime-local string to UTC ISO string */
-export function localToUtc(datetimeLocal: string): string {
-  if (!datetimeLocal) return "";
-  const date = new Date(datetimeLocal);
-  return date.toISOString();
-}
-
 /** Convert a UTC ISO string to datetime-local format */
 export function utcToLocal(isoString: string): string {
   if (!isoString) return "";

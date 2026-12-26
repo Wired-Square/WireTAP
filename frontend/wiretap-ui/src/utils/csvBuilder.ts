@@ -34,12 +34,3 @@ export function buildCsv(
   }
   return lines.join("\n") + "\n";
 }
-
-/**
- * Format a byte array as a space-separated hex string ("AA BB CC").
- */
-export function formatPayloadHex(payload: number[]): string {
-  return payload
-    .map((b) => b.toString(16).toUpperCase().padStart(2, "0"))
-    .join(" ");
-}

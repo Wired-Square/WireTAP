@@ -3,14 +3,6 @@
 import { openCatalog, saveCatalog, pickCatalogToOpen as pickCatalogToOpenApi, pickCatalogToSave } from "../../api";
 import { migrateCatalog, type CatalogMigration } from "../../api/catalog";
 import { tlog } from "../../api/settings";
-import type { AppSettings } from "../../hooks/useSettings";
-
-// Re-export AppSettings for backward compatibility
-export type Settings = AppSettings;
-
-export async function openCatalogAtPath(path: string): Promise<string> {
-  return await openCatalog(path);
-}
 
 /**
  * Read a catalogue from disk and run any schema migration in Rust. Returns the

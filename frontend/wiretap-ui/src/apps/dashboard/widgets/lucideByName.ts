@@ -87,6 +87,3 @@ const ICONS: Record<string, Glyph> = {
 export function lucideByName(name: string | undefined): Glyph {
   return (name && ICONS[name]) || Circle;
 }
-
-/** Names available to the icon-state config UI / auto-config. */
-export const ICON_NAMES: string[] = Object.keys(ICONS);

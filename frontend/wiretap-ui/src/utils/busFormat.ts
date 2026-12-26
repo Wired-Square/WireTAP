@@ -34,20 +34,3 @@ export function formatBusLabel(
 
   return `${bus}: ${displayName}`;
 }
-
-/**
- * Get the device bus number for an output bus in multi-bus mode.
- *
- * @param bus - The output bus number
- * @param outputBusToSource - The multi-bus mapping
- * @returns The device bus number, or null if not in multi-bus mode
- */
-export function getDeviceBus(
-  bus: number | null | undefined,
-  outputBusToSource?: Map<number, BusSourceInfo>
-): number | null {
-  if (bus === null || bus === undefined) {
-    return null;
-  }
-  return outputBusToSource?.get(bus)?.deviceBus ?? null;
-}

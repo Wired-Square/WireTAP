@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pencil, Trash2 } from "../../../components/icons";
 import { iconMd, flexRowGap2 } from "../../../styles/spacing";
 import { labelSmallMuted, monoBody, bgSurface } from "../../../styles";
-import { getAlgorithmInfo } from "../checksums";
+import { getAlgorithmInfo } from "../../../utils/analysis/checksums";
 import { useResolvedByteIndices } from "../../../hooks/useResolvedByteIndices";
 import type { TomlNode, ChecksumAlgorithm } from "../types";
 import type { FrameChecksum } from "../../../types/catalogModel";

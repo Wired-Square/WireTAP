@@ -6,12 +6,6 @@
 // CAN Protocol Constants
 // =============================================================================
 
-/** Maximum data bytes for standard CAN frames */
-export const CAN_MAX_BYTES = 8;
-
-/** Maximum data bytes for CAN FD frames */
-export const CAN_FD_MAX_BYTES = 64;
-
 /** The payload lengths a CAN FD frame can carry (standard CAN uses 0-8) */
 export { CAN_FD_DLC_VALUES } from "./generated/canFdLengths";
 
@@ -46,6 +40,3 @@ export const ANALYSIS_YIELD_MS = 50;
 
 /** Locale for 24-hour time formatting (HH:mm:ss) */
 export const LOCALE_TIME_24H = 'en-GB';
-
-/** Locale for ISO-like date/time formatting (yyyy-MM-dd HH:mm:ss) */
-export const LOCALE_ISO_LIKE = 'sv-SE';
