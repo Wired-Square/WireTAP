@@ -29,7 +29,7 @@ const sessionOn = (id: string, profile: IOProfile) =>
     sourceProfileIds: [],
   }) as unknown as Session;
 
-function openMenu(profile: IOProfile, isCaptureMode = false) {
+function openMenu(profile: IOProfile, isCaptureMode = false, buses: number[] = []) {
   useSettingsStore.setState((s) => ({ ioProfiles: { ...s.ioProfiles, profiles: [gvret, candle] } }));
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
@@ -43,6 +43,7 @@ function openMenu(profile: IOProfile, isCaptureMode = false) {
         onOpenIoSessionPicker={() => {}}
         isStreaming
         isCaptureMode={isCaptureMode}
+        outputBusToSource={new Map(buses.map((bus) => [bus, { profileName: profile.name, deviceBus: bus, profileId: profile.id }]))}
       />,
     ),
   );
@@ -99,5 +100,15 @@ describe("the session menu's device settings", () => {
     openMenu(gvret, true);
 
     expect(interfaceItem(gvret)).toBeNull();
+  });
+
+  it.each([
+    ["leave out the bus on a single-bus session", [0], "GVRET TCP · 10.0.0.5:23"],
+    ["say which buses a device feeds on a multi-bus session", [0, 1], "bus0 · bus1 · GVRET TCP · 10.0.0.5:23"],
+  ])("%s", (_rule, buses, hint) => {
+    useSessionStore.setState({ sessions: { f_mine: sessionOn("f_mine", gvret) } });
+    openMenu(gvret, false, buses);
+
+    expect(interfaceItem(gvret)!.textContent).toBe(`${gvret.name}${hint}`);
   });
 });

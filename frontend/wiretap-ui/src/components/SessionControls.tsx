@@ -110,7 +110,7 @@ export interface SessionButtonProps {
   ioProfile: string | null;
   /** Available IO profiles */
   ioProfiles: IOProfile[];
-  /** Profile IDs when in multi-bus mode (for display count) */
+  /** The session's device profile IDs, until the session reports its own */
   multiBusProfiles?: string[];
   /** Capture metadata (for capture display name) */
   captureMetadata?: CaptureMetadata | null;
@@ -153,27 +153,32 @@ export function SessionButton({
   const openedOnCapture = useSessionStore((s) => isCaptureSession(s, ioProfile));
   const sessionCaptureName = useSessionStore((s) => (ioProfile ? s.sessions[ioProfile]?.capture?.name : null));
   const isCaptureProfile = isCaptureModeProp ?? openedOnCapture;
-  const selectedProfile = useSourceProfile(ioProfiles, ioProfile);
+  const originProfileIds = useSessionStore((s) => (ioProfile ? s.sessions[ioProfile]?.originProfileIds : undefined));
+  const deviceIds = originProfileIds?.length ? originProfileIds : multiBusProfiles;
+  const device = deviceIds.length === 1 ? ioProfiles.find((p) => p.id === deviceIds[0]) : undefined;
 
-  // Show as multi-bus when multiBusProfiles has entries
-  // BUT: never show as multi-bus when viewing a capture (capture takes precedence)
-  const showAsMultiBus = !isCaptureProfile && multiBusProfiles.length > 0;
+  // Never show as multi-bus when viewing a capture (capture takes precedence)
+  const showAsMultiBus = !isCaptureProfile && deviceIds.length > 1;
+
+  // Rust names a session's capture after the session until the user renames it.
+  const captureName = captureMetadata?.name || sessionCaptureName;
+  const captureIsUnnamed = !captureName || captureName === ioProfile;
 
   // Determine display name (capture takes precedence over multi-bus)
   let displayName: string;
   // Track whether sessionId is already shown in displayName (to avoid duplication)
   let sessionIdInDisplayName = false;
-  if (isCaptureProfile) {
-    displayName = captureMetadata?.name || sessionCaptureName || captureMetadata?.id || t("session.types.capture");
+  if (isCaptureProfile && !(device && captureIsUnnamed)) {
+    displayName = captureName || captureMetadata?.id || t("session.types.capture");
     sessionIdInDisplayName = true;
   } else if (showAsMultiBus) {
     // Multi-bus: show sessionId with profile count (e.g., "f_abc123 (2)")
     displayName = sessionId
-      ? `${sessionId} (${multiBusProfiles.length})`
-      : t("session.multiBus", { profiles: multiBusProfiles.length });
+      ? `${sessionId} (${deviceIds.length})`
+      : t("session.multiBus", { profiles: deviceIds.length });
     sessionIdInDisplayName = !!sessionId;
-  } else if (selectedProfile) {
-    displayName = selectedProfile.name;
+  } else if (device) {
+    displayName = device.name;
   } else if (ioProfile) {
     // No matching profile - ioProfile is the session ID (e.g., "t_8852db")
     displayName = ioProfile;
@@ -186,7 +191,7 @@ export function SessionButton({
     displayName = t("session.noSource");
   }
 
-  const isDefaultReader = !isCaptureProfile && !showAsMultiBus && selectedProfile?.id === defaultReadProfileId;
+  const isDefaultReader = !isCaptureProfile && !!device && device.id === defaultReadProfileId;
 
   const statusColour = ioState && ioProfile ? sessionStatus(ioState).dotColour : null;
 
@@ -219,7 +224,7 @@ export function SessionButton({
 
 interface InterfaceEntry {
   profile: Device;
-  /** The session buses this device feeds; empty for a single-device session. */
+  /** The session buses this device feeds; empty for a single-bus session. */
   buses: number[];
 }
 
@@ -273,7 +278,7 @@ function getSessionDetails({
         continue;
       }
       const profile = devices.find((p) => p.id === info.profileId);
-      if (profile) interfaceEntries.push({ profile, buses: [bus] });
+      if (profile) interfaceEntries.push({ profile, buses: outputBusToSource.size > 1 ? [bus] : [] });
     }
   } else {
     const profile = devices.find((p) => p.id === selectedProfile?.id);
