@@ -1506,6 +1506,7 @@ async function openNow(
     // A push may have counted subscribers past the snapshot already.
     subscriberCount: Math.max(opened.subscriber_count, existing?.subscriberCount ?? 0),
     ...(fresh ? { frameCount: 0, uniqueFrameCount: 0, byteCount: 0, framing: null } : {}),
+    ...(existing?.capture.id !== captureId ? { frameInventory: undefined } : {}),
     capture: {
       ...emptyCapture(),
       ...(existing && { startTimeUs: existing.capture.startTimeUs, endTimeUs: existing.capture.endTimeUs, name: existing.capture.name, persistent: existing.capture.persistent }),

@@ -21,6 +21,7 @@ All notable changes to WireTAP will be documented in this file.
 - **The session menu's Type no longer depends on how the session was opened.** A session with one device shows that device's type, where one started from the picker read Realtime. A session with several devices reads Realtime, including one an agent opened.
 - **A device removed from a multi-bus session is free in the source picker.** Removing a session's first device in the Session Manager left the picker showing it as in use, and changing its settings reconnected the session it had left.
 - **The session menu's device line no longer starts with `bus0` on a single-bus session.** The bus numbers still show when the session has more than one bus.
+- **A reconnected session's frame list holds only the new frames.** When a session was reopened under the same id, the frame ids of the capture it replaced could stay in the list beside the new ones. The list now starts empty each time the capture changes.
 
 ## [0.17.0] - 2026-12-20
 
