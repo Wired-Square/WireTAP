@@ -26,6 +26,7 @@ All notable changes to WireTAP will be documented in this file.
 - **Events outside the loaded time window no longer pile up at the ends of the scrubber.** Only events inside the window, or spans that reach into it, are drawn. To go to one outside it, pick the event from the menu and the window moves to it.
 - **The Decoder's "Add event here" marks the row's time.** Right-clicking a frame used to place the event at the playback position; it now uses the time that frame was last received. A frame not yet received has no time, so its menu leaves the item out. Use the toolbar's flag to mark the playback position.
 - **Discovery, the Decoder and the Dashboard reopen the capture they were on.** Closing the only tab on a capture and opening it again left the app on a session that no longer existed. It now opens the capture again, or shows no source if the capture was deleted in the meantime.
+- **Mirror Validation waits for a mirror to be picked.** With a catalogue that lists mirror frames, Query let you add a mirror validation while the menu still read "Select mirror frame", and it compared `0x000` with itself. Add to Queue now stays disabled until you pick a mirror from the menu. Frame IDs you type yourself, without such a catalogue, are queued as before.
 
 ## [0.17.0] - 2026-12-20
 
