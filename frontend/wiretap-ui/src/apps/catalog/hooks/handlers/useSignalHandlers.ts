@@ -29,6 +29,15 @@ export interface UseSignalHandlersParams {
   setCurrentSignalPath: (v: string[]) => void;
 }
 
+const NEW_CHECKSUM: ChecksumData = {
+  name: "",
+  algorithm: "sum8",
+  startByte: -1,
+  byteLength: 1,
+  calcStartByte: 0,
+  calcEndByte: -1,
+};
+
 /** The edit form for a signal as the model holds it. */
 export function signalFieldsFor(signal: Signal): SignalFields {
   return {
@@ -156,6 +165,11 @@ export function useSignalHandlers({
   };
 
   // Checksum operations
+  const handleAddChecksum = (idKey: string, checksumsParentPath: string[]) => {
+    setDialogPayload({ checksumToEdit: { idKey, index: null, checksum: NEW_CHECKSUM, checksumsParentPath } });
+    openDialog("editChecksum");
+  };
+
   const handleEditChecksum = (idKey: string, checksumIndex: number, checksum: FrameChecksum, checksumsParentPath?: string[]) => {
     setDialogPayload({
       checksumToEdit: {
@@ -245,6 +259,7 @@ export function useSignalHandlers({
     handleDeleteSignal,
 
     // Checksum operations
+    handleAddChecksum,
     handleEditChecksum,
     handleSaveChecksum,
     requestDeleteChecksum,

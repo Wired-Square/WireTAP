@@ -8,6 +8,7 @@ import TunnelSection, { type TunnelSectionProps } from "./TunnelSection";
 import { NotesCard } from "./PropertyCard";
 
 export type CANFrameViewProps = FrameSignalsSectionProps &
+  Required<Pick<FrameSignalsSectionProps, "onAddChecksum">> &
   Omit<TunnelSectionProps, "frame">;
 
 export default function CANFrameView({

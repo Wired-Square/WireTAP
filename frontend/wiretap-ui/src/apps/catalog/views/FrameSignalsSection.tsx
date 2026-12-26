@@ -32,6 +32,8 @@ export type FrameSignalsSectionProps = {
   onDeleteMux?: (muxPath: string[]) => void;
   onAddCase?: (muxPath: string[]) => void;
   onSelectNode?: (node: TomlNode) => void;
+
+  onAddChecksum?: (idKey: string, ownerPath: string[]) => void;
 };
 
 export default function FrameSignalsSection({
@@ -45,6 +47,7 @@ export default function FrameSignalsSection({
   onDeleteMux,
   onAddCase,
   onSelectNode,
+  onAddChecksum,
 }: FrameSignalsSectionProps) {
   const { t } = useTranslation("catalog");
   const frame = selectedNode.metadata!.frame!;
@@ -113,6 +116,12 @@ export default function FrameSignalsSection({
                   size="sm"
                 >
                   {t("canFrameView.addCase")}
+                </Button>
+              )}
+
+              {onAddChecksum && (
+                <Button onClick={() => onAddChecksum(idKey, selectedNode.path)} variant="solid" size="sm">
+                  {t("canFrameView.addChecksum")}
                 </Button>
               )}
 

@@ -575,6 +575,7 @@ function CatalogEditorInner() {
                     canFrameProps={{
                       ...frameSignalProps(selectedNode),
                       displayFrameIdFormat,
+                      onAddChecksum: handlers.handleAddChecksum,
                       onEditTunnel: handlers.handleEditTunnel,
                       onRemoveTunnel: handlers.handleRemoveTunnel,
                     }}
