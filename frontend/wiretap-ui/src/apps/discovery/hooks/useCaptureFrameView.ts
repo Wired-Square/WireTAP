@@ -10,7 +10,6 @@ import {
   getCaptureFramesPaginatedFiltered,
   findCaptureOffsetForTimestamp,
   getCaptureMetadataById,
-  type CaptureFrame,
 } from "../../../api/capture";
 import { tlog } from "../../../api/settings";
 import { BUFFER_POLL_INTERVAL_MS } from "../../../constants";
@@ -100,8 +99,7 @@ function toSelection(selected: Set<string> | ProtocolFrames[]): ProtocolFrames[]
   return selected instanceof Set ? groupKeysByProtocol(selected) : selected;
 }
 
-/** Convert CaptureFrame to FrameMessage with hex bytes */
-function addHexBytes(frames: CaptureFrame[]): FrameWithHex[] {
+function addHexBytes(frames: FrameMessage[]): FrameWithHex[] {
   return frames.map((f) => ({
     protocol: f.protocol,
     timestamp_us: f.timestamp_us,

@@ -32,12 +32,10 @@ import type { SkippedLine } from "../generated/SkippedLine";
 import type { TailResponse } from "../generated/TailResponse";
 import type { TimestampedByte } from "../generated/TimestampedByte";
 import type { TimestampUnit } from "../generated/TimestampUnit";
-import type { FrameMessage as CaptureFrame } from "../generated/FrameMessage";
 
 export type {
   BackendFramingConfig,
   CandumpImportResult,
-  CaptureFrame,
   CaptureFrameInfo,
   CaptureKind,
   CaptureMetadata,
@@ -191,7 +189,7 @@ export async function getCaptureMetadata(captureId: string): Promise<CaptureMeta
  * Returns an empty array if no data is loaded.
  * WARNING: For large buffers (>100k frames), use getCaptureFramesPaginated instead.
  */
-export async function getCaptureFrames(captureId: string): Promise<CaptureFrame[]> {
+export async function getCaptureFrames(captureId: string): Promise<FrameMessage[]> {
   return invoke("get_capture_frames", { capture_id: captureId });
 }
 
@@ -270,7 +268,7 @@ export const CAPTURE_PAGE_SIZE = 50000;
  * per register, and reading them all to keep the last of each ships 20× the data
  * for the same answer.
  */
-export async function getCaptureLatestFrames(captureId: string): Promise<CaptureFrame[]> {
+export async function getCaptureLatestFrames(captureId: string): Promise<FrameMessage[]> {
   return invoke("get_capture_latest_frames", { capture_id: captureId });
 }
 
@@ -419,7 +417,7 @@ export async function getCaptureMetadataById(captureId: string): Promise<Capture
  * @param captureId - The capture ID
  * @returns Array of frames
  */
-export async function getCaptureFramesById(captureId: string): Promise<CaptureFrame[]> {
+export async function getCaptureFramesById(captureId: string): Promise<FrameMessage[]> {
   return invoke("get_capture_frames_by_id", { capture_id: captureId });
 }
 
