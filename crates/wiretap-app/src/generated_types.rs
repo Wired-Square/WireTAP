@@ -196,7 +196,6 @@ fn render() -> BTreeMap<PathBuf, String> {
     r.visit::<crate::drafting::DraftPreview>();
     r.visit::<crate::drafting::DraftWrite>();
     r.visit::<crate::drafting::ExportedCatalog>();
-    r.visit::<wiretap_analysis::draft::ExportFrame>();
     r.visit::<wslib_wiretap_catalogue::model::Catalogue>();
     r.visit::<wslib_wiretap_catalogue::model::ValidationError>();
     r.visit::<wslib_wiretap_catalogue::validate::SignalInput>();

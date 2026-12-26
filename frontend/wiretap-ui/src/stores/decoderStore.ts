@@ -1,7 +1,6 @@
 // ui/src/stores/decoderStore.ts
 
 import { create } from '@wired-square/store/react';
-import i18n from 'i18next';
 import { tlog } from '../api/settings';
 import { LRUMap } from '../utils/LRUMap';
 import { useSettingsStore } from '../apps/settings/stores/settingsStore';
@@ -103,10 +102,7 @@ export function getUdsMessages(): UdsMessage[] { return _udsMessages; }
 /** The latest values of each UDS frame, by its catalogue key: never by a bus id. Read-only. */
 export function getUdsFrames(): Map<string, UdsFrameValues> { return _udsFrames; }
 
-import { saveCatalog } from '../api';
 import { serialFrameConfigOf, type SerialFrameConfig } from '../utils/frameExport';
-import { exportFramesCatalog } from '../api/drafting';
-import { withAppError } from '../utils/appError';
 import type { Catalog, Frame } from '../types/catalogModel';
 import type { DecodedMirrorVerdict, DecodedSignalsEntry, DecodedSignalValue, DecodedTunnelMessage, DecodedUdsMessage } from '../services/wsProtocol';
 import type { ChecksumValidationResult } from '../api/checksums';
@@ -186,15 +182,6 @@ export type DecodedFrame = {
   isExtended?: boolean;
   bus?: number;
 };
-
-export type FrameMetadata = {
-  name: string;
-  version: number;
-  default_byte_order: 'little' | 'big';
-  default_interval: number;
-  filename: string;
-};
-
 
 /** View mode for decoded frames: single (most recent) or per-source (by source address) */
 export type DecoderViewMode = 'single' | 'per-source';
@@ -323,10 +310,6 @@ interface DecoderState {
   startTime: string;
   endTime: string;
 
-  // Save dialog
-  showSaveDialog: boolean;
-  saveMetadata: FrameMetadata;
-
   // Selection set state
   activeSelectionSetId: string | null;
   selectionSetDirty: boolean;
@@ -382,12 +365,6 @@ interface DecoderState {
   setStartTime: (time: string) => void;
   setEndTime: (time: string) => void;
 
-  // Actions - Save dialog
-  openSaveDialog: () => void;
-  closeSaveDialog: () => void;
-  updateSaveMetadata: (metadata: FrameMetadata) => void;
-  saveFrames: (decoderDir: string, saveFrameIdFormat: 'hex' | 'decimal') => Promise<void>;
-
   // Actions - Selection sets
   setActiveSelectionSet: (id: string | null) => void;
   setSelectionSetDirty: (dirty: boolean) => void;
@@ -427,14 +404,6 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
   currentFrameIndex: null,
   startTime: '',
   endTime: '',
-  showSaveDialog: false,
-  saveMetadata: {
-    name: 'Discovered Frames',
-    version: 1,
-    default_byte_order: 'little',
-    default_interval: 1000,
-    filename: 'discovered-frames.toml',
-  },
   activeSelectionSetId: null,
   selectionSetDirty: false,
 
@@ -876,47 +845,6 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
   // Time range actions
   setStartTime: (time) => set({ startTime: time }),
   setEndTime: (time) => set({ endTime: time }),
-
-  // Save dialog actions
-  openSaveDialog: () => set({ showSaveDialog: true }),
-
-  closeSaveDialog: () => set({ showSaveDialog: false }),
-
-  updateSaveMetadata: (metadata) => set({ saveMetadata: metadata }),
-
-  saveFrames: async (decoderDir, saveFrameIdFormat) => {
-    const { selectedFrames, frames, saveMetadata } = get();
-
-    if (!decoderDir) {
-      tlog.info("[decoderStore] Decoder directory is not set in settings");
-      return;
-    }
-
-    const safeFilename = saveMetadata.filename.trim() || 'discovered-frames.toml';
-    const filename = safeFilename.endsWith('.toml') ? safeFilename : `${safeFilename}.toml`;
-    const baseDir = decoderDir.replace(/[\\/]+$/, '');
-    const path = `${baseDir}/${filename}`;
-
-    const selectedFramesList = Array.from(frames.entries())
-      .filter(([fk]) => selectedFrames.has(fk))
-      .map(([, f]) => ({ id: f.frameId, len: f.length, isExtended: !!f.isExtended, protocol: null }))
-      .sort((a, b) => a.id - b.id);
-
-    const saved = await withAppError(i18n.t('common:errors.saveTitle'), i18n.t('common:errors.catalogueNotSaved'), async () => {
-      const text = await exportFramesCatalog(
-        selectedFramesList,
-        {
-          name: saveMetadata.name,
-          version: saveMetadata.version,
-          default_byte_order: saveMetadata.default_byte_order,
-          default_interval: saveMetadata.default_interval,
-        },
-        saveFrameIdFormat === 'decimal',
-      );
-      await saveCatalog(path, text);
-    });
-    if (saved) set({ showSaveDialog: false });
-  },
 
   // Selection set actions
   setActiveSelectionSet: (id) => set({ activeSelectionSetId: id }),

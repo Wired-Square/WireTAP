@@ -301,7 +301,6 @@ pub fn run() {
             byte_roles::uds_conversations_cmd,
             drafting::draft_preview_cmd,
             drafting::draft_catalog_cmd,
-            drafting::export_frames_catalog_cmd,
             drafting::export_modbus_catalog_cmd,
             decode_views::decode_groups_cmd,
             decode_views::interpret_registers_cmd,
