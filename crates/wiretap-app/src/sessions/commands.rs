@@ -39,14 +39,6 @@ use super::tracking::{
     unregister_session_profile,
 };
 
-/// Drop a profile's cached probe after its connection parameters changed.
-/// Editing a saved device keeps its id, so without this the next probe would
-/// report the device it used to point at.
-#[tauri::command(rename_all = "snake_case")]
-pub fn clear_profile_probe_cache(profile_id: String) {
-    io::probe::clear_probe_cache(&profile_id);
-}
-
 /// Mint a session id. The prefix is cosmetic: nothing classifies a session by
 /// its id, which is what the roster's `source_type` is for.
 #[tauri::command(rename_all = "snake_case")]
