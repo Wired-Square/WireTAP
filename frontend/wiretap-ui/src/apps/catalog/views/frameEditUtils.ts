@@ -32,6 +32,11 @@ export function frameDefaultInterval(catalog: Catalog | null, protocol: Protocol
   return (protocol === "can" ? catalog?.can?.defaultInterval : protocol === "modbus" ? catalog?.modbus?.defaultInterval : undefined) ?? undefined;
 }
 
+/** The frame's own `extended`, unset where the model took the default or the id's width. */
+export function ownExtended(frame: Frame): boolean | undefined {
+  return frame.inheritedFields?.includes("extended") ? undefined : frame.isExtended ?? undefined;
+}
+
 /** The form for an existing frame, every value as the model resolves it. */
 export function frameEditFieldsFor(frame: Frame, catalog: Catalog | null): FrameEditFields {
   const { protocol } = frame;

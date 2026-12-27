@@ -19,7 +19,7 @@ import {
 import { editCatalogOps, validateFrameWs } from "../../../../api/catalog";
 import type { EditOp } from "../../../../types/catalogEdit";
 import type { FrameEditFields } from "../../views/FrameEditView";
-import { createDefaultFrameFields, frameEditFieldsFor, frameFieldsOf, frameKeyOf } from "../../views/frameEditUtils";
+import { createDefaultFrameFields, frameEditFieldsFor, frameFieldsOf, frameKeyOf, ownExtended } from "../../views/frameEditUtils";
 import { frameAt } from "../../model";
 import type { Protocol } from "../../../../types/catalogModel";
 import { showRefusal } from "./refusal";
@@ -111,10 +111,11 @@ export function useFrameHandlers({
     const frameKey = frameKeyOf(frameFields);
     if (!frameKey) {
       setValidation([{ field: "frame", message: i18n.t("catalog:errors.frameIdRequired") }]);
+      openDialog("validationErrors");
       return;
     }
 
-    const existingKeys = (catalog?.frames ?? []).filter((f) => f.protocol === frameFields.protocol).map((f) => f.key);
+    const sameProtocol = (catalog?.frames ?? []).filter((f) => f.protocol === frameFields.protocol);
     const cfg = frameFields.config;
     // A UDS frame's rules are the edit op's own: it refuses what `validate` would report.
     const allErrors = cfg.protocol === "uds" ? [] : await validateFrameWs({
@@ -125,16 +126,19 @@ export function useFrameHandlers({
       interval: frameFields.base.interval,
       maxLength: frameFields.protocol === "can" ? 64 : 256,
       extended: cfg.protocol === "can" ? cfg.extended : undefined,
+      defaultExtended: catalog?.can?.defaultExtended ?? undefined,
       registerNumber: cfg.protocol === "modbus" ? cfg.register_number : undefined,
       nodeAddress: cfg.protocol === "modbus" ? cfg.node_address : undefined,
       registerType: cfg.protocol === "modbus" ? cfg.register_type : undefined,
-      existingKeys,
+      existingKeys: sameProtocol.map((f) => f.key),
+      existingFrames: cfg.protocol === "can" ? sameProtocol.map((f) => ({ key: f.key, extended: ownExtended(f) })) : undefined,
       originalKey: editingFrameOriginalKey ?? undefined,
       availablePeers,
     });
 
     if (allErrors.length > 0) {
       setValidation(allErrors);
+      openDialog("validationErrors");
       return;
     }
 
