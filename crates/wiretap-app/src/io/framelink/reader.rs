@@ -3,6 +3,7 @@
 // FrameLink source reader — subscribes to the shared connection for a device
 // and forwards frames matching this source's bus mappings to the merge task.
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use tokio::sync::mpsc;
@@ -10,7 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::convert_stream_frame;
 use super::shared;
-use wslib_framelink_protocol::types::{IFACE_CAN, IFACE_CANFD, IFACE_RS232, IFACE_RS485};
+use wslib_framelink_protocol::types::{interface_name, IFACE_CAN, IFACE_CANFD, IFACE_RS232, IFACE_RS485};
 
 use wslib_error::Chain;
 use crate::io::error::IoError;
@@ -210,14 +211,15 @@ fn reconcile_bus_mappings(
         return profile_mappings.to_vec();
     }
 
-    let mut indices: Vec<u8> = iface_types.keys().copied().collect();
-    indices.sort_unstable();
+    let protocols: BTreeMap<u8, Protocol> = iface_types
+        .iter()
+        .filter_map(|(&index, &iface_type)| Some((index, protocol_for_iface(index, iface_type)?)))
+        .collect();
 
-    reconcile_with_device(profile_mappings, indices, |device_bus, _| {
-        let iface_type = iface_types.get(&device_bus).copied().unwrap_or(IFACE_CAN);
-        let protocol = protocol_for_iface_type(iface_type);
+    reconcile_with_device(profile_mappings, protocols.keys().copied(), |device_bus, _| {
+        let protocol = protocols[&device_bus];
         BusMapping {
-            interface_id: interface_id_for(device_bus, iface_type),
+            interface_id: interface_id_for(device_bus, protocol),
             // The device's interface type wins over anything the profile or
             // the picker said — an RS485 port cannot be talked into CAN.
             supported_protocols: vec![protocol],
@@ -227,24 +229,32 @@ fn reconcile_bus_mappings(
 }
 
 /// `can0` / `serial1` — the identifier shape the session picker displays.
-fn interface_id_for(index: u8, iface_type: u8) -> String {
-    match iface_type {
-        IFACE_RS485 | IFACE_RS232 => format!("serial{index}"),
+fn interface_id_for(index: u8, protocol: Protocol) -> String {
+    match protocol {
+        Protocol::Serial => format!("serial{index}"),
         _ => format!("can{index}"),
     }
 }
 
-/// The protocol a FrameLink interface type carries. The device reports the type,
-/// so this is not a choice the session gets to make.
+/// The protocol a FrameLink interface carries, or `None`, logged, when no `Protocol`
+/// names its type (LIN). The device reports the type, so this is not a choice the
+/// session gets to make.
 ///
 /// Shared with `sessions::framelink_bus_mapping`, which reads the same types out
 /// of the saved profile: the two disagreeing is how an RS232 port came up as a
 /// CAN bus before the profile side had the named constants to hand.
-pub fn protocol_for_iface_type(iface_type: u8) -> Protocol {
+pub fn protocol_for_iface(index: u8, iface_type: u8) -> Option<Protocol> {
     match iface_type {
-        IFACE_RS485 | IFACE_RS232 => Protocol::Serial,
-        IFACE_CANFD => Protocol::CanFd,
-        _ => Protocol::Can,
+        IFACE_CAN => Some(Protocol::Can),
+        IFACE_CANFD => Some(Protocol::CanFd),
+        IFACE_RS485 | IFACE_RS232 => Some(Protocol::Serial),
+        _ => {
+            tlog!(
+                "[framelink] Interface {index} left out: no protocol for its type, {} ({iface_type})",
+                interface_name(iface_type)
+            );
+            None
+        }
     }
 }
 
@@ -252,6 +262,7 @@ pub fn protocol_for_iface_type(iface_type: u8) -> Protocol {
 mod tests {
     use super::*;
     use std::collections::HashMap;
+    use wslib_framelink_protocol::types::IFACE_LIN;
 
     fn mapping(device_bus: u8, enabled: bool, output_bus: u8) -> BusMapping {
         BusMapping {
@@ -276,6 +287,15 @@ mod tests {
         let traits = mappings[1].traits.as_ref().unwrap();
         assert_eq!(traits.protocols, vec![Protocol::Serial]);
         assert!(traits.tx_bytes && !traits.tx_frames);
+    }
+
+    #[test]
+    fn an_interface_type_no_protocol_names_is_left_out_not_taken_for_can() {
+        let iface_types = HashMap::from([(0u8, IFACE_CAN), (1u8, IFACE_LIN), (2u8, IFACE_RS485)]);
+        let mappings = reconcile_bus_mappings(&[], &iface_types);
+
+        let buses: Vec<_> = mappings.iter().map(|m| (m.interface_id.as_str(), m.output_bus)).collect();
+        assert_eq!(buses, [("can0", 0), ("serial2", 1)]);
     }
 
     /// A device that reported nothing must not silently zero the session.

@@ -300,17 +300,21 @@ fn create_default_bus_mapping(profile: &IOProfile, bus_override: Option<u8>) -> 
         "framelink" => {
             // Grouped profile with interfaces[] array
             if let Some(interfaces) = profile.connection.get("interfaces").and_then(|v| v.as_list()) {
-                return interfaces.iter().enumerate().map(|(idx, iface)| {
+                return interfaces.iter().filter_map(|iface| {
                     let iface_index = iface.get("index").and_then(ConnValue::as_u64).unwrap_or(0) as u8;
                     let iface_type = iface.get("iface_type").and_then(ConnValue::as_u64).unwrap_or(1) as u8;
-                    let out_bus = bus_override.map(|b| b + idx as u8).unwrap_or(idx as u8);
-                    framelink_bus_mapping(iface_index, iface_type, out_bus)
+                    framelink_bus_mapping(iface_index, iface_type)
+                }).enumerate().map(|(idx, mapping)| {
+                    BusMapping { output_bus: bus_override.unwrap_or(0) + idx as u8, ..mapping }
                 }).collect();
             }
             // Legacy single-interface fallback
             let iface_index = profile.conn_i64("interface_index").unwrap_or_default() as u8;
             let iface_type = profile.conn_i64("interface_type").unwrap_or(1) as u8;
-            return vec![framelink_bus_mapping(iface_index, iface_type, output_bus)];
+            return framelink_bus_mapping(iface_index, iface_type)
+                .map(|mapping| BusMapping { output_bus, ..mapping })
+                .into_iter()
+                .collect();
         }
         kind => {
             let protocol = device_kinds::traits(kind).map_or(Protocol::Can, |s| s.protocol);
@@ -336,19 +340,19 @@ fn can_protocol_for(profile: &IOProfile) -> Protocol {
     }
 }
 
-/// One FrameLink interface's mapping. Its `iface_type` fixes the protocol, so
-/// there is nothing per-bus to choose — the same reading the reader applies when
-/// the device reports its interfaces, borrowed rather than restated.
-fn framelink_bus_mapping(iface_index: u8, iface_type: u8, output_bus: u8) -> BusMapping {
-    let protocol = io::framelink::reader::protocol_for_iface_type(iface_type);
-    BusMapping {
+/// One FrameLink interface's mapping, or `None` for a type no protocol names. Its
+/// `iface_type` fixes the protocol, so there is nothing per-bus to choose — the same
+/// reading the reader applies when the device reports its interfaces, borrowed rather
+/// than restated.
+fn framelink_bus_mapping(iface_index: u8, iface_type: u8) -> Option<BusMapping> {
+    let protocol = io::framelink::reader::protocol_for_iface(iface_index, iface_type)?;
+    Some(BusMapping {
         device_bus: iface_index,
-        output_bus,
         enabled: true,
         interface_id: format!("{}{}", interface_prefix(protocol), iface_index),
         supported_protocols: vec![protocol],
         ..BusMapping::default().with_protocol(protocol)
-    }
+    })
 }
 
 /// Refuse a profile its device would refuse at open, before a session exists to
@@ -559,6 +563,22 @@ mod bus_mapping_tests {
         assert!(!serial.tx_frames);
         let fd = mappings[1].traits.as_ref().unwrap();
         assert!(fd.protocols.contains(&Protocol::CanFd));
+    }
+
+    #[test]
+    fn a_saved_framelink_lin_interface_is_left_out_not_taken_for_can() {
+        let mappings = profile_bus_mappings(&profile("framelink", json!({
+            "interfaces": [
+                { "index": 0, "iface_type": 1 },
+                { "index": 1, "iface_type": 5 },
+                { "index": 2, "iface_type": 3 },
+            ]
+        })));
+        let buses: Vec<_> = mappings.iter().map(|m| (m.interface_id.as_str(), m.output_bus)).collect();
+        assert_eq!(buses, [("can0", 0), ("serial2", 1)]);
+
+        let single = profile("framelink", json!({ "interface_index": 0, "interface_type": 5 }));
+        assert!(profile_bus_mappings(&single).is_empty());
     }
 
     #[test]
