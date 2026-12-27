@@ -35,6 +35,8 @@ use registry::{
 };
 use url::{parse_catalog_source, CatalogSource};
 
+use crate::blocking::off_runtime;
+
 /// Largest number of frames we will accept in an imported catalogue. Well beyond any
 /// real device; an early rejection so an absurd file is refused before it reaches
 /// the editor tree. (The line diff bounds itself.)
@@ -1312,19 +1314,22 @@ pub async fn link_catalog_source(
 /// Stop tracking a catalogue. Leaves the file alone — this forgets provenance, it
 /// does not delete anything.
 #[tauri::command(rename_all = "camelCase")]
-pub fn forget_catalog_source(app: AppHandle, catalog_id: String) -> Result<(), ShareError> {
-    let removed = app
-        .state::<CatalogSourceRegistry>()
-        .write_if(&app, |r| r.forget_id(&catalog_id));
-    if !removed {
-        return Err(ShareError::not_found(
-            "That catalogue is no longer being tracked",
-        ));
-    }
-    // Forgetting provenance turns the row `localOnly`, and nothing on disk changed,
-    // so no watcher event would do this for us.
-    crate::catalog::refresh_catalog_cache(&app);
-    Ok(())
+pub async fn forget_catalog_source(app: AppHandle, catalog_id: String) -> Result<(), ShareError> {
+    off_runtime(move || {
+        let removed = app
+            .state::<CatalogSourceRegistry>()
+            .write_if(&app, |r| r.forget_id(&catalog_id));
+        if !removed {
+            return Err(ShareError::not_found(
+                "That catalogue is no longer being tracked",
+            ));
+        }
+        // Forgetting provenance turns the row `localOnly`, and nothing on disk changed,
+        // so no watcher event would do this for us.
+        crate::catalog::refresh_catalog_cache(&app);
+        Ok(())
+    })
+    .await
 }
 
 // ── Saved repositories ───────────────────────────────────────────────────────
@@ -1405,7 +1410,7 @@ pub struct SaveRepoResult {
 /// pasting `…/tree/main/catalogs` saves the repository, the ref `main` and the
 /// directory `catalogs` in one step.
 #[tauri::command(rename_all = "camelCase")]
-pub fn save_catalog_repo(
+pub async fn save_catalog_repo(
     app: AppHandle,
     input: String,
     label: Option<String>,
@@ -1415,14 +1420,17 @@ pub fn save_catalog_repo(
     let (source, _) = open_source(&input)?;
     let entry = saved_repo_from(&source, label, git_ref, directory)?;
     let saved = entry.clone();
-    let repos = app
-        .state::<CatalogSourceRegistry>()
-        .write_checked(&app, |r| {
-            r.save_repo(entry);
-            (SavedReposView::of(&app, r), true)
-        })
-        .map_err(ShareError::invalid)?;
-    Ok(SaveRepoResult { saved, repos })
+    off_runtime(move || {
+        let repos = app
+            .state::<CatalogSourceRegistry>()
+            .write_checked(&app, |r| {
+                r.save_repo(entry);
+                (SavedReposView::of(&app, r), true)
+            })
+            .map_err(ShareError::invalid)?;
+        Ok(SaveRepoResult { saved, repos })
+    })
+    .await
 }
 
 /// Build the entry, filling anything the caller left blank from the parsed URL.
@@ -1460,44 +1468,50 @@ fn saved_repo_from(
 
 /// Drop a saved repository. Catalogues imported from it keep their provenance.
 #[tauri::command(rename_all = "camelCase")]
-pub fn forget_catalog_repo(
+pub async fn forget_catalog_repo(
     app: AppHandle,
     repo_id: String,
 ) -> Result<SavedReposView, ShareError> {
-    let state = app.state::<CatalogSourceRegistry>();
-    let (removed, repos) = state
-        .write_checked(&app, |r| {
-            let removed = r.forget_saved_repo(&repo_id);
-            ((removed, SavedReposView::of(&app, r)), removed)
-        })
-        .map_err(ShareError::invalid)?;
-    if !removed {
-        return Err(ShareError::not_found("That repository is not saved"));
-    }
-    Ok(repos)
+    off_runtime(move || {
+        let state = app.state::<CatalogSourceRegistry>();
+        let (removed, repos) = state
+            .write_checked(&app, |r| {
+                let removed = r.forget_saved_repo(&repo_id);
+                ((removed, SavedReposView::of(&app, r)), removed)
+            })
+            .map_err(ShareError::invalid)?;
+        if !removed {
+            return Err(ShareError::not_found("That repository is not saved"));
+        }
+        Ok(repos)
+    })
+    .await
 }
 
 /// Star one saved repository as the default publish target, or clear it with
 /// `None`.
 #[tauri::command(rename_all = "camelCase")]
-pub fn set_favourite_catalog_repo(
+pub async fn set_favourite_catalog_repo(
     app: AppHandle,
     repo_id: Option<String>,
 ) -> Result<SavedReposView, ShareError> {
-    let state = app.state::<CatalogSourceRegistry>();
-    let (starred, repos) = state
-        .write_checked(&app, |r| {
-            let starred = r.set_favourite_repo(repo_id);
-            ((starred, SavedReposView::of(&app, r)), starred)
-        })
-        .map_err(ShareError::invalid)?;
-    // Reported rather than ignored: the UI stars optimistically and rolls back on
-    // error, so a silent refusal would leave a star that reverts later for no
-    // visible reason.
-    if !starred {
-        return Err(ShareError::not_found("That repository is not saved"));
-    }
-    Ok(repos)
+    off_runtime(move || {
+        let state = app.state::<CatalogSourceRegistry>();
+        let (starred, repos) = state
+            .write_checked(&app, |r| {
+                let starred = r.set_favourite_repo(repo_id);
+                ((starred, SavedReposView::of(&app, r)), starred)
+            })
+            .map_err(ShareError::invalid)?;
+        // Reported rather than ignored: the UI stars optimistically and rolls back on
+        // error, so a silent refusal would leave a star that reverts later for no
+        // visible reason.
+        if !starred {
+            return Err(ShareError::not_found("That repository is not saved"));
+        }
+        Ok(repos)
+    })
+    .await
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
