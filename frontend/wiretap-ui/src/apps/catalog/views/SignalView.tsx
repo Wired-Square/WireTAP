@@ -12,6 +12,7 @@ import { defaultByteOrder } from "../model";
 import { previewRanges, useFrameLayout } from "../hooks/useFrameLayout";
 import { IconButton } from "../../../components/Button";
 import { Badge } from "../../../components/Badge";
+import { NotesCard } from "./PropertyCard";
 
 export type SignalViewProps = {
   selectedNode: TomlNode;
@@ -38,7 +39,6 @@ function signalProperties(signal: Signal): [string, unknown][] {
     ["enum", signal.enum],
     ["confidence", signal.confidence],
     ["display", signal.display],
-    ["notes", signal.notes],
     ["modbus_register", signal.modbusRegister],
     ["modbus_register_count", signal.modbusRegisterCount],
   ];
@@ -134,6 +134,8 @@ export default function SignalView({
           );
         })()}
       </div>
+
+      <NotesCard notes={signal.notes} />
     </div>
   );
 }
