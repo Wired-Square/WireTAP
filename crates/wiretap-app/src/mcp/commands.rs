@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use tauri::AppHandle;
+use wslib_secret::{Encoding, Secret};
 
 use crate::catalog::{self, CatalogFile};
 use crate::settings::{self, AppSettings};
@@ -77,7 +78,20 @@ pub fn toggle_mcp_server(app: AppHandle, enabled: bool) -> Result<McpStatus, Str
 /// A fresh bearer token for the MCP server: 24 random bytes as hex.
 #[tauri::command]
 pub fn generate_mcp_token() -> Result<String, String> {
-    let mut bytes = [0u8; 24];
-    getrandom::fill(&mut bytes).map_err(|e| format!("No randomness for a token: {e}"))?;
-    Ok(wslib_bits::hex::format_bytes(&bytes, "", wslib_bits::hex::Case::Lower))
+    Secret::random::<24>(Encoding::Hex)
+        .map(|token| token.expose().to_owned())
+        .map_err(|e| format!("No randomness for a token: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_token_is_24_fresh_bytes_as_lower_case_hex() {
+        let token = generate_mcp_token().unwrap();
+        assert_eq!(token.len(), 48);
+        assert!(token.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')), "{token}");
+        assert_ne!(token, generate_mcp_token().unwrap());
+    }
 }

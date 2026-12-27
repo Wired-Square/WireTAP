@@ -266,6 +266,32 @@ mod tests {
     }
 
     #[test]
+    fn a_hex_payload_is_whole_bytes_of_bare_digits() {
+        let payload = |text: &str| {
+            let cli = Cli::try_parse_from(["gen", "-D", text]).unwrap_or_else(|e| panic!("{e}"));
+            Generator::new(&cli.gen, 0).map(|gen| gen.fixed_data.expect("fixed data"))
+        };
+        for (text, bytes) in [
+            ("", &[][..]),
+            ("05", &[0x05]),
+            ("deadbeef", &[0xDE, 0xAD, 0xBE, 0xEF]),
+            ("DEADBEEF", &[0xDE, 0xAD, 0xBE, 0xEF]),
+            ("DeAdbEeF", &[0xDE, 0xAD, 0xBE, 0xEF]),
+            (&"A5".repeat(64), &[0xA5; 64]),
+        ] {
+            let mut padded = [0; 64];
+            padded[..bytes.len()].copy_from_slice(bytes);
+            assert_eq!(payload(text), Ok(padded), "{text:?}");
+        }
+        for text in [
+            "5", "123", "0x", "0x11", "0X11", "11 22", " 11", "11 ", " ", "11,22", ",", "11.22",
+            "11:22", "11-22", "zz", "1g", "+1", "éé", &"A5".repeat(65),
+        ] {
+            assert_eq!(payload(text), Err(format!("'{text}' is not a hex payload")));
+        }
+    }
+
+    #[test]
     fn what_cangen_would_refuse_or_randomise_is_refused() {
         assert!(refused("-I 800").contains("-e"));
         assert!(refused("-R -f").contains("remote"));

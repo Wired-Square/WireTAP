@@ -889,8 +889,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "912874d84099e530055bac10893f2d2b09c63bcf41c02e854e42ca42ec33ade1"
 dependencies = [
  "can-dbc-pest",
- "encoding_rs",
- "serde",
  "thiserror 2.0.21",
 ]
 
@@ -7156,22 +7154,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tauri-plugin-store"
-version = "2.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c72dda16786eb4a3f903e43a17b64d8d78dc0f00fe2aa4b757c28f617a8630b"
-dependencies = [
- "dunce",
- "serde",
- "serde_json",
- "tauri",
- "tauri-plugin",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
-]
-
-[[package]]
 name = "tauri-runtime"
 version = "2.11.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7637,7 +7619,6 @@ dependencies = [
  "serde",
  "serde_spanned 0.6.9",
  "toml_datetime 0.6.11",
- "toml_write",
  "winnow 0.7.15",
 ]
 
@@ -7664,12 +7645,6 @@ checksum = "a2abe9b86193656635d2411dc43050282ca48aa31c2451210f4202550afb7526"
 dependencies = [
  "winnow 1.0.3",
 ]
-
-[[package]]
-name = "toml_write"
-version = "0.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5d99f8c9a7727884afe522e9bd5edbfc91a3312b36a77b5fb8926e4c31a41801"
 
 [[package]]
 name = "toml_writer"
@@ -9093,11 +9068,9 @@ name = "wiretap"
 version = "0.17.0"
 dependencies = [
  "async-trait",
- "can-dbc",
  "chrono",
  "dirs 5.0.1",
  "futures",
- "getrandom 0.4.2",
  "git2",
  "keepawake",
  "notify",
@@ -9118,13 +9091,11 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-os",
  "tauri-plugin-safe-area-insets-css",
- "tauri-plugin-store",
  "thiserror 2.0.21",
  "time",
  "tokio",
  "tokio-tungstenite",
  "tokio-util",
- "toml 0.8.23",
  "tracing-subscriber",
  "ts-rs",
  "uuid",
@@ -9679,8 +9650,10 @@ version = "0.1.7"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
 checksum = "8523072909024b3576a69631d2059f49e655575733d4c387f9d49ff1892f2304"
 dependencies = [
+ "getrandom 0.4.2",
  "secret-service",
  "security-framework 3.7.0",
+ "sha2 0.10.9",
  "subtle",
  "windows-sys 0.61.2",
  "zeroize",
