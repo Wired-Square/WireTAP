@@ -111,6 +111,7 @@ export function useFrameHandlers({
     const frameKey = frameKeyOf(frameFields);
     if (!frameKey) {
       setValidation([{ field: "frame", message: i18n.t("catalog:errors.frameIdRequired") }]);
+      openDialog("validationErrors");
       return;
     }
 
@@ -137,6 +138,7 @@ export function useFrameHandlers({
 
     if (allErrors.length > 0) {
       setValidation(allErrors);
+      openDialog("validationErrors");
       return;
     }
 

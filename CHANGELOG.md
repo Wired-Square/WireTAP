@@ -18,6 +18,7 @@ All notable changes to WireTAP will be documented in this file.
 
 ### Fixed
 
+- **A frame the Catalogue Editor will not save says why.** Pressing Add Frame or Save on a frame with a duplicate id or an out-of-range value did nothing, with no message. The reason now shows, as it does for signals and checksums.
 - **DBC import keeps comments, quotes and mux ranges.** A signal with value labels keeps its comment, a quote or backslash in a comment no longer gains a backslash on each round trip, and a mux range such as `0-3` imports as one case instead of one per value. DBC files with extended multiplexing gain the most: re-import one whose comments or ranges came out wrong.
 - **A mirror's match is judged on its own source only.** Modbus traffic beside CAN no longer counts as a sample of a mirrored frame that shares its id, and a standard and an extended frame with one number are kept apart, so neither can cause a false mismatch or a false match.
 - **Resume works on a session opened from the default source or by an agent.** After a stop, Resume did nothing on a session opened that way, with no message. It now reconnects to the same device, and if any session cannot go back to its device, the reason is shown.

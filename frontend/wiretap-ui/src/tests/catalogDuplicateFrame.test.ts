@@ -49,3 +49,13 @@ it("a CAN frame is checked against the others by the `extended` each one sets", 
 it("a Modbus register sends no CAN frames", async () => {
   expect((await saved("modbus", "5001")).existingFrames).toBeUndefined();
 });
+
+it("a refused frame says why", async () => {
+  const refusal = { field: "id", message: "CAN frame with ID 224 already exists as 0x0E0" };
+  vi.mocked(validateFrameWs).mockResolvedValueOnce([refusal]);
+  useCatalogEditorStore.getState().closeDialog("validationErrors");
+  await saved("can", "224");
+  const { ui, validation } = useCatalogEditorStore.getState();
+  expect(validation.errors).toEqual([refusal]);
+  expect(ui.dialogs.validationErrors).toBe(true);
+});
