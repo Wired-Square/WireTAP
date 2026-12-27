@@ -373,6 +373,9 @@ async fn run_api_stream(
 mod tests {
     use super::*;
 
+    /// Tests share one database, so a row can wait seconds behind another test's import.
+    const PATIENCE: Duration = Duration::from_secs(30);
+
     /// A gateway serving `pages` in turn, each `(rows, next_cursor)`, that
     /// records the path of every request.
     async fn fake_gateway(
@@ -444,7 +447,7 @@ mod tests {
         crate::io::create_session(session_id.into(), Box::new(source), None, None, None, vec![]).await;
         let started = std::time::Instant::now();
         crate::io::start_session(session_id).await.unwrap();
-        let ended = tokio::time::timeout(Duration::from_secs(5), async {
+        let ended = tokio::time::timeout(PATIENCE, async {
             while crate::io::post_session::get_stream_ended(session_id).is_none() {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
@@ -537,7 +540,7 @@ mod tests {
         let source = BackendApiSource::new(SESSION.into(), config, options);
         crate::io::create_session(SESSION.into(), Box::new(source), None, None, None, vec![]).await;
         crate::io::start_session(SESSION).await.unwrap();
-        tokio::time::timeout(Duration::from_secs(5), async {
+        tokio::time::timeout(PATIENCE, async {
             while crate::io::get_playback_position(SESSION).is_none_or(|p| p.frame_index < 1) {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
@@ -547,7 +550,7 @@ mod tests {
         crate::io::pause_session(SESSION).await.unwrap();
         let mut sent = Vec::new();
         let second = 1_000 + 100_000;
-        let _ = tokio::time::timeout(Duration::from_millis(1_500), async {
+        let _ = tokio::time::timeout(PATIENCE, async {
             while !sent.contains(&second) {
                 tokio::time::sleep(Duration::from_millis(20)).await;
                 for (_, batch) in outbox::sent(CHANNEL, MsgType::FrameData) {

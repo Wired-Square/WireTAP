@@ -15,7 +15,7 @@ use wslib_uds::{
 use super::scan::{Answered, Findings, ScanReport, ScanStatus};
 use super::tap::{self, Listen};
 use super::*;
-use crate::capture_store::{self, CaptureKind, SessionAppender};
+use crate::capture_store::{self, SessionAppender};
 use crate::io::{now_us, FrameMessage};
 use crate::io_test::tests::open_virtual_loopback;
 use wslib_wiretap_catalogue::Catalogue;
@@ -27,7 +27,6 @@ const PATIENCE: Duration = Duration::from_secs(10);
 
 async fn bench(session_id: &str, ecu: Option<Ecu>) -> Parties {
     open_virtual_loopback(session_id).await;
-    capture_store::create_session_capture(session_id, CaptureKind::Frames, session_id.into());
     if let Some(ecu) = ecu {
         tokio::spawn(answer_as(session_id.to_string(), ecu));
     }
