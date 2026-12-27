@@ -5,6 +5,7 @@
 
 import { ReactNode, forwardRef, useRef, useEffect, useCallback, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { VIEW_BOX, flag } from '@wired-square/icons/bodies';
 import { useAutoRowCount } from '../../../hooks/useAutoRowCount';
 import { useFrameIdFormat } from '../../../hooks/useFrameIdFormat';
 import { bytesToAscii, hexRunChars } from '../../../utils/byteUtils';
@@ -121,9 +122,7 @@ function IconSprites() {
   return (
     <svg className="hidden" aria-hidden="true">
       <defs>
-        <symbol id="fdt-event" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" />
-        </symbol>
+        <symbol id="fdt-event" viewBox={VIEW_BOX} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: flag }} />
       </defs>
     </svg>
   );
