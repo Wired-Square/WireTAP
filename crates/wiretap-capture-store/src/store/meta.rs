@@ -22,6 +22,7 @@ fn row_to_metadata(row: SqliteRow) -> sqlx::Result<CaptureMetadata> {
         owning_session_id: row.try_get("owning_session_id")?,
         persistent: row.try_get::<i64, _>("persistent")? != 0,
         buses: serde_json::from_str(row.try_get("buses")?).unwrap_or_default(),
+        uploadable: false,
     })
 }
 
@@ -131,6 +132,7 @@ mod tests {
             owning_session_id: Some("s1".into()),
             persistent: true,
             buses: vec![0, 3],
+            uploadable: false,
         }
     }
 

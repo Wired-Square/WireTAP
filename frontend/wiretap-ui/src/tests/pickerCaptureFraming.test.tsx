@@ -20,6 +20,7 @@ const byteCapture: CaptureMetadata = {
   owning_session_id: null,
   persistent: false,
   buses: [],
+  uploadable: false,
 };
 
 const invoke = vi.fn(async (cmd: string) => {

@@ -34,6 +34,9 @@ All notable changes to WireTAP will be documented in this file.
 - **The log follows the Report Directory.** Changing the Report Directory while logging is on carries the log on in a new file there at once, where it used to stay in the old directory until the level was set again or WireTAP restarted. Changing between two log levels now keeps the same file.
 - **A missing Decoder, Dump or Report Directory is reported at startup.** If a directory your settings name is gone, WireTAP names it in a notice when it opens, where an empty catalogue list used to be the only sign. Restore the directory and restart, or choose another under Settings → Storage.
 - **`replay_capture` at speed 0 runs flat out.** A speed of 0 now sends each frame as soon as the device takes it, as `open_session` already reads 0; it used to replay a thousand times slower than real time. Pass a speed above 0 to keep the capture's timing.
+- **Send to backend is only offered for a capture a backend can take.** A backend import carries CAN frames alone, so the button is now disabled, with the reason in its tooltip, for a byte capture and for one holding any Modbus or serial frame. It used to open the dialog and refuse at the upload.
+- **Discovery's Source column shows itself when a capture has source addresses.** Opening a capture whose frames carry a source address turns the column on, and opening one without turns it off. The column menu still switches it by hand, until the next capture. CAN captures store no source address, so a J1939 one still shows none.
+- **A FrameLink LIN port is no longer listed as a CAN bus.** WireTAP cannot read LIN yet, so the port is left out of the session's buses and noted in the log, and the ports after it are numbered without it. A saved FrameLink with nothing but LIN ports refuses to start.
 
 ## [0.17.0] - 2026-12-20
 

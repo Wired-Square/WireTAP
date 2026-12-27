@@ -111,6 +111,7 @@ function DiscoveryInner() {
     })));
   const framesViewActiveTab = useDiscoveryUIStore((s) => s.framesViewActiveTab);
   const setShowBusColumn = useDiscoveryUIStore((s) => s.setShowBusColumn);
+  const seedSourceColumn = useDiscoveryUIStore((s) => s.seedSourceColumn);
   const setModbusExportConfig = useDiscoveryUIStore((s) => s.setModbusExportConfig);
   const exportFindings = useDiscoveryUIStore((s) => s.exportFindings);
   const clearExportFindings = useDiscoveryUIStore((s) => s.clearExportFindings);
@@ -717,6 +718,11 @@ function DiscoveryInner() {
 
   /** The capture this app is reading: an opened one, else the session's own. */
   const activeCaptureId = captureMetadata?.id ?? sessionCaptureId;
+  useEffect(() => {
+    if (!activeCaptureId || frameInfoMap.size === 0) return;
+    seedSourceColumn(activeCaptureId, [...frameInfoMap.values()].some((info) => info.hasSourceAddress));
+  }, [activeCaptureId, frameInfoMap, seedSourceColumn]);
+
   /** Frames in it. `captureCount` is the capture-mode counter and reads 0 live. */
   const liveFrameCount = isCaptureMode ? captureCount : watchFrameCount;
   const serialFrameCount = framedSource(framing, { captureId: captureKind === "bytes" ? null : activeCaptureId, frameCount: liveFrameCount }).frameCount;

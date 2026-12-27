@@ -16,6 +16,7 @@ struct Rollup {
     max_len: u16,
     bus: u8,
     is_extended: bool,
+    has_source_address: bool,
 }
 
 impl Rollup {
@@ -26,6 +27,7 @@ impl Rollup {
             max_len: len,
             bus: frame.bus,
             is_extended: frame.is_extended,
+            has_source_address: frame.source_address.is_some(),
         }
     }
 
@@ -35,6 +37,7 @@ impl Rollup {
             max_len: self.max_len.max(other.max_len),
             bus: self.bus.min(other.bus),
             is_extended: self.is_extended || other.is_extended,
+            has_source_address: self.has_source_address || other.has_source_address,
         }
     }
 
@@ -46,6 +49,7 @@ impl Rollup {
             max_len: row.max_dlc,
             bus: row.bus,
             is_extended: row.is_extended,
+            has_source_address: row.has_source_address,
         }
     }
 
@@ -57,6 +61,7 @@ impl Rollup {
             bus: self.bus,
             is_extended: self.is_extended,
             has_dlc_mismatch: self.min_len != self.max_len,
+            has_source_address: self.has_source_address,
         }
     }
 }
@@ -238,6 +243,19 @@ mod tests {
     fn an_inventory_loaded_from_stored_rows_reads_them_back_unchanged() {
         let rollup = sorted(golden().rollup);
         assert_eq!(FrameInventory::from_stored(rollup.clone()).take_unsent(true), rollup);
+    }
+
+    #[test]
+    fn a_source_address_seen_once_marks_its_identity_from_then_on() {
+        let plain = golden().frames[0].clone();
+        let mut inventory = inventory_of(std::slice::from_ref(&plain));
+        assert!(!inventory.take_unsent(false)[0].has_source_address);
+
+        inventory.record(&FrameMessage { source_address: Some(0x2A), ..plain.clone() });
+        inventory.record(&plain);
+        let rows = inventory.take_unsent(false);
+        assert!(rows[0].has_source_address);
+        assert_eq!(FrameInventory::from_stored(rows.clone()).take_unsent(true), rows);
     }
 
     #[test]

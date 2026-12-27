@@ -152,6 +152,7 @@ async fn a_sweep_lets_a_live_appender_in_and_removes_everything_unkept() {
             owning_session_id: None,
             persistent: true,
             buses: Vec::new(),
+            uploadable: false,
         })
         .await
         .unwrap();

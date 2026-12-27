@@ -189,7 +189,7 @@ impl Store {
     pub async fn get_frame_info(&self, capture_id: &str) -> Result<Vec<CaptureFrameInfo>> {
         let sql = format!(
             "SELECT protocol, frame_id, MAX({STORED_LENGTH}) as max_dlc, MIN(bus) as bus, MAX(is_extended) as is_extended,
-                    (MIN({STORED_LENGTH}) != MAX({STORED_LENGTH})) as has_dlc_mismatch
+                    (MIN({STORED_LENGTH}) != MAX({STORED_LENGTH})) as has_dlc_mismatch, MAX(source_address IS NOT NULL) as has_source_address
              FROM frames WHERE capture_id = ?1 GROUP BY protocol, frame_id",
         );
         Ok(sqlx::query(&sql)
@@ -202,6 +202,7 @@ impl Store {
                     bus: row.try_get::<i64, _>("bus")? as u8,
                     is_extended: row.try_get::<i64, _>("is_extended")? != 0,
                     has_dlc_mismatch: row.try_get::<i64, _>("has_dlc_mismatch")? != 0,
+                    has_source_address: row.try_get::<i64, _>("has_source_address")? != 0,
                 })
             })
             .fetch_all(self.pool())
@@ -607,7 +608,30 @@ mod tests {
                 bus: 0,
                 is_extended: true,
                 has_dlc_mismatch: true,
+                has_source_address: false,
             }]
+        );
+    }
+
+    #[tokio::test]
+    async fn frame_info_says_which_identities_carry_a_source_address() {
+        let store = store().await;
+        let addressed = StoredFrame {
+            source_address: Some(0x2A),
+            ..can_frame(1, &[1])
+        };
+        store
+            .insert_frames("c1", &[can_frame(1, &[1]), addressed, can_frame(2, &[1])])
+            .await
+            .unwrap();
+
+        let info = store.get_frame_info("c1").await.unwrap();
+
+        assert_eq!(
+            info.iter()
+                .map(|i| (i.frame_id, i.has_source_address))
+                .collect::<Vec<_>>(),
+            [(1, true), (2, false)]
         );
     }
 
