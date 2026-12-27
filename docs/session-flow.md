@@ -1307,13 +1307,14 @@ re-decodes every frame. Two surfaces, both over this WebSocket:
   `FrameData` batch — live via `send_new_frames`, capture playback via
   `send_frames`, both through `frame_batch_messages` — is decoded via
   `decode_by_id` (applying `frame_id_mask`) and pushed as a parallel JSON
-  message with **one entry per frame**, routed by the catalogue. A playback
+  message with **one entry per frame** (a tunnel's part-message aside), routed by the catalogue. A playback
   seek or direction change resets the mirror and tunnel state, as
   `reset_frame_offset` does:
   - decoded — `{ frameId, maskedFrameId, bus, t, bytes[], signals[], selectors[], headerFields[], sourceAddress, mirror?, tunnel?, uds?, checksum? }`,
     with no `kind`;
   - `kind: "unmatched"` — no catalogue frame decoded it and it completed no
-    tunnel or UDS message;
+    tunnel or UDS message. A CAN frame carrying part of a Modbus RTU or UDS
+    tunnel's message is sent no entry; a remote request on a tunnel id is unmatched;
   - `kind: "short"` — under the serial catalogue's `min_frame_length`, so not
     decoded at all.
 

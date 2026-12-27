@@ -54,6 +54,10 @@ impl UdsTunnels {
         self.channels.is_empty()
     }
 
+    pub fn carries(&self, frame: &FrameMessage) -> bool {
+        self.by_id.contains_key(&(frame.frame_id, frame.is_extended))
+    }
+
     pub fn feed(&self, frame: &FrameMessage) -> Vec<UdsHeard> {
         if frame.protocol != "can" || frame.is_rtr {
             return Vec::new();
