@@ -242,7 +242,8 @@ async fn create_from_profile(
 
     let reader = profile_reader(source, settings, session_id, &profile, opts)?;
     claim_session_profile(session_id, &profile.id).await;
-    let result = create_session(session_id.to_string(), reader, Some(subscriber_id), app_name, None, vec![]).await;
+    let source_configs = reader.broker_configs().unwrap_or_default();
+    let result = create_session(session_id.to_string(), reader, Some(subscriber_id), app_name, None, source_configs).await;
     Ok(Created { starts: result.is_new, bus_mappings: None })
 }
 

@@ -4,7 +4,7 @@ use crate::io::{
 };
 
 use super::source_config::create_source_config_from_profile;
-use super::tracking::{get_session_profile_ids, restore_session_profiles};
+use super::tracking::{get_session_origin_profile_ids, restore_session_profiles};
 
 /// Swap a session's capture playback for a live reader over its sources.
 /// Uses stored source configs to rebuild the reader (supports multi-source).
@@ -20,7 +20,7 @@ pub async fn rebuild_live_reader(session_id: &str, profiles: ProfileLoader) -> R
         stored_configs
     } else {
         // Fallback: load from settings (legacy single-source path)
-        let profile_ids = get_session_profile_ids(session_id);
+        let profile_ids = get_session_origin_profile_ids(session_id);
         if profile_ids.is_empty() {
             return Err(format!(
                 "No profile IDs or source configs found for session '{}'. Cannot resume to live.",
@@ -79,7 +79,7 @@ pub async fn rebuild_live_reader(session_id: &str, profiles: ProfileLoader) -> R
 mod tests {
     use super::*;
     use crate::io::test_source::TestSource;
-    use crate::settings::IOProfile;
+    use crate::settings::{AppSettings, IOProfile, SettingsSource};
     use std::sync::Arc;
 
     fn loader(profiles: Vec<IOProfile>) -> ProfileLoader {
@@ -140,6 +140,47 @@ mod tests {
         assert!(resumed.is_ok(), "{resumed:?}");
         assert_eq!(state, Some(crate::io::IOState::Running));
         assert_eq!(held, ["live-virtual"]);
+    }
+
+    struct Saved(Vec<IOProfile>);
+
+    impl SettingsSource for Saved {
+        fn load(&self) -> Result<AppSettings, String> {
+            Ok(AppSettings { io_profiles: self.0.clone(), ..Default::default() })
+        }
+
+        fn saved_profiles(&self) -> ProfileLoader {
+            loader(self.0.clone())
+        }
+    }
+
+    #[tokio::test]
+    async fn a_session_opened_from_one_profile_returns_to_live_after_its_stop() {
+        crate::capture_db::use_in_memory_database();
+        let session_id = "f_live_one_profile";
+        let saved = Saved(vec![device("live-one-profile", "virtual")]);
+        let opts = super::super::OpenSessionOptions { source_id: Some("live-one-profile".into()), ..Default::default() };
+        super::super::open_from(&saved, Some(session_id), "live-one-profile-app", None, opts).await.unwrap();
+        crate::io::stop_and_switch_to_capture(session_id, 1.0).await.unwrap();
+
+        let resumed = rebuild_live_reader(session_id, saved.saved_profiles()).await;
+        let held = super::super::get_session_profile_ids(session_id);
+        crate::io::destroy_session(session_id, false).await.unwrap();
+
+        assert!(resumed.is_ok(), "{resumed:?}");
+        assert_eq!(held, ["live-one-profile"]);
+    }
+
+    #[tokio::test]
+    async fn the_fallback_names_the_device_and_not_the_capture_shown_since_its_stop() {
+        let session_id = "f_live_swapped";
+        super::super::register_session_profile(session_id, "live-swapped-mqtt");
+        super::super::swap_session_profiles_for_capture(session_id, "cap1");
+
+        let refused = rebuild_live_reader(session_id, loader(vec![device("live-swapped-mqtt", "mqtt")])).await;
+        super::super::release_session_profiles(session_id);
+
+        assert_eq!(refused.unwrap_err(), "Cannot resume to live for 'mqtt' device type.");
     }
 
     #[tokio::test]

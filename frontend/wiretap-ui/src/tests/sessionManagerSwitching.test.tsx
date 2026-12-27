@@ -43,6 +43,7 @@ vi.mock("../stores/sessionStore", async () => {
     useSessionStore: create(() => ({
       pendingJoins: {},
       sessions: {},
+      showAppError: vi.fn(),
       clearPendingJoin: () => {},
       setSessionCatalogPath: () => {},
     })),
@@ -57,6 +58,7 @@ vi.mock("../api/io", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/io")>()),
   generateSessionId: vi.fn(async (purpose: SessionPurpose) => mintedFor(purpose)),
   setSessionSubscriberActive: vi.fn(async () => {}),
+  resumeSessionToLive: vi.fn(async () => { throw "Device is in use"; }),
 }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async () => () => {}),
@@ -64,7 +66,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 }));
 
 const { useIOSessionManager } = await import("../hooks/useIOSessionManager");
-const { createAndStartMultiSourceSession } = await import("../stores/sessionStore");
+const { createAndStartMultiSourceSession, useSessionStore } = await import("../stores/sessionStore");
 type Manager = ReturnType<typeof useIOSessionManager>;
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -156,5 +158,13 @@ describe("useIOSessionManager source switching", () => {
   it("returns to no source when the picker is skipped after a multi-source session", async () => {
     await fromVirtualDevice();
     expect(await run((m) => m.skipReader())).toBeUndefined();
+  });
+
+  it("shows why a stopped session could not go back to its device", async () => {
+    await fromVirtualDevice();
+    act(() => useSessionStore.setState({ sessions: { "opened:walk-v": { mode: "replaying", originProfileIds: ["walk-v"] } } } as never));
+    await run((m) => m.resumeWithNewCapture());
+    expect(useSessionStore.getState().showAppError).toHaveBeenCalledWith(expect.any(String), expect.any(String), "Device is in use");
+    act(() => useSessionStore.setState({ sessions: {} } as never));
   });
 });

@@ -25,6 +25,7 @@ import {
 
 import type { BusOverride, FramingMode, PlaybackPosition } from "../api/io";
 import type { EventOwner } from "../api/captureEvents";
+import { withAppError } from "../utils/appError";
 import { eventOwnerForSession } from "../utils/captureEvents";
 import type { IOProfile } from "./useSettings";
 import type { FrameMessage } from "../types/frame";
@@ -788,7 +789,12 @@ export function useIOSessionManager(
 
     if (canReturnToLive && effectiveSessionId) {
       // Session was stopped from live → capture; reconnect to the live device
-      await resumeSessionToLive(effectiveSessionId);
+      const resumed = await withAppError(
+        t("common:errors.streamTitle"),
+        t("common:errors.startSessionFailed"),
+        async () => { await resumeSessionToLive(effectiveSessionId); },
+      );
+      if (!resumed) return;
     } else {
       // Buffer or recorded replay — just restart the capture
       await session.resumeFresh();
@@ -796,7 +802,7 @@ export function useIOSessionManager(
 
     setIsWatching(true);
     streamCompletedRef.current = false;
-  }, [session, onBeforeWatch, canReturnToLive, effectiveSessionId]);
+  }, [session, onBeforeWatch, canReturnToLive, effectiveSessionId, t]);
 
   // Unified load method: fast ingest without rendering, auto-transitions to capture reader.
   // Handles both single and multi-source sessions.

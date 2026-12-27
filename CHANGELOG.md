@@ -14,6 +14,7 @@ All notable changes to WireTAP will be documented in this file.
 
 ### Fixed
 
+- **Resume works on a session opened from the default source or by an agent.** After a stop, Resume did nothing on a session opened that way, with no message. It now reconnects to the same device, and if any session cannot go back to its device, the reason is shown.
 - **Frames show straight away when a stopped session is restarted.** After stopping a device session and resuming it, Discovery, the Decoder and the Dashboard stayed blank until the new capture had more frames than the one before it. Nothing was lost: the frames were captured, just not shown. They now appear as they arrive.
 - **A CAN frame's first checksum can be added without Text Mode.** Select the frame in the Catalogue Editor and click **+ Checksum** beside **+ Signal**. It starts as a one-byte sum in the frame's last byte, over every byte before it; name it, change what differs and save. The same button adds further checksums.
 - **A SocketCAN send no longer stalls the interface.** A frame the socket does not take within one second fails as timed out and is not sent later; the session keeps reading and stays connected.
