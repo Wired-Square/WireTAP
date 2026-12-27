@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { IOProfile } from "../hooks/useSettings";
 import { servedTable } from "./fixtures/profileTraits";
+import { heldBy } from "./fixtures/profileUsage";
 
 const invoke = vi.fn(async (cmd: string) => {
   switch (cmd) {
@@ -37,12 +38,14 @@ const stoppedSession = (id: string, temporalMode?: "capture") => ({
   profileName: gvret.name,
   lifecycleState: "connected",
   ioState: "stopped",
+  mode: temporalMode ? "replaying" : "live",
   capabilities: temporalMode ? { traits: { temporal_mode: temporalMode } } : undefined,
 });
 
-async function openPicker(sessions: Record<string, unknown>, props: { mode?: "connect"; subscriberId?: string; selectedId?: string | null } = {}) {
+async function openPicker(sessions: Record<string, ReturnType<typeof stoppedSession>>, props: { mode?: "connect"; subscriberId?: string; selectedId?: string | null } = {}) {
   invoke.mockClear();
-  useSessionStore.setState({ sessions } as never);
+  const live = Object.values(sessions).filter((s) => s.mode === "live").map((s) => s.id);
+  useSessionStore.setState({ sessions, profileUsage: heldBy(gvret.id, ...live) } as never);
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () =>
     root.render(<IoSourcePickerDialog isOpen onClose={() => {}} ioProfiles={[gvret]} onSelect={() => {}} selectedId={gvret.id} {...props} />),

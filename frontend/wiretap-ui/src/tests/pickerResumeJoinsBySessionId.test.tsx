@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { IOProfile } from "../hooks/useSettings";
 import { servedTable } from "./fixtures/profileTraits";
+import { heldBy } from "./fixtures/profileUsage";
 
 const invoke = vi.fn(async (cmd: string) => {
   switch (cmd) {
@@ -36,6 +37,7 @@ describe("the picker's Resume", () => {
       sessions: {
         f_0: { id: "f_0", profileId: gvret.id, profileName: gvret.name, lifecycleState: "connected", ioState: "stopped" },
       },
+      profileUsage: heldBy(gvret.id, "f_0"),
     } as never);
     const onJoinSession = vi.fn();
     const root = createRoot(document.body.appendChild(document.createElement("div")));

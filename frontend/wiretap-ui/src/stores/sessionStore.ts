@@ -1138,27 +1138,25 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
   // ---- Selectors ----
   getSession: (sessionId) => get().sessions[sessionId],
 
-  isProfileInUse: (profileId) =>
-    Object.values(get().sessions).some(
-      (s) => s && s.profileId === profileId && s.lifecycleState === "connected"
-    ),
+  isProfileInUse: (profileId) => get().getSessionsForProfile(profileId).length > 0,
 
-  getSessionsForProfile: (profileId) =>
-    Object.values(get().sessions).filter(
-      (s) => s && s.profileId === profileId && s.lifecycleState === "connected"
-    ),
+  getSessionsForProfile: (profileId) => {
+    const holders = get().profileUsage[profileId]?.session_ids ?? [];
+    // Rust frees a session's devices while it replays its capture; it stays its first device's to resume.
+    return Object.values(get().sessions).filter(
+      (s) =>
+        s?.lifecycleState === "connected" &&
+        (holders.includes(s.id) || (s.mode === "replaying" && s.profileId === profileId))
+    );
+  },
 
   getProfileIoState: (profileId) => {
-    const states = Object.values(get().sessions)
-      .filter((s) => s && s.profileId === profileId && s.lifecycleState === "connected")
-      .map((s) => s.ioState);
+    const states = get().getSessionsForProfile(profileId).map((s) => s.ioState);
     return states.find((s) => s === "running") ?? states.find((s) => s !== "stopped") ?? states[0];
   },
 
   isProfileCapture: (profileId) =>
-    Object.values(get().sessions).some(
-      (s) => s && s.profileId === profileId && s.lifecycleState === "connected" && s.capabilities?.traits?.temporal_mode === "capture"
-    ),
+    get().getSessionsForProfile(profileId).some((s) => s.capabilities?.traits?.temporal_mode === "capture"),
 
   // ---- Global App Error Dialog ----
   showAppError: (title, message, details, fingerprint, sessionId) => {
@@ -1508,6 +1506,7 @@ async function openNow(
     // A push may have counted subscribers past the snapshot already.
     subscriberCount: Math.max(opened.subscriber_count, existing?.subscriberCount ?? 0),
     ...(fresh ? { frameCount: 0, uniqueFrameCount: 0, byteCount: 0, framing: null } : {}),
+    ...(existing?.capture.id !== captureId ? { frameInventory: undefined } : {}),
     capture: {
       ...emptyCapture(),
       ...(existing && { startTimeUs: existing.capture.startTimeUs, endTimeUs: existing.capture.endTimeUs, name: existing.capture.name, persistent: existing.capture.persistent }),

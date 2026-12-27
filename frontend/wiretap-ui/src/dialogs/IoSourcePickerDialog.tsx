@@ -166,19 +166,6 @@ type Props = {
   onCatalogSelect?: (path: string | null) => void;
 };
 
-/** A capture's buses, one-to-one, as recorded. */
-function captureBusMappings(buses: number[]): BusMapping[] {
-  return buses.map((bus) => ({
-    device_bus: bus,
-    enabled: true,
-    output_bus: bus,
-    interface_id: `can${bus}`,
-    protocol: "can",
-    supported_protocols: [],
-    traits: null,
-  }));
-}
-
 /** The fields an edit changed against Rust's allocation, kept over earlier edits. */
 function editedOverrides(allocated: BusMapping[], edited: BusMapping[], earlier: BusOverride[] = []): BusOverride[] {
   return edited.flatMap((next) => {
@@ -295,7 +282,6 @@ export default function IoSourcePickerDialog({
   // Multi-bus mode - per-profile maps for device probing and configuration
   const [deviceProbeResultMap, setDeviceProbeResultMap] = useState<Map<string, DeviceProbeResult>>(new Map());
   const [deviceProbeLoadingMap, setDeviceProbeLoadingMap] = useState<Map<string, boolean>>(new Map());
-  const [captureBusConfigMap, setCaptureBusConfigMap] = useState<Map<string, BusMapping[]>>(new Map());
   // What the user changed about a source's buses, and Rust's allocation with those changes applied.
   const [busOverrides, setBusOverrides] = useState<Map<string, BusOverride[]>>(new Map());
   const [busAllocation, setBusAllocation] = useState<Map<string, BusMapping[]>>(new Map());
@@ -330,37 +316,6 @@ export default function IoSourcePickerDialog({
   const loadProfileId = externalLoadProfileId ?? null;
   const loadFrameCount = externalLoadFrameCount ?? 0;
   const loadError = externalLoadError ?? null;
-
-  // Probe a capture. Even a single-bus capture gets a bus mapper ("Bus 0 → Bus 0").
-  const probeCapture = useCallback(async (captureId: string) => {
-    setDeviceProbeLoadingMap((prev) => new Map(prev).set(captureId, true));
-    try {
-      const result = await probeDevice(captureId);
-      setDeviceProbeResultMap((prev) => new Map(prev).set(captureId, result));
-      // Use actual bus numbers from capture metadata (may be non-sequential)
-      const capture = captures.find((b) => b.id === captureId);
-      const busList = capture?.buses?.length ? capture.buses : [0]; // default to bus 0
-      setCaptureBusConfigMap((prev) => new Map(prev).set(captureId, captureBusMappings(busList)));
-    } catch (err) {
-      console.error(`[IoSourcePickerDialog] Buffer probe failed for ${captureId}:`, err);
-      setDeviceProbeResultMap((prev) => new Map(prev).set(captureId, {
-        success: false,
-        source_type: "capture",
-        is_multi_bus: false,
-        bus_count: 0,
-        primary_info: null,
-        secondary_info: null,
-        supports_fd: null,
-        error: String(err),
-      }));
-    } finally {
-      setDeviceProbeLoadingMap((prev) => {
-        const newMap = new Map(prev);
-        newMap.delete(captureId);
-        return newMap;
-      });
-    }
-  }, [captures]);
 
   // All profiles are read profiles now (mode field removed)
   const readProfiles = ioProfiles;
@@ -445,14 +400,6 @@ export default function IoSourcePickerDialog({
         const matchingCapture = loadedCaptures.find(b => b.id === selectedSessionCaptureId);
         if (matchingCapture) {
           setSelectedCaptureId(matchingCapture.id);
-          // Probe capture to populate shared bus config maps
-          probeDevice(matchingCapture.id)
-            .then((result) => {
-              setDeviceProbeResultMap((prev) => new Map(prev).set(matchingCapture.id, result));
-              const busList = matchingCapture.buses.length > 0 ? matchingCapture.buses : [0];
-              setCaptureBusConfigMap((prev) => new Map(prev).set(matchingCapture.id, captureBusMappings(busList)));
-            })
-            .catch(console.error);
         } else {
           // Legacy capture ID - fall back to most recent capture
           const sorted = [...loadedCaptures].sort((a, b) => b.created_at - a.created_at);
@@ -508,10 +455,8 @@ export default function IoSourcePickerDialog({
       hasUserExpandedRef.current = false;
 
       // Reset multi-select maps and probed profiles ref
-      // (capture probe results will be populated after listOrphanedCaptures completes)
       setDeviceProbeResultMap(new Map());
       setDeviceProbeLoadingMap(new Map());
-      setCaptureBusConfigMap(new Map());
       setBusOverrides(new Map());
       setModbusPoll(DEFAULT_MODBUS_POLL_CONFIG);
       probedProfilesRef.current.clear();
@@ -868,7 +813,7 @@ export default function IoSourcePickerDialog({
     onClose();
   };
 
-  // Handle Connect for capture source - passes bus mappings through options
+  // Handle Connect for capture source
   const handleCaptureConnectClick = () => {
     // Use selectedCaptureId (from clicking a capture in the list)
     // or fall back to checkedSourceId (when dialog reopens with capture pre-selected)
@@ -878,14 +823,12 @@ export default function IoSourcePickerDialog({
     onClose();
   };
 
-  // Handle Join button - join an existing live session (no options needed)
-  // This also handles joining active multi-source sessions
+  // Handle Join button - join the checked session, or the one replaying the checked device's capture
   const handleJoinClick = () => {
     if (onJoinSession && checkedSourceId) {
-      // Check if this is a multi-source session and get source profile IDs
-      const multiSourceSession = joinableSessions.find((s) => s.session_id === checkedSourceId);
-      const sourceProfileIds = multiSourceSession?.broker_configs?.map((c) => c.profile_id);
-      onJoinSession(checkedSourceId, sourceProfileIds);
+      const replaying = getSessionsForProfile(checkedSourceId).find((s) => s.capabilities?.traits.temporal_mode === "capture");
+      const sourceProfileIds = checkedMultiSourceSession?.broker_configs?.map((c) => c.profile_id);
+      onJoinSession(replaying?.id ?? checkedSourceId, sourceProfileIds);
     }
     onClose();
   };
@@ -901,13 +844,6 @@ export default function IoSourcePickerDialog({
     } catch (e) {
       console.error("Failed to start session:", e);
     }
-  };
-
-  // Handle Restart button - destroy existing session and start a new one with
-  // updated config. Same shape as a device edit, so it shares the path.
-  const handleRestartClick = async () => {
-    if (!checkedSourceId || !checkedProfile) return;
-    await startDeviceSession(checkedSourceId, checkedSourceId);
   };
 
   // Handle Multi-Bus Restart button - destroy existing multi-source session and create a new one
@@ -930,25 +866,7 @@ export default function IoSourcePickerDialog({
 
   // ── Device editor commits ──────────────────────────────────────────────────
 
-  /**
-   * Start a session on `profileId`, first dropping every session holding
-   * `replaceSessionFor` (if any). Nothing in the backend can change a bitrate or
-   * a baud rate on a running source, so a changed device means
-   * destroy-and-recreate.
-   *
-   * The two ids differ for a "use once" edit: the
-   * new session runs on an ad-hoc clone, but the session to tear down is the
-   * saved device's — and it must go, or two sessions fight over one adapter.
-   */
-  const startDeviceSession = async (profileId: string, replaceSessionFor: string | null) => {
-    for (const existing of replaceSessionFor ? getSessionsForProfile(replaceSessionFor) : []) {
-      try {
-        await destroyReaderSession(existing.id);
-      } catch (e) {
-        // Already gone is fine; anything else the new session will surface.
-        console.error("Failed to destroy existing session:", e);
-      }
-    }
+  const startDeviceSession = (profileId: string) => {
     setCheckedReaderId(profileId);
     setCheckedReaderIds([]);
     const options = buildLoadOptions(selectedSpeed);
@@ -959,7 +877,7 @@ export default function IoSourcePickerDialog({
 
   const handleCreateDevice = async (draft: DeviceDraft, persist: boolean) => {
     const device = await addDevice(draft, persist);
-    await startDeviceSession(device.id, null);
+    startDeviceSession(device.id);
   };
 
   const handleEditDevice = (profileId: string) => {
@@ -1072,7 +990,6 @@ export default function IoSourcePickerDialog({
     // Reset multi-bus device probe maps
     setDeviceProbeResultMap(new Map());
     setDeviceProbeLoadingMap(new Map());
-    setCaptureBusConfigMap(new Map());
     setBusOverrides(new Map());
     // Off is the deliberate default — a range left ticked for the previous
     // device would start polling this one the moment you press Connect.
@@ -1257,9 +1174,6 @@ export default function IoSourcePickerDialog({
       setSelectedCaptureId(captureId);
       // Don't call onSelect here — that triggers session creation in the parent.
       // Capture sessions are only created when the user clicks Connect.
-
-      // Probe capture to populate shared bus config maps
-      probeCapture(captureId);
     } catch (e) {
       console.error("Failed to set active capture:", e);
     }
@@ -1399,14 +1313,6 @@ export default function IoSourcePickerDialog({
               onSelectCapture={handleSelectCapture}
               onDeleteCapture={handleDeleteCapture}
               onClearAllCaptures={handleClearAllCaptures}
-              busConfig={selectedCaptureId ? captureBusConfigMap.get(selectedCaptureId) : undefined}
-              onBusConfigChange={(config) => {
-                if (selectedCaptureId) {
-                  setCaptureBusConfigMap((prev) => new Map(prev).set(selectedCaptureId, config));
-                }
-              }}
-              isProbing={selectedCaptureId ? deviceProbeLoadingMap.get(selectedCaptureId) ?? false : false}
-              probeError={selectedCaptureId ? deviceProbeResultMap.get(selectedCaptureId)?.error ?? null : null}
               activeSessionCaptureMap={new Map(
                 joinableSessions
                   .filter((s) => s.source_type === "capture")
@@ -1473,8 +1379,6 @@ export default function IoSourcePickerDialog({
       multiSelectCount={checkedSourceIds.length}
       onMultiConnectClick={handleMultiWatchClick}
       onRelease={subscriberId && (isCheckedProfileLive || (isCheckedProfileStopped && isCheckedProfileCapture)) ? handleRelease : undefined}
-      // Only show Restart for profiles, not for selecting existing sessions
-      onRestartClick={isCheckedProfileLive && !isCheckedProfileStopped && !checkedMultiSourceSession ? handleRestartClick : undefined}
       isMultiSourceLive={isMultiSourceLive}
       onMultiRestartClick={isMultiSourceLive ? handleMultiRestartClick : undefined}
       onCaptureConnectClick={selectedCaptureId ? handleCaptureConnectClick : undefined}

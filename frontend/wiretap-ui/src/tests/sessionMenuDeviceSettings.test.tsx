@@ -13,6 +13,7 @@ import { useSessionStore, type Session } from "../stores/sessionStore";
 import { useDeviceEditorStore } from "../stores/deviceEditorStore";
 import { useSettingsStore } from "../apps/settings/stores/settingsStore";
 import type { IOProfile } from "../hooks/useSettings";
+import { heldBy } from "./fixtures/profileUsage";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -29,7 +30,7 @@ const sessionOn = (id: string, profile: IOProfile) =>
     sourceProfileIds: [],
   }) as unknown as Session;
 
-function openMenu(profile: IOProfile, isCaptureMode = false) {
+function openMenu(profile: IOProfile, isCaptureMode = false, buses: number[] = []) {
   useSettingsStore.setState((s) => ({ ioProfiles: { ...s.ioProfiles, profiles: [gvret, candle] } }));
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
@@ -43,6 +44,7 @@ function openMenu(profile: IOProfile, isCaptureMode = false) {
         onOpenIoSessionPicker={() => {}}
         isStreaming
         isCaptureMode={isCaptureMode}
+        outputBusToSource={new Map(buses.map((bus) => [bus, { profileName: profile.name, deviceBus: bus, profileId: profile.id }]))}
       />,
     ),
   );
@@ -58,7 +60,7 @@ afterEach(() => unmount());
 
 describe("the session menu's device settings", () => {
   it("reconnect every session holding the device", () => {
-    useSessionStore.setState({ sessions: { f_mine: sessionOn("f_mine", gvret), f_other: sessionOn("f_other", gvret) } });
+    useSessionStore.setState({ sessions: { f_mine: sessionOn("f_mine", gvret), f_other: sessionOn("f_other", gvret) }, profileUsage: heldBy(gvret.id, "f_mine", "f_other") });
     openMenu(gvret);
 
     const item = interfaceItem(gvret)!;
@@ -99,5 +101,15 @@ describe("the session menu's device settings", () => {
     openMenu(gvret, true);
 
     expect(interfaceItem(gvret)).toBeNull();
+  });
+
+  it.each([
+    ["leave out the bus on a single-bus session", [0], "GVRET TCP · 10.0.0.5:23"],
+    ["say which buses a device feeds on a multi-bus session", [0, 1], "bus0 · bus1 · GVRET TCP · 10.0.0.5:23"],
+  ])("%s", (_rule, buses, hint) => {
+    useSessionStore.setState({ sessions: { f_mine: sessionOn("f_mine", gvret) } });
+    openMenu(gvret, false, buses);
+
+    expect(interfaceItem(gvret)!.textContent).toBe(`${gvret.name}${hint}`);
   });
 });

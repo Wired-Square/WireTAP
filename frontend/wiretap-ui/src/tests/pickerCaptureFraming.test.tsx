@@ -94,6 +94,17 @@ describe("IO picker capture framing", () => {
   });
 });
 
+describe("IO picker capture buses", () => {
+  it("the picker offers no bus mapping for a capture, which opens on the buses it recorded", async () => {
+    useCaptureListStore.setState({ orphaned: [{ ...byteCapture, kind: "frames", buses: [0, 1] }] });
+    await renderPicker({});
+    await click(withText("[role=tab]", "ioSourcePicker.tabs.captures"));
+    await click(captureOption());
+    expect(captureOption()?.getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelectorAll("input[type=checkbox]")).toHaveLength(0);
+  });
+});
+
 describe("IO picker selection is a capture or ticked sources, never both", () => {
   const onStartLoad = vi.fn();
   const onStartMultiLoad = vi.fn();

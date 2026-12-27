@@ -47,15 +47,13 @@ type Props = {
   onMultiConnectClick?: () => void;
   /** Called when user wants to release/reset the dialog state */
   onRelease?: () => void;
-  /** Called when user wants to restart a live session with updated config */
-  onRestartClick?: () => void;
   /** Whether there's a live multi-source session for the selected profiles */
   isMultiSourceLive?: boolean;
   /** Called when user wants to restart a live multi-source session with updated config */
   onMultiRestartClick?: () => void;
   /** Called when user clicks Connect in connect mode (creates session without streaming) */
   onConnectOnlyClick?: () => void;
-  /** Called when user clicks Connect for a buffer source (with bus mappings) */
+  /** Called when user clicks Connect for a buffer source */
   onCaptureConnectClick?: () => void;
 };
 
@@ -81,7 +79,6 @@ export default function ActionButtons({
   multiSelectCount = 0,
   onMultiConnectClick,
   onRelease,
-  onRestartClick,
   isMultiSourceLive = false,
   onMultiRestartClick,
   onConnectOnlyClick,
@@ -187,7 +184,7 @@ export default function ActionButtons({
           {releaseButton}
         </div>
       ) : checkedIsCapture ? (
-        // Buffer source selected — show Connect (with bus mappings)
+        // Buffer source selected — show Connect
         <div className="flex gap-2">
           <SuccessButton
             onClick={onCaptureConnectClick ?? onJoinClick ?? onClose}
@@ -201,7 +198,7 @@ export default function ActionButtons({
       ) : checkedSourceId ? (
         // IO source selected - show action buttons based on session state
         isCheckedProfileLive && !isCheckedProfileStopped && onJoinClick ? (
-          // Profile has a running session - show Join + Restart buttons
+          // Profile has a running session - show Join
           <div className="flex gap-2">
             <SuccessButton
               onClick={onJoinClick}
@@ -210,16 +207,6 @@ export default function ActionButtons({
               <Plug className={iconMd} />
               <span>{t("ioSourcePicker.actions.join")}</span>
             </SuccessButton>
-            {onRestartClick && (
-              <PrimaryButton
-                onClick={onRestartClick}
-                className="flex-1"
-                title={t("ioSourcePicker.actions.restartTooltip")}
-              >
-                <RotateCcw className={iconMd} />
-                <span>{t("ioSourcePicker.actions.restart")}</span>
-              </PrimaryButton>
-            )}
           </div>
         ) : isCheckedProfileStopped && onStartClick ? (
           // Profile has a stopped session - show Resume (which also joins) + Watch/Ingest (reinitialize)

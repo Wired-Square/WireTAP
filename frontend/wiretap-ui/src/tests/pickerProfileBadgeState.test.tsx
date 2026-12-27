@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import type { IOProfile } from "../hooks/useSettings";
 import type { IOStateType } from "../api/io";
 import { servedTable } from "./fixtures/profileTraits";
+import { heldBy } from "./fixtures/profileUsage";
 
 const invoke = vi.fn(async (cmd: string) => {
   switch (cmd) {
@@ -38,7 +39,7 @@ const holding = (...states: IOStateType[]) =>
   );
 
 async function badgeOf(...states: IOStateType[]) {
-  useSessionStore.setState({ sessions: holding(...states) } as never);
+  useSessionStore.setState({ sessions: holding(...states), profileUsage: heldBy(gvret.id, ...states.map((_, i) => `f_${i}`)) } as never);
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () =>
     root.render(<IoSourcePickerDialog isOpen onClose={() => {}} ioProfiles={[gvret]} selectedId={null} onSelect={() => {}} />),
