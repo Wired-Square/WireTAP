@@ -800,10 +800,18 @@ pub fn reset_frame_offset(session_id: &str) {
     start_frame_offset(session_id, false);
 }
 
-/// Restart a session's frame offset at its cleared capture's length, and send the counts
-/// and inventory the clear left.
+/// Restart a session's frame offset at the length of its cleared or new capture, and send
+/// that capture's counts and inventory.
 pub fn restart_frame_offset(session_id: &str) {
     start_frame_offset(session_id, true);
+}
+
+/// Send a session's new frames capture from its start. Without a subscriber there is no
+/// offset to restart, and the first subscribe sets it.
+pub fn follow_new_frame_capture(session_id: &str) {
+    if FRAME_OFFSETS.read().is_ok_and(|offsets| offsets.contains_key(session_id)) {
+        restart_frame_offset(session_id);
+    }
 }
 
 fn start_frame_offset(session_id: &str, restart: bool) {
@@ -2353,6 +2361,42 @@ bit_length = 8
         let kept = compared();
         detach_catalog(session);
         assert!(kept, "the second subscribe kept the mirror verdicts");
+    }
+
+    #[test]
+    fn a_restarted_session_sends_its_new_capture_from_the_start() {
+        use crate::ws::server::outbox;
+        const CHANNEL: u8 = 200;
+        let session = "restart-new-capture-offset";
+        let _db = crate::capture_db::use_own_database();
+        let start_capture = || crate::capture_store::create_session_capture(session, CaptureKind::Frames, session.to_string());
+        let receive = |frames| {
+            crate::capture_db::wait(crate::capture_store::append_frames_to_session(session, frames));
+            send_new_frames(session);
+            outbox::sent(CHANNEL, MsgType::FrameData).len()
+        };
+        start_capture();
+        outbox::subscribe(session, CHANNEL);
+        reset_frame_offset(session);
+        assert_eq!(receive((1..=3).map(|t| can(0x100, t, vec![0; 8])).collect()), 1);
+
+        crate::capture_store::orphan_captures_for_session(session);
+        start_capture();
+        assert_eq!(receive(vec![can(0x100, 4, vec![0; 8])]), 1, "the new capture's first frame was sent");
+    }
+
+    #[test]
+    fn a_capture_created_before_anyone_subscribes_is_not_sent_as_new() {
+        use crate::ws::server::outbox;
+        const CHANNEL: u8 = 207;
+        let session = "unsubscribed-new-capture-offset";
+        let _db = crate::capture_db::use_own_database();
+        crate::capture_store::create_session_capture(session, CaptureKind::Frames, session.to_string());
+        crate::capture_db::wait(crate::capture_store::append_frames_to_session(session, vec![can(0x100, 1, vec![0; 8])]));
+        outbox::subscribe(session, CHANNEL);
+        reset_frame_offset(session);
+        send_new_frames(session);
+        assert!(outbox::sent(CHANNEL, MsgType::FrameData).is_empty());
     }
 
     #[test]

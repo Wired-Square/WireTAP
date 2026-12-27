@@ -310,6 +310,9 @@ fn create_capture_internal(
         "[CaptureStore] Created capture '{}' ({:?}) - '{}' [streaming={}, owner={:?}]",
         id, kind, name, set_streaming, owner
     );
+    if let (CaptureKind::Frames, Some((session_id, CaptureRole::Stream))) = (kind, owner) {
+        crate::ws::dispatch::follow_new_frame_capture(session_id);
+    }
     capture_list_changed();
 
     id
