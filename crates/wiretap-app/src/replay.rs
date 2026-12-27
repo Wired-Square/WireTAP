@@ -123,15 +123,23 @@ pub struct ReplayState {
 // Maximum inter-frame sleep to avoid hanging on large timestamp gaps (5 seconds).
 const MAX_SLEEP_US: u64 = 5_000_000;
 const MIN_SPEED: f64 = 0.001;
+const UNPACED: f64 = 0.0;
 
 const PROGRESS_INTERVAL: std::time::Duration = std::time::Duration::from_millis(250);
 
+fn replay_speed(asked: f64) -> f64 {
+    if asked > UNPACED { asked.max(MIN_SPEED) } else { UNPACED }
+}
+
 fn scheduled_gap_us(delta_us: u64, speed: f64) -> u64 {
+    if speed == UNPACED {
+        return 0;
+    }
     (((delta_us as f64) / speed).round() as u64).min(MAX_SLEEP_US)
 }
 
 fn pass_duration_us(frames: &[ReplayFrame], speed: f64) -> u64 {
-    let speed = speed.max(MIN_SPEED);
+    let speed = replay_speed(speed);
     frames.windows(2).map(|pair| scheduled_gap_us(pair[1].timestamp_us.saturating_sub(pair[0].timestamp_us), speed)).sum()
 }
 
@@ -168,7 +176,7 @@ struct Replay {
 
 impl Replay {
     fn new(session_id: String, replay_id: String, frames: Vec<ReplayFrame>, speed: f64, loop_replay: bool) -> Self {
-        let speed = speed.max(MIN_SPEED);
+        let speed = replay_speed(speed);
         let pass_duration_us = pass_duration_us(&frames, speed);
         Self { replay_id, session_id, frames, speed, loop_replay, pass_duration_us }
     }
@@ -280,7 +288,8 @@ fn estimate(frames: &[ReplayFrame], speed: f64) -> ReplayEstimate {
 /// Start a time-accurate replay of `source` through a session.
 ///
 /// Frames are transmitted in order with delays derived from their original timestamps
-/// divided by `speed`. A speed of 1.0 is realtime; 2.0 is twice as fast.
+/// divided by `speed`. A speed of 1.0 is realtime; 2.0 is twice as fast; 0 is
+/// unpaced, each frame sent as soon as the device takes it.
 ///
 /// Progress is pushed to the frontend as `ReplayState` WS messages.
 #[tauri::command]
@@ -389,6 +398,14 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn replay_at_speed_zero_is_unpaced() {
+        let timestamps = [0, 10_000, 60_010_000];
+        let replay = Replay::new("s".into(), "r".into(), frames(&timestamps), 0.0, false);
+        assert_eq!(replay.pass_duration_us, 0);
+        assert_eq!(replay_with_send_cost(&timestamps, replay.speed, Duration::ZERO).await, Duration::ZERO);
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn replay_caps_a_long_gap_in_the_capture() {
         let elapsed = replay_with_send_cost(&[0, 60_000_000], 1.0, Duration::ZERO).await;
         assert_eq!(elapsed, Duration::from_micros(MAX_SLEEP_US));
@@ -409,7 +426,7 @@ mod tests {
         let replay = |speed| Replay::new("s".into(), "r".into(), frames(&[0, 10_000, 60_010_000]), speed, false);
         assert_eq!(replay(1.0).pass_duration_us, 10_000 + MAX_SLEEP_US);
         assert_eq!(replay(10.0).pass_duration_us, 1_000 + MAX_SLEEP_US);
-        assert_eq!(replay(0.0).pass_duration_us, 2 * MAX_SLEEP_US, "a speed of zero is floored, not divided by");
+        assert_eq!(replay(0.0001).pass_duration_us, 2 * MAX_SLEEP_US, "a speed below the floor is raised to it");
     }
 
     /// The `rust` column of the table `ReplayDialog.tsx`'s estimate is checked against.

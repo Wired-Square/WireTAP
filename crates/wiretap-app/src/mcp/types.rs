@@ -284,7 +284,8 @@ pub struct ReplayCaptureParams {
     pub session_id: String,
     /// Capture ID to replay frames from.
     pub capture_id: String,
-    /// Replay speed multiplier (1.0 = realtime; default 1.0).
+    /// Replay speed multiplier (1.0 = realtime; default 1.0). `0` is unpaced:
+    /// each frame is sent as soon as the device takes it.
     #[serde(default = "default_speed")]
     pub speed: f64,
     /// Loop the replay until stopped.
