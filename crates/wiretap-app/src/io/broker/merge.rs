@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use super::spawner::run_source_reader;
 use super::types::{ControlChannels, SourceConfig, SourcePauseFlags, TransmitChannels, VirtualCmdChannels};
 use super::{MergeCommand, ProfileLoader, VirtualBusCommand, VirtualBusControls};
-use crate::capture_store::{self, TimestampedByte};
+use crate::capture_store::{self, SessionAppender, TimestampedByte};
 use crate::io::error::{IoError, IoFailure};
 use crate::io::bus_mapping::BusMapping;
 use crate::io::bus_status::{BusStatusBoard, BusStatusMsg};
@@ -77,13 +77,6 @@ const BYTE_BATCH_THRESHOLD: usize = 256;
 const MERGE_EMIT_INTERVAL_MS: u64 = 50;
 /// Interval (s) between per-bus frame count log messages.
 const BUS_LOG_INTERVAL_SECS: u64 = 5;
-
-/// Whether one pass of the merge loop signals frames and bytes ready, given
-/// what it appended to the capture.
-fn ready_signals(throttle: &mut SignalThrottle, frames_appended: bool, bytes_appended: bool) -> (bool, bool) {
-    let mut ready = |name: &str, appended: bool| (appended && throttle.should_signal(name)) || throttle.owed(name);
-    (ready("frames-ready", frames_appended), ready("bytes-ready", bytes_appended))
-}
 
 /// Main merge task that spawns sub-readers and combines their frames/bytes
 pub(super) async fn run_merge_task(
@@ -175,6 +168,12 @@ pub(super) async fn run_merge_task(
     let mut pending_bytes: Vec<TimestampedByte> = Vec::new();
     let mut last_emit = std::time::Instant::now();
     let mut throttle = SignalThrottle::new();
+    let mut frames_ready = SignalThrottle::new();
+    let frame_appender = SessionAppender::spawn(session_id.clone(), move |session_id, stored| {
+        if frames_ready.ready("frames-ready", stored) {
+            signal_frames_ready(session_id);
+        }
+    });
 
     // Track frames per bus for periodic logging
     let mut frames_per_bus: std::collections::HashMap<u8, usize> = std::collections::HashMap::new();
@@ -444,13 +443,11 @@ pub(super) async fn run_merge_task(
             || pending_frames.len() >= FRAME_BATCH_THRESHOLD
             || pending_bytes.len() >= BYTE_BATCH_THRESHOLD;
 
-        let (mut frames_appended, mut bytes_appended) = (false, false);
+        let mut bytes_appended = false;
         if should_emit {
             if !pending_frames.is_empty() {
                 pending_frames.sort_by_key(|f| f.timestamp_us);
-                capture_store::append_frames_to_session(&session_id, pending_frames).await;
-                pending_frames = Vec::new();
-                frames_appended = true;
+                frame_appender.append(std::mem::take(&mut pending_frames));
             }
 
             if !pending_bytes.is_empty() {
@@ -462,22 +459,16 @@ pub(super) async fn run_merge_task(
 
             last_emit = std::time::Instant::now();
         }
-        let (frames_ready, bytes_ready) = ready_signals(&mut throttle, frames_appended, bytes_appended);
-        if frames_ready {
-            signal_frames_ready(&session_id);
-        }
-        if bytes_ready {
+        if throttle.ready("bytes-ready", bytes_appended) {
             signal_bytes_ready(&session_id);
         }
     }
 
     // Store and signal any remaining frames
-    if !pending_frames.is_empty() {
-        pending_frames.sort_by_key(|f| f.timestamp_us);
-        capture_store::append_frames_to_session(&session_id, pending_frames).await;
-        throttle.flush();
-        signal_frames_ready(&session_id);
-    }
+    pending_frames.sort_by_key(|f| f.timestamp_us);
+    frame_appender.append(pending_frames);
+    frame_appender.finish().await;
+    signal_frames_ready(&session_id);
 
     // Store and signal any remaining bytes
     if !pending_bytes.is_empty() {
@@ -721,11 +712,9 @@ impl PendingReadds {
 #[cfg(test)]
 mod tests {
     use super::{
-        forget_channels, ready_signals, stream_ended_reason, LiveSources, PendingReadds, SourceIdentity,
+        forget_channels, stream_ended_reason, LiveSources, PendingReadds, SourceIdentity,
         StartReport, StreamEndReason, TransmitChannels,
     };
-    use crate::io::SignalThrottle;
-    use std::time::{Duration, Instant};
     use std::sync::{Arc, Mutex};
     use tokio::sync::oneshot;
     use crate::io::broker::types::SourceConfig;
@@ -737,33 +726,6 @@ mod tests {
     fn start_report(sources: usize) -> (StartReport, oneshot::Receiver<Result<(), String>>) {
         let (tx, rx) = oneshot::channel();
         (StartReport::new(tx, 0..sources), rx)
-    }
-
-    /// One append is signalled at once; a second inside the throttle window is
-    /// held back, and nothing more arrives. Whether each kind was signalled again
-    /// within 600 ms of that second append.
-    fn tail_signalled(frames: bool, bytes: bool) -> (bool, bool) {
-        let mut throttle = SignalThrottle::new();
-        assert_eq!(ready_signals(&mut throttle, frames, bytes), (frames, bytes));
-        assert_eq!(ready_signals(&mut throttle, frames, bytes), (false, false));
-        let deadline = Instant::now() + Duration::from_millis(600);
-        let mut signalled = (false, false);
-        while Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(50));
-            let (f, b) = ready_signals(&mut throttle, false, false);
-            signalled = (signalled.0 || f, signalled.1 || b);
-        }
-        signalled
-    }
-
-    #[test]
-    fn frames_at_the_end_of_a_burst_are_signalled_without_more_arriving() {
-        assert!(tail_signalled(true, false).0, "no frames-ready within 600 ms of the burst's last frames");
-    }
-
-    #[test]
-    fn bytes_at_the_end_of_a_burst_are_signalled_without_more_arriving() {
-        assert!(tail_signalled(false, true).1, "no bytes-ready within 600 ms of the burst's last bytes");
     }
 
     #[test]

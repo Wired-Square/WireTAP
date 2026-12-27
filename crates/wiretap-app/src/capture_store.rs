@@ -1287,7 +1287,7 @@ pub fn get_capture_kind(id: &str) -> Option<CaptureKind> {
 
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::capture_db::wait;
     use wiretap_analysis::source::ProtocolFrames;
@@ -1604,7 +1604,7 @@ mod tests {
 
     /// Another writer holding the lock, with the store's writer giving up on it in 20 ms
     /// rather than SQLite's 5 s.
-    async fn hold_write_lock(store: &wiretap_capture_store::Store) -> sqlx::SqliteConnection {
+    pub(crate) async fn hold_write_lock(store: &wiretap_capture_store::Store) -> sqlx::SqliteConnection {
         use sqlx::{ConnectOptions, Executor};
         store.database().writer().execute("PRAGMA busy_timeout = 20").await.unwrap();
         let path: String = sqlx::query_scalar("SELECT file FROM pragma_database_list WHERE name = 'main'")

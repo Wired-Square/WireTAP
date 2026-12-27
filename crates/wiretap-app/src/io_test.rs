@@ -1485,13 +1485,17 @@ pub(crate) mod tests {
     }
 
     async fn run_on(session_id: &str, config: &TestConfig, coarse: bool) -> IOTestState {
+        let state = initiate_on(session_id, config, coarse).await;
+        io::destroy_session(session_id, false).await.unwrap();
+        state
+    }
+
+    async fn initiate_on(session_id: &str, config: &TestConfig, coarse: bool) -> IOTestState {
         let cancel = AtomicBool::new(false);
         let publish = Publish::new("test", config);
         let mut run = Run::new(session_id, &publish, config, &cancel);
         run.tap.coarse = coarse;
-        let state = run.initiate().await;
-        io::destroy_session(session_id, false).await.unwrap();
-        state
+        run.initiate().await
     }
 
     async fn run(session_id: &str, wire: Wire, config: &TestConfig) -> IOTestState {
@@ -1575,6 +1579,31 @@ pub(crate) mod tests {
         assert_eq!(state.rx_count, state.tx_count, "every frame came back");
         assert_eq!((state.drops, state.duplicates), (0, 0));
         assert_eq!(state.status, TestStatus::Completed, "errors: {:?}", state.errors);
+    }
+
+    #[test]
+    fn a_loopback_run_loses_nothing_while_another_writer_holds_the_database() {
+        const SESSION: &str = "test_echo_busy_database";
+        let store = crate::capture_db::wait(crate::capture_db::scratch_store());
+        let _own_store = crate::capture_db::use_own_store(store.clone());
+        let lent = store.clone();
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .on_thread_start(move || crate::capture_db::LENT.set(Some(lent.clone())))
+            .build()
+            .unwrap();
+        let state = runtime.block_on(async {
+            open_virtual_loopback(SESSION).await;
+            let lock = crate::capture_store::tests::hold_write_lock(&store).await;
+            let state = initiate_on(SESSION, &config(TestMode::Loopback, false), false).await;
+            drop(lock);
+            io::destroy_session(SESSION, false).await.unwrap();
+            state
+        });
+
+        assert!(state.tx_count > 0, "nothing was transmitted");
+        assert_eq!((state.rx_count, state.drops), (state.tx_count, 0), "(frames back, drops)");
     }
 
     /// A run that lost every frame has proved nothing, and must not report

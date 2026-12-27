@@ -341,6 +341,8 @@ async fn load_chunk(
     chunk_size: usize,
     reverse: bool,
 ) -> Vec<(i64, FrameMessage)> {
+    #[cfg(test)]
+    tests::wait_while_parked(buf_id).await;
     let result = if reverse {
         capture_db::read_frame_chunk_reverse(buf_id, boundary_rowid, chunk_size).await
     } else {
@@ -555,6 +557,8 @@ async fn run_capture_stream(
         total_frames,
     };
     let mut last_reverse = control.is_reverse();
+    // Where playback stood, as (rowid, frame index), before the frames now held.
+    let mut sent_to = (last_consumed_rowid, frame_index);
 
     tlog!(
         "[Capture:{}] Starting frame-by-frame loop (stream_start: {:.3}s, reverse: {})",
@@ -601,6 +605,13 @@ async fn run_capture_stream(
                 if is_reverse { "reverse" } else { "forward" }
             );
 
+            // Held frames were never sent, so playback turns back from before them.
+            let held = pacer.is_holding();
+            if held {
+                (last_consumed_rowid, frame_index) = sent_to;
+                pacer.clear_batch();
+            }
+
             // Adjust frame_index for the direction change:
             // - After forward: frame_index is one-past-last-consumed (post-increment convention)
             // - After reverse: frame_index is at-last-consumed (pre-decrement convention)
@@ -620,7 +631,10 @@ async fn run_capture_stream(
             ).await;
             chunk_idx = 0;
 
-            pacer.rebaseline_at_last();
+            match chunk.first() {
+                Some((_, next)) if held => pacer.restart_at(next.timestamp_us as f64 / 1_000_000.0),
+                _ => pacer.rebaseline_at_last(),
+            }
             crate::ws::dispatch::reset_decode_state(&session_id);
             last_reverse = is_reverse;
         }
@@ -640,6 +654,12 @@ async fn run_capture_stream(
             if chunk.is_empty() {
                 break; // End of capture
             }
+            // A pause, turn or seek made during the read comes before its frames.
+            continue;
+        }
+
+        if !pacer.is_holding() {
+            sent_to = (last_consumed_rowid, frame_index);
         }
 
         // Get current frame from chunk
@@ -1042,42 +1062,100 @@ mod tests {
         timestamps
     }
 
-    #[tokio::test(flavor = "multi_thread")]
-    async fn after_a_pause_at_unlimited_speed_a_turn_sends_nothing_past_the_paused_position() {
-        const SESSION: &str = "f_play_unlimited_turn";
-        const CHANNEL: u8 = 212;
-        crate::ws::server::outbox::subscribe(SESSION, CHANNEL);
-        let frames: Vec<(u64, u32)> = (0..40_000).map(|i| (1_000 + i * 10, 0x100)).collect();
-        open_playback(SESSION, &frames, 1.0).await;
-        crate::ws::dispatch::reset_frame_offset(SESSION);
-        crate::io::seek_session_by_frame(SESSION, 20_000).await.unwrap();
-        // Paced batches end anywhere in a chunk; unlimited ones then straddle chunk loads.
-        tokio::time::sleep(Duration::from_millis(7)).await;
-        crate::io::update_session_speed(SESSION, 0.0).await.unwrap();
-        while crate::io::get_playback_position(SESSION).is_none_or(|p| p.frame_index < 21_000) {
+    /// Reads of these captures meet the barrier twice: on arriving, and to go on.
+    static PARKED_READS: std::sync::Mutex<Vec<(String, Arc<tokio::sync::Barrier>)>> =
+        std::sync::Mutex::new(Vec::new());
+
+    pub(super) async fn wait_while_parked(capture: &str) {
+        let barrier = PARKED_READS.lock().unwrap().iter().find(|(id, _)| id == capture).map(|(_, b)| b.clone());
+        if let Some(barrier) = barrier {
+            barrier.wait().await;
+            barrier.wait().await;
+        }
+    }
+
+    /// Playback at unlimited speed, paused inside a chunk read with part of a batch
+    /// held: the barrier that lets the read finish, and the time last published.
+    async fn paused_inside_a_read(session_id: &str, channel: u8) -> (Arc<tokio::sync::Barrier>, u64) {
+        crate::ws::server::outbox::subscribe(session_id, channel);
+        // The gaps make paced play send the first frames singly, so the unlimited
+        // batches after them straddle the chunk.
+        let gaps = [0, 20_000, 200_000].into_iter().chain(std::iter::repeat(10));
+        let frames: Vec<(u64, u32)> = gaps
+            .take(3 * CHUNK_SIZE)
+            .scan(1_000, |at, gap| {
+                *at += gap;
+                Some((*at, 0x100))
+            })
+            .collect();
+        open_playback(session_id, &frames, 1.0).await;
+        while crate::io::get_playback_position(session_id).is_none_or(|p| p.frame_index < 1) {
             tokio::time::sleep(Duration::from_millis(1)).await;
         }
-        let mut beyond = Vec::new();
-        for attempt in 0..60u64 {
-            tokio::time::sleep(Duration::from_millis(1 + attempt % 13)).await;
-            crate::io::pause_session(SESSION).await.unwrap();
-            tokio::time::sleep(Duration::from_millis(40)).await;
-            let paused = crate::io::get_playback_position(SESSION).expect("a position was published").timestamp_us as u64;
-            sent_timestamps(CHANNEL);
-            let reverse = attempt % 2 == 0;
-            crate::io::update_session_direction(SESSION, reverse).await.unwrap();
-            crate::io::resume_session(SESSION).await.unwrap();
-            tokio::time::sleep(Duration::from_millis(30)).await;
-            let past = sent_timestamps(CHANNEL)
-                .into_iter()
-                .filter(|&t| if reverse { t > paused } else { t < paused })
-                .count();
-            if past > 0 {
-                beyond.push((attempt, past));
+        let capture = capture_store::get_session_frame_capture_id(session_id).unwrap();
+        let barrier = Arc::new(tokio::sync::Barrier::new(2));
+        PARKED_READS.lock().unwrap().push((capture.clone(), barrier.clone()));
+        crate::io::update_session_speed(session_id, 0.0).await.unwrap();
+        barrier.wait().await;
+        PARKED_READS.lock().unwrap().retain(|(id, _)| *id != capture);
+
+        crate::io::pause_session(session_id).await.unwrap();
+        sent_timestamps(channel);
+        let paused = crate::io::get_playback_position(session_id).unwrap();
+        assert!(paused.frame_index + 1 < CHUNK_SIZE, "a batch is held");
+        (barrier, paused.timestamp_us as u64)
+    }
+
+    async fn next_sent(channel: u8) -> Vec<u64> {
+        tokio::time::timeout(Duration::from_secs(20), async {
+            loop {
+                let sent = sent_timestamps(channel);
+                if !sent.is_empty() {
+                    return sent;
+                }
+                tokio::time::sleep(Duration::from_millis(1)).await;
             }
-        }
+        })
+        .await
+        .expect("playback sent frames")
+    }
+
+    fn past_and_first(sent: &[u64], paused_at: u64) -> (usize, u64) {
+        (sent.iter().filter(|&&t| t > paused_at).count(), sent[0])
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_turn_made_while_a_chunk_is_read_plays_back_from_the_paused_position() {
+        const SESSION: &str = "f_play_turn_inside_read";
+        const CHANNEL: u8 = 221;
+        let (read, paused_at) = paused_inside_a_read(SESSION, CHANNEL).await;
+        crate::io::update_session_direction(SESSION, true).await.unwrap();
+        crate::io::resume_session(SESSION).await.unwrap();
+        read.wait().await;
+        let sent = next_sent(CHANNEL).await;
         crate::io::destroy_session(SESSION, false).await.ok();
-        assert_eq!(beyond, [], "(attempt, frames sent from past the paused position)");
+
+        assert_eq!(past_and_first(&sent, paused_at), (0, paused_at - 10), "(frames past the paused position, first sent)");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_turn_after_a_pause_sent_its_held_frames_plays_back_from_the_last_of_them() {
+        const SESSION: &str = "f_play_turn_after_held";
+        const CHANNEL: u8 = 222;
+        let (read, stopped_at) = paused_inside_a_read(SESSION, CHANNEL).await;
+        read.wait().await;
+        let held = next_sent(CHANNEL).await;
+        let paused_at = *held.last().unwrap();
+        while crate::io::get_playback_position(SESSION).is_none_or(|p| p.timestamp_us as u64 != paused_at) {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        crate::io::update_session_direction(SESSION, true).await.unwrap();
+        crate::io::resume_session(SESSION).await.unwrap();
+        let sent = next_sent(CHANNEL).await;
+        crate::io::destroy_session(SESSION, false).await.ok();
+
+        assert_eq!(held[0], stopped_at + 10);
+        assert_eq!(past_and_first(&sent, paused_at), (0, paused_at - 10), "(frames past the paused position, first sent)");
     }
 
     /// Paused in the wait before a frame, that frame is not played; a turn
