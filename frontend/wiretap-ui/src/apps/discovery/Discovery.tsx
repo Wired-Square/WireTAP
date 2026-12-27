@@ -416,6 +416,7 @@ function DiscoveryInner() {
     onBeforeMultiWatch: resetDiscoveryView,
     onSessionReconfigured: handleSessionReconfigured,
     onSessionDestroyed: handleSessionDestroyed,
+    reopenLastCapture: true,
   });
 
   // Destructure everything from the manager

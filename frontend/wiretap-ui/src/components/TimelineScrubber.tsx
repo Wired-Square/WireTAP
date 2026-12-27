@@ -55,7 +55,7 @@ type Props = {
   streamStartTimeUs?: number | null;
   /** Whether to use local timezone for time display */
   useLocalTimezone?: boolean;
-  /** Events drawn on the track, placed by time in either mode */
+  /** Events placed by time in either mode; those outside the range are not drawn */
   markers?: TimelineMarkers;
 };
 
@@ -273,7 +273,7 @@ export default function TimelineScrubber({
 
         {markers?.items.map((marker) => {
           const left = markerPercent(marker.timeUs, minTimeUs, maxTimeUs);
-          if (left === null) return null;
+          if (left === null || marker.timeUs > maxTimeUs || marker.timeUs + marker.durationUs < minTimeUs) return null;
           const right = markerPercent(marker.timeUs + marker.durationUs, minTimeUs, maxTimeUs) ?? left;
           const isSpan = right - left > 0;
           const isActive = marker.id === markers.activeId;

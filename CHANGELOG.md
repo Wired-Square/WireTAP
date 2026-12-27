@@ -23,6 +23,9 @@ All notable changes to WireTAP will be documented in this file.
 - **A device removed from a multi-bus session is free in the source picker.** Removing a session's first device in the Session Manager left the picker showing it as in use, and changing its settings reconnected the session it had left.
 - **The session menu's device line no longer starts with `bus0` on a single-bus session.** The bus numbers still show when the session has more than one bus.
 - **A reconnected session's frame list holds only the new frames.** When a session was reopened under the same id, the frame ids of the capture it replaced could stay in the list beside the new ones. The list now starts empty each time the capture changes.
+- **Events outside the loaded time window no longer pile up at the ends of the scrubber.** Only events inside the window, or spans that reach into it, are drawn. To go to one outside it, pick the event from the menu and the window moves to it.
+- **The Decoder's "Add event here" marks the row's time.** Right-clicking a frame used to place the event at the playback position; it now uses the time that frame was last received. A frame not yet received has no time, so its menu leaves the item out. Use the toolbar's flag to mark the playback position.
+- **Discovery, the Decoder and the Dashboard reopen the capture they were on.** Closing the only tab on a capture and opening it again left the app on a session that no longer existed. It now opens the capture again, or shows no source if the capture was deleted in the meantime.
 
 ## [0.17.0] - 2026-12-20
 

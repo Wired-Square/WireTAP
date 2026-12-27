@@ -33,6 +33,9 @@ import { useProfileBusStore, isRealtimeProfile, isMultiSourceCapable } from "../
 import { useAdHocProfileStore } from "../stores/adHocProfileStore";
 import { WINDOW_EVENTS } from "../events/registry";
 
+/** Outlives the app's tab, as the session id its store remembers does. */
+const lastCaptureByApp = new Map<string, string | null>();
+
 /** Attach the decoder chosen in the picker to a freshly-created session (cross-app). */
 function attachSessionCatalog(sessionId: string, catalogPath?: string | null): void {
   if (catalogPath) useSessionStore.getState().setSessionCatalogPath(sessionId, catalogPath);
@@ -151,6 +154,8 @@ export interface UseIOSessionManagerOptions {
   onSessionDestroyed?: (orphanedCaptureIds: string[]) => void;
   /** A capture to reopen when the app mounts on a session that no longer exists */
   reopenCaptureId?: string | null;
+  /** Reopen the capture this app was last on when it mounts on a session that no longer exists */
+  reopenLastCapture?: boolean;
 }
 
 /** Result of the IO session manager hook */
@@ -301,6 +306,7 @@ export function useIOSessionManager(
     onSessionReconfigured,
     onSessionDestroyed,
     reopenCaptureId,
+    reopenLastCapture,
   } = options;
 
   // ---- Profile State ----
@@ -357,6 +363,11 @@ export function useIOSessionManager(
   const sourceProfileId = useSessionStore((s) =>
     effectiveSessionId ? s.sessions[effectiveSessionId]?.originProfileIds[0] ?? null : null);
   const mode = useSessionStore((s) => (effectiveSessionId ? s.sessions[effectiveSessionId]?.mode : undefined));
+  const openedOnCapture = useSessionStore((s) =>
+    !!effectiveSessionId && s.sessions[effectiveSessionId]?.sourceKind === "capture");
+  useEffect(() => {
+    if (mode) lastCaptureByApp.set(appName, openedOnCapture ? sourceProfileId : null);
+  }, [appName, mode, openedOnCapture, sourceProfileId]);
 
   // Resolve a profile id, falling back to the ad-hoc registry.
   //
@@ -493,12 +504,13 @@ export function useIOSessionManager(
 
   // A capture deleted while the app was closed leaves it with no source, not an error.
   const handleSessionNotFound = useCallback(async () => {
-    if (!reopenCaptureId) return;
+    const id = reopenLastCapture ? lastCaptureByApp.get(appName) : reopenCaptureId;
+    if (!id) return;
     const { getCaptureMetadataById } = await import("../api/capture");
-    const capture = await getCaptureMetadataById(reopenCaptureId).catch(() => null);
-    if (capture) await selectProfileRef.current(reopenCaptureId);
+    const capture = await getCaptureMetadataById(id).catch(() => null);
+    if (capture) await selectProfileRef.current(id);
     else setIoProfile(null);
-  }, [reopenCaptureId, setIoProfile]);
+  }, [appName, reopenLastCapture, reopenCaptureId, setIoProfile]);
 
   const sessionOptions: UseIOSessionOptions = {
     appName,

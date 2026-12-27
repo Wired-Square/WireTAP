@@ -104,6 +104,8 @@ type Props = {
   // Events
   /** Marks an event at the playhead (omit when the session has nothing to own events) */
   onAddEvent?: () => void;
+  /** Marks an event at a row's own time */
+  onAddEventAt?: (timestampUs: number) => void;
   /** Events drawn on the timeline */
   timelineMarkers?: TimelineMarkers;
 
@@ -878,6 +880,7 @@ export default function DecoderFramesView({
   onSpeedChange,
   hasCaptureData = false,
   onAddEvent,
+  onAddEventAt,
   timelineMarkers,
   showTimeRange,
   onToggleTimeRange,
@@ -1120,6 +1123,7 @@ export default function DecoderFramesView({
     const { frame, decodedFrame } = frameContextMenu;
     const formattedId = formatFrameId(frame.frameId, displayFrameIdFormat, frame.isExtended);
     const rawBytes = decodedFrame?.rawBytes ?? [];
+    const rowUs = decodedFrame?.timestampUs;
 
     return [
       ...copyMenuItems(t, { id: formattedId, data: rawBytes.map(byteToHex).join(' ') }),
@@ -1165,9 +1169,9 @@ export default function DecoderFramesView({
         icon: <Pencil />,
         onClick: () => { navigateToCatalogFrame(frame); },
       },
-      ...(onAddEvent ? [menuSeparator, addEventMenuItem(t, onAddEvent)] : []),
+      ...(onAddEventAt && rowUs !== undefined ? [menuSeparator, addEventMenuItem(t, () => onAddEventAt(rowUs))] : []),
     ];
-  }, [frameContextMenu, displayFrameIdFormat, onAddEvent, t]);
+  }, [frameContextMenu, displayFrameIdFormat, onAddEventAt, t]);
 
   const signalContextMenuItems: ContextMenuItem[] = useMemo(() => {
     if (!signalContextMenu) return [];
