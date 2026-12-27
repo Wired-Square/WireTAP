@@ -30,6 +30,10 @@ All notable changes to WireTAP will be documented in this file.
 - **Raw bytes go to the same port every time.** In a session with several serial ports, a raw send could reach any of them. It now goes to the one on the lowest bus number, and never to a FrameLink CAN bus. To send on another port, give it the lowest bus in the source picker or open it in its own session.
 - **RTR is offered only where it can be sent.** The Transmit app no longer shows the RTR button when none of the session's devices can send a remote frame, as with GVRET and FrameLink. In a session that mixes one of those with a device that can, the button stays, so check the bus you are sending on.
 - **A Modbus device being scanned is no longer polled at the same time.** Opening, starting or reconnecting a session on an address a Modbus scan is using is now refused, and the message names the scan's session. Wait for the scan to finish, or stop it, then start the session again.
+- **Saving settings no longer shuffles a device's connection fields.** They are written in alphabetical order, so two saves of the same settings give the same file and a diff shows only what changed. The first save after updating reorders them once.
+- **The log follows the Report Directory.** Changing the Report Directory while logging is on carries the log on in a new file there at once, where it used to stay in the old directory until the level was set again or WireTAP restarted. Changing between two log levels now keeps the same file.
+- **A missing Decoder, Dump or Report Directory is reported at startup.** If a directory your settings name is gone, WireTAP names it in a notice when it opens, where an empty catalogue list used to be the only sign. Restore the directory and restart, or choose another under Settings → Storage.
+- **`replay_capture` at speed 0 runs flat out.** A speed of 0 now sends each frame as soon as the device takes it, as `open_session` already reads 0; it used to replay a thousand times slower than real time. Pass a speed above 0 to keep the capture's timing.
 
 ## [0.17.0] - 2026-12-20
 
