@@ -61,6 +61,7 @@ pub struct DecodedMirrorVerdict<'a> {
     pub is_valid: Option<bool>,
     pub mismatched_byte_indices: &'a [usize],
     pub source_frame_id: u32,
+    pub source_is_extended: bool,
     pub time_delta_ms: f64,
 }
 
@@ -70,6 +71,7 @@ impl<'a> From<&'a MirrorVerdict> for DecodedMirrorVerdict<'a> {
             is_valid: v.is_valid,
             mismatched_byte_indices: &v.mismatched_byte_indices,
             source_frame_id: v.source_frame_id,
+            source_is_extended: v.source_is_extended,
             time_delta_ms: v.time_delta_ms,
         }
     }

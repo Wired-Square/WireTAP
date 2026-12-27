@@ -1533,7 +1533,7 @@ next frame arrives, and functional request ids are not read yet.
 ### Mirror validation
 
 `mirror` rides the same 0x14 entry, on mirror frames only —
-`{ sourceFrameId, isValid, timeDeltaMs, mismatchedByteIndices[] }`. Absent means
+`{ sourceFrameId, sourceIsExtended, isValid, timeDeltaMs, mismatchedByteIndices[] }`. Absent means
 "not a mirror"; `isValid: null` means no comparison has run yet.
 
 Each signal on a mirror entry carries `mirrorMismatch` once a comparison has

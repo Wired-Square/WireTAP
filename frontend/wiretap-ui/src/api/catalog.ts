@@ -107,6 +107,8 @@ export interface FrameValidationInput {
   interval?: number;
   maxLength?: number;
   extended?: boolean;
+  /** The catalogue's own default, for a frame that does not set `extended`. */
+  defaultExtended?: boolean;
   registerNumber?: number | null;
   deviceAddress?: number | null;
   /** The device (slave) address a register is read from (matched to a node). */
@@ -114,6 +116,8 @@ export interface FrameValidationInput {
   registerType?: string;
   registerBase?: number;
   existingKeys?: string[];
+  /** The CAN frames, each with the `extended` the file sets, not the resolved kind. */
+  existingFrames?: { key: string; extended?: boolean }[];
   originalKey?: string;
   availablePeers?: string[];
 }

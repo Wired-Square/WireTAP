@@ -7,4 +7,4 @@ export type DecodedMirrorVerdict = {
 /**
  * Null until a first comparison has run.
  */
-isValid: boolean | null, mismatchedByteIndices: Array<number>, sourceFrameId: number, timeDeltaMs: number, };
+isValid: boolean | null, mismatchedByteIndices: Array<number>, sourceFrameId: number, sourceIsExtended: boolean, timeDeltaMs: number, };

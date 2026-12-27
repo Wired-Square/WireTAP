@@ -19,6 +19,7 @@ use crate::ws::decoded::{
 };
 use crate::ws::tunnel_signals::{self, DecodedTunnelMessage};
 use crate::ws::uds_tunnel::{self, UdsHeard, UdsTunnels};
+use wiretap_analysis::FrameKey;
 
 // ============================================================================
 // Frame offset tracking
@@ -296,42 +297,50 @@ pub fn attached_catalog_path(session_id: &str) -> Option<String> {
 }
 
 /// Result of running a frame batch through the session's mirror tracker: the
-/// batch-final verdict per mirror, keyed by **masked** frame id.
+/// batch-final verdict per mirror, keyed as [`MirrorTracker::frame_key`] keys a frame.
+///
+/// [`MirrorTracker::frame_key`]: wslib_wiretap_catalogue::MirrorTracker::frame_key
 struct MirrorVerdicts {
     tracker: SharedMirrorTracker,
-    by_masked_id: HashMap<u32, wslib_wiretap_catalogue::MirrorVerdict>,
+    by_key: HashMap<FrameKey, wslib_wiretap_catalogue::MirrorVerdict>,
 }
 
 impl MirrorVerdicts {
-    fn get(&self, raw_frame_id: u32) -> Option<&wslib_wiretap_catalogue::MirrorVerdict> {
-        if self.by_masked_id.is_empty() {
+    fn get(&self, f: &FrameMessage) -> Option<&wslib_wiretap_catalogue::MirrorVerdict> {
+        if self.by_key.is_empty() {
             return None;
         }
-        let masked = self.tracker.lock().ok()?.mask_id(raw_frame_id);
-        self.by_masked_id.get(&masked)
+        let key = self.tracker.lock().ok()?.frame_key(mirror_key(f)?);
+        self.by_key.get(&key)
     }
+}
+
+/// `f` as the mirror tracker knows it, or `None` off CAN: only a CAN frame can be a
+/// mirror, and another protocol's id can equal a CAN one.
+fn mirror_key(f: &FrameMessage) -> Option<FrameKey> {
+    matches!(f.protocol.as_str(), "can" | "canfd").then(|| FrameKey::new(f.frame_id, f.is_extended))
 }
 
 /// Run a frame batch through the session's mirror tracker and collect the
 /// resulting verdicts.
 ///
-/// Every frame is observed, including the ones [`encode_decoded_batch`] goes on
+/// Every CAN frame is observed, including the ones [`encode_decoded_batch`] goes on
 /// to skip: a mirror can only be judged when its source is seen too, and the
 /// source may carry no signals the UI has asked for. Reading the verdicts back
 /// costs one entry per mirror, not one per frame.
 fn mirror_verdicts(session_id: &str, frames: &[FrameMessage]) -> Option<MirrorVerdicts> {
     let shared = mirror_tracker(session_id)?;
-    let by_masked_id = {
+    let by_key = {
         let mut tracker = shared.lock().ok()?;
-        for f in frames {
+        for (key, f) in frames.iter().filter_map(|f| Some((mirror_key(f)?, f))) {
             let seconds = f.timestamp_us as f64 / 1_000_000.0;
-            tracker.observe(f.frame_id, &f.bytes, seconds);
+            tracker.observe(key, &f.bytes, seconds);
         }
         tracker.verdicts().collect()
     };
     Some(MirrorVerdicts {
         tracker: shared,
-        by_masked_id,
+        by_key,
     })
 }
 
@@ -489,7 +498,7 @@ fn encode_decoded_page(
         let entry = if tunnel_messages.is_empty() && below_min_length(catalog, f) {
             with_unrouted.then(|| unrouted_entry(UnroutedKind::Short, f))
         } else {
-            let verdict = verdicts.and_then(|v| v.get(f.frame_id));
+            let verdict = verdicts.and_then(|v| v.get(f));
             decode_entry(catalog, f, verdict, tunnel_messages)
                 .map(DecodedSignalsEntry::Decoded)
                 .or_else(|| with_unrouted.then(|| unrouted_entry(UnroutedKind::Unmatched, f)))
@@ -2035,8 +2044,8 @@ bit_length = 8
         let catalog = wslib_wiretap_catalogue::Catalogue::parse(MIRRORED_MUX).expect("catalogue parses");
         let mut tracker = wslib_wiretap_catalogue::MirrorTracker::new(&catalog);
         for k in 0..3 {
-            tracker.observe(0x705, &source, f64::from(k));
-            tracker.observe(0x005, &mirror, f64::from(k) + 0.01);
+            tracker.observe(FrameKey::new(0x705, false), &source, f64::from(k));
+            tracker.observe(FrameKey::new(0x005, false), &mirror, f64::from(k) + 0.01);
         }
         let (_, verdict) = tracker.verdicts().next().expect("0x005 is tracked");
         let frame = can(0x005, 0, mirror.to_vec());
@@ -2341,6 +2350,21 @@ bit_length = 8
     }
 
     #[test]
+    fn a_modbus_row_is_no_sample_of_a_mirror_sharing_its_id() {
+        let session = "modbus-row-mirror-id";
+        attach_catalog(session, None, wslib_wiretap_catalogue::Catalogue::parse(MIRRORED_MUX).expect("catalogue parses"));
+        let source = vec![0x10, 0x20, 0x01, 0x40, 0x50, 0, 0, 0];
+        let row = |id, t| FrameMessage { protocol: "modbus_rtu".to_string(), ..can(id, t, vec![0xFF; 8]) };
+        let frames = [can(0x705, 0, source.clone()), can(0x005, 10_000, source), row(0x705, 20_000)];
+        let verdicts = mirror_verdicts(session, &frames);
+        detach_catalog(session);
+        let verdicts = verdicts.expect("0x005 is tracked");
+        let mirror = verdicts.get(&frames[1]).expect("the mirror has a verdict");
+        assert_eq!(mirror.mismatched_byte_indices, [0usize; 0], "the row was not compared");
+        assert!(verdicts.get(&row(0x005, 30_000)).is_none(), "a Modbus row is no mirror");
+    }
+
+    #[test]
     fn a_second_subscriber_keeps_the_mirror_state() {
         use crate::ws::server::outbox;
         const CHANNEL: u8 = 217;
@@ -2535,8 +2559,8 @@ factor = 1e10
         let mirror = [0x10, 0x21, 0x01, 0x41, 0x50, 0, 0, 0];
         let mut tracker = wslib_wiretap_catalogue::MirrorTracker::new(&catalog);
         for k in 0..3 {
-            tracker.observe(0x705, &source, f64::from(k));
-            tracker.observe(0x005, &mirror, f64::from(k) + 0.01);
+            tracker.observe(FrameKey::new(0x705, false), &source, f64::from(k));
+            tracker.observe(FrameKey::new(0x005, false), &mirror, f64::from(k) + 0.01);
         }
         let (_, verdict) = tracker.verdicts().next().expect("0x005 is tracked");
         let frame = can(0x005, 3, mirror.to_vec());
