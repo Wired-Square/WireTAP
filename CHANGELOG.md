@@ -14,6 +14,7 @@ All notable changes to WireTAP will be documented in this file.
 
 ### Fixed
 
+- **Frames show straight away when a stopped session is restarted.** After stopping a device session and resuming it, Discovery, the Decoder and the Dashboard stayed blank until the new capture had more frames than the one before it. Nothing was lost: the frames were captured, just not shown. They now appear as they arrive.
 - **A CAN frame's first checksum can be added without Text Mode.** Select the frame in the Catalogue Editor and click **+ Checksum** beside **+ Signal**. It starts as a one-byte sum in the frame's last byte, over every byte before it; name it, change what differs and save. The same button adds further checksums.
 - **A SocketCAN send no longer stalls the interface.** A frame the socket does not take within one second fails as timed out and is not sent later; the session keeps reading and stays connected.
 - **The source picker no longer offers a bus editor for a capture.** Choosing a capture showed bus tick boxes and output buses, but nothing you set there reached the session. A capture opens on the buses it was recorded with, as it always has.
