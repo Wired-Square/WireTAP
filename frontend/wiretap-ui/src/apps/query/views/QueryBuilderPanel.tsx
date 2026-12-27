@@ -113,6 +113,11 @@ export default function QueryBuilderPanel({
 
   const mirrorFrames = useMemo(() => catalogFrames.filter(({ frame }) => frame.mirrorOf), [catalogFrames]);
 
+  const needsMirrorPick =
+    queryType === "mirror_validation" &&
+    mirrorFrames.length > 0 &&
+    !mirrorFrames.some(({ id }) => id === queryParams.mirrorFrameId);
+
   const mirrorSource = useCallback(
     (frame: Frame): Frame | undefined => (frame.mirrorOf ? frameByKey(catalog, frame.protocol, frame.mirrorOf) : undefined),
     [catalog]
@@ -792,7 +797,7 @@ export default function QueryBuilderPanel({
 
         <PrimaryButton
           onClick={handleAddToQueue}
-          disabled={disabled}
+          disabled={disabled || needsMirrorPick}
           className="w-full"
         >
           <ListPlus className={iconSm} />
