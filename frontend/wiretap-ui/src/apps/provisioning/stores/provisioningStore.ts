@@ -21,8 +21,6 @@ interface ProvisioningState {
     deviceStatus: number | undefined;
     /** Device IP address (from IP address characteristic) */
     deviceIpAddress: string | null;
-    /** Host machine's current WiFi SSID */
-    hostSsid: string | null;
     /** WiFi credentials form */
     ssid: string;
     passphrase: string;
@@ -46,12 +44,10 @@ interface ProvisioningState {
 
   // Data actions
   addDevice: (device: BleDevice) => void;
-  updateDeviceRssi: (id: string, rssi: number | null) => void;
   clearDevices: () => void;
   setSelectedDevice: (id: string | null, name: string | null) => void;
   setDeviceSsid: (ssid: string | null) => void;
   setDeviceStatus: (status: number | undefined) => void;
-  setHostSsid: (ssid: string | null) => void;
   setDeviceIpAddress: (ip: string | null) => void;
   setSsid: (ssid: string) => void;
   setPassphrase: (passphrase: string) => void;
@@ -76,7 +72,6 @@ const initialData = {
   deviceSsid: null as string | null,
   deviceStatus: undefined as number | undefined,
   deviceIpAddress: null as string | null,
-  hostSsid: null as string | null,
   ssid: "",
   passphrase: "",
   security: 2, // WPA2-PSK default
@@ -114,14 +109,6 @@ export const useProvisioningStore = create<ProvisioningState>((set) => ({
       return { data: { ...s.data, devices: [...s.data.devices, device] } };
     }),
 
-  updateDeviceRssi: (id, rssi) =>
-    set((s) => ({
-      data: {
-        ...s.data,
-        devices: s.data.devices.map((d) => (d.id === id ? { ...d, rssi } : d)),
-      },
-    })),
-
   clearDevices: () => set((s) => ({ data: { ...s.data, devices: [] } })),
 
   setSelectedDevice: (id, name) =>
@@ -132,8 +119,6 @@ export const useProvisioningStore = create<ProvisioningState>((set) => ({
   setDeviceStatus: (status) => set((s) => ({ data: { ...s.data, deviceStatus: status } })),
 
   setDeviceIpAddress: (ip) => set((s) => ({ data: { ...s.data, deviceIpAddress: ip } })),
-
-  setHostSsid: (ssid) => set((s) => ({ data: { ...s.data, hostSsid: ssid } })),
 
   setSsid: (ssid) => set((s) => ({ data: { ...s.data, ssid } })),
 

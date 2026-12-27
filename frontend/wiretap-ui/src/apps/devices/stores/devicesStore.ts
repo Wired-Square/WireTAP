@@ -101,13 +101,6 @@ interface DevicesState {
     capabilities: string[];
   }) => void;
 
-  /**
-   * Replace the BLE id of the currently-selected device. Used after a
-   * post-OTA reconnect-by-name when the peripheral identifier rotated
-   * (e.g. T-2Can RPA workaround).
-   */
-  setSelectedBleId: (bleId: string | null) => void;
-
   // UI actions
   setScreen: (screen: DevicesScreen) => void;
   setActiveTab: (tab: DeviceTabId) => void;
@@ -217,9 +210,6 @@ export const useDevicesStore = create<DevicesState>((set) => ({
         selectedCapabilities: selection.capabilities,
       },
     })),
-
-  setSelectedBleId: (bleId) =>
-    set((s) => ({ data: { ...s.data, selectedBleId: bleId } })),
 
   // ── UI actions ──
 

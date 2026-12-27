@@ -280,7 +280,6 @@ export interface DashboardState {
 
   // Hypothesis candidate registry
   registerHypotheses: (entries: Array<{ signalName: string; params: HypothesisParams }>) => void;
-  clearHypothesisRegistry: () => void;
 }
 
 export const useDashboardStore = create<DashboardState>((set, get) => ({
@@ -779,11 +778,6 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       next.set(signalName, params);
     }
     set({ candidateRegistry: next });
-    scheduleAutoSave();
-  },
-
-  clearHypothesisRegistry: () => {
-    set({ candidateRegistry: new Map() });
     scheduleAutoSave();
   },
 }));

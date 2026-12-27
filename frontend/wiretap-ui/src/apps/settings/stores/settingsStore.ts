@@ -237,12 +237,10 @@ interface SettingsState {
   setReportDir: (dir: string) => void;
 
   // Actions - IO Profiles
-  setProfiles: (profiles: IOProfile[]) => void;
   addProfile: (profile: IOProfile) => void;
   updateProfile: (id: string, profile: IOProfile) => void;
   removeProfile: (id: string) => void;
   setDefaultReadProfile: (id: string | null) => void;
-  setDefaultWriteProfiles: (ids: string[]) => void;
 
   // Actions - Display
   setDisplayFrameIdFormat: (format: 'hex' | 'decimal') => void;
@@ -277,7 +275,6 @@ interface SettingsState {
 
   // Actions - General
   setDefaultFrameType: (type: DefaultFrameType) => void;
-  setSessionManagerStatsInterval: (interval: number) => void;
   setPreventIdleSleep: (value: boolean) => void;
   setKeepDisplayAwake: (value: boolean) => void;
   setLogLevel: (value: string) => void;
@@ -528,6 +525,22 @@ function settingsSlices(normalized: AppSettings, validations: DirectoryValidatio
   };
 }
 
+function writeSetting<S extends keyof SettingsSlices, K extends keyof SettingsSlices[S]>(
+  slice: S,
+  key: K,
+  value: SettingsSlices[S][K],
+): void {
+  const update: Partial<SettingsSlices> = {};
+  update[slice] = { ...useSettingsStore.getState()[slice], [key]: value };
+  useSettingsStore.setState(update);
+  scheduleSave(useSettingsStore.getState().saveSettings);
+}
+
+const settingSetter =
+  <S extends keyof SettingsSlices, K extends keyof SettingsSlices[S]>(slice: S, key: K) =>
+  (value: SettingsSlices[S][K]): void =>
+    writeSetting(slice, key, value);
+
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   ...settingsSlices(defaultSettings(), { decoderValidation: null, dumpValidation: null, reportValidation: null }),
 
@@ -719,13 +732,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   // IO Profile actions
-  setProfiles: (profiles) => {
-    set((state) => ({
-      ioProfiles: { ...state.ioProfiles, profiles },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
   // Replaces by id: the rebase on the backend's write can land before the caller does.
   addProfile: (profile) => {
     set((state) => ({
@@ -760,48 +766,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     scheduleSave(get().saveSettings);
   },
 
-  setDefaultReadProfile: (id) => {
-    set((state) => ({
-      ioProfiles: { ...state.ioProfiles, defaultReadProfile: id },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setDefaultWriteProfiles: (ids) => {
-    set((state) => ({
-      ioProfiles: { ...state.ioProfiles, defaultWriteProfiles: ids },
-    }));
-    scheduleSave(get().saveSettings);
-  },
+  setDefaultReadProfile: settingSetter('ioProfiles', 'defaultReadProfile'),
 
   // Display actions
-  setDisplayFrameIdFormat: (format) => {
-    set((state) => ({
-      display: { ...state.display, frameIdFormat: format },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setSaveFrameIdFormat: (format) => {
-    set((state) => ({
-      display: { ...state.display, saveFrameIdFormat: format },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setDisplayTimeFormat: (format) => {
-    set((state) => ({
-      display: { ...state.display, timeFormat: format },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setTimezone: (timezone) => {
-    set((state) => ({
-      display: { ...state.display, timezone },
-    }));
-    scheduleSave(get().saveSettings);
-  },
+  setDisplayFrameIdFormat: settingSetter('display', 'frameIdFormat'),
+  setSaveFrameIdFormat: settingSetter('display', 'saveFrameIdFormat'),
+  setDisplayTimeFormat: settingSetter('display', 'timeFormat'),
+  setTimezone: settingSetter('display', 'timezone'),
 
   setSignalColour: (level, colour) => {
     set((state) => ({
@@ -823,47 +794,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     scheduleSave(get().saveSettings);
   },
 
-  setBinaryOneColour: (colour) => {
-    set((state) => ({
-      display: { ...state.display, binaryOneColour: colour },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setBinaryZeroColour: (colour) => {
-    set((state) => ({
-      display: { ...state.display, binaryZeroColour: colour },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setBinaryUnusedColour: (colour) => {
-    set((state) => ({
-      display: { ...state.display, binaryUnusedColour: colour },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  resetBinaryOneColour: () => {
-    set((state) => ({
-      display: { ...state.display, binaryOneColour: D.binary_one_colour },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  resetBinaryZeroColour: () => {
-    set((state) => ({
-      display: { ...state.display, binaryZeroColour: D.binary_zero_colour },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  resetBinaryUnusedColour: () => {
-    set((state) => ({
-      display: { ...state.display, binaryUnusedColour: D.binary_unused_colour },
-    }));
-    scheduleSave(get().saveSettings);
-  },
+  setBinaryOneColour: settingSetter('display', 'binaryOneColour'),
+  setBinaryZeroColour: settingSetter('display', 'binaryZeroColour'),
+  setBinaryUnusedColour: settingSetter('display', 'binaryUnusedColour'),
+  resetBinaryOneColour: () => writeSetting('display', 'binaryOneColour', D.binary_one_colour),
+  resetBinaryZeroColour: () => writeSetting('display', 'binaryZeroColour', D.binary_zero_colour),
+  resetBinaryUnusedColour: () => writeSetting('display', 'binaryUnusedColour', D.binary_unused_colour),
 
   setFrameEditorColour: (index, colour) => {
     set((state) => {
@@ -873,19 +809,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     });
     scheduleSave(get().saveSettings);
   },
-  resetFrameEditorColours: () => {
-    set((state) => ({
-      display: { ...state.display, frameEditorColours: defaultFrameEditorColours() },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setThemeMode: (mode) => {
-    set((state) => ({
-      display: { ...state.display, themeMode: mode },
-    }));
-    scheduleSave(get().saveSettings);
-  },
+  resetFrameEditorColours: () => writeSetting('display', 'frameEditorColours', defaultFrameEditorColours()),
+  setThemeMode: settingSetter('display', 'themeMode'),
 
   setThemeColour: (key, colour) => {
     set((state) => ({
@@ -897,117 +822,32 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     scheduleSave(get().saveSettings);
   },
 
-  resetThemeColours: () => {
-    set((state) => ({
-      display: {
-        ...state.display,
-        themeColours: { ...defaultThemeColours },
-      },
-    }));
-    scheduleSave(get().saveSettings);
-  },
+  resetThemeColours: () => writeSetting('display', 'themeColours', { ...defaultThemeColours }),
 
   // Buffer actions
-  setClearCapturesOnStart: (value) => {
-    set((state) => ({
-      buffers: { ...state.buffers, clearCapturesOnStart: value },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setCaptureStorage: (value) => {
-    set((state) => ({
-      buffers: { ...state.buffers, captureStorage: value },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setDiscoveryHistorySize: (buffer) => {
-    set((state) => ({
-      buffers: { ...state.buffers, discoveryHistorySize: buffer },
-    }));
-    scheduleSave(get().saveSettings);
-  },
+  setClearCapturesOnStart: settingSetter('buffers', 'clearCapturesOnStart'),
+  setCaptureStorage: settingSetter('buffers', 'captureStorage'),
+  setDiscoveryHistorySize: settingSetter('buffers', 'discoveryHistorySize'),
 
   // General actions
-  setDefaultFrameType: (type) => {
-    set((state) => ({
-      general: { ...state.general, defaultFrameType: type },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setQueryResultLimit: (limit) => {
-    set((state) => ({
-      buffers: { ...state.buffers, queryResultLimit: limit },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setSessionManagerStatsInterval: (interval) => {
-    set((state) => ({
-      general: { ...state.general, sessionManagerStatsInterval: interval },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setGraphBufferSize: (size) => {
-    set((state) => ({
-      buffers: { ...state.buffers, graphBufferSize: size },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setDecoderMaxUnmatchedFrames: (value) => {
-    set((state) => ({
-      buffers: { ...state.buffers, decoderMaxUnmatchedFrames: value },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setDecoderMaxFilteredFrames: (value) => {
-    set((state) => ({
-      buffers: { ...state.buffers, decoderMaxFilteredFrames: value },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setDecoderMaxDecodedFrames: (value) => {
-    set((state) => ({
-      buffers: { ...state.buffers, decoderMaxDecodedFrames: value },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setDecoderMaxDecodedPerSource: (value) => {
-    set((state) => ({
-      buffers: { ...state.buffers, decoderMaxDecodedPerSource: value },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setTransmitMaxHistory: (value) => {
-    set((state) => ({
-      buffers: { ...state.buffers, transmitMaxHistory: value },
-    }));
-    scheduleSave(get().saveSettings);
-  },
+  setDefaultFrameType: settingSetter('general', 'defaultFrameType'),
+  setQueryResultLimit: settingSetter('buffers', 'queryResultLimit'),
+  setGraphBufferSize: settingSetter('buffers', 'graphBufferSize'),
+  setDecoderMaxUnmatchedFrames: settingSetter('buffers', 'decoderMaxUnmatchedFrames'),
+  setDecoderMaxFilteredFrames: settingSetter('buffers', 'decoderMaxFilteredFrames'),
+  setDecoderMaxDecodedFrames: settingSetter('buffers', 'decoderMaxDecodedFrames'),
+  setDecoderMaxDecodedPerSource: settingSetter('buffers', 'decoderMaxDecodedPerSource'),
+  setTransmitMaxHistory: settingSetter('buffers', 'transmitMaxHistory'),
 
   setPreventIdleSleep: (value) => {
-    set((state) => ({
-      general: { ...state.general, preventIdleSleep: value },
-    }));
-    scheduleSave(get().saveSettings);
+    writeSetting('general', 'preventIdleSleep', value);
     // Update backend cache immediately
     const { keepDisplayAwake } = get().general;
     setWakeSettingsApi(value, keepDisplayAwake).catch(console.error);
   },
 
   setKeepDisplayAwake: (value) => {
-    set((state) => ({
-      general: { ...state.general, keepDisplayAwake: value },
-    }));
-    scheduleSave(get().saveSettings);
+    writeSetting('general', 'keepDisplayAwake', value);
     // Update backend cache immediately (desktop)
     const { preventIdleSleep } = get().general;
     setWakeSettingsApi(preventIdleSleep, value).catch(console.error);
@@ -1016,99 +856,27 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   setLogLevel: (value) => {
-    set((state) => ({
-      general: { ...state.general, logLevel: value },
-    }));
-    scheduleSave(get().saveSettings);
+    writeSetting('general', 'logLevel', value);
     // Update log level immediately
     setLogLevelApi(value).catch(console.error);
   },
 
-  setTelemetryEnabled: (value) => {
-    set((state) => ({
-      general: { ...state.general, telemetryEnabled: value },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setTelemetryConsentGiven: (value) => {
-    set((state) => ({
-      general: { ...state.general, telemetryConsentGiven: value },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setUsageAnalyticsEnabled: (value) => {
-    set((state) => ({
-      general: { ...state.general, usageAnalyticsEnabled: value },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setUsageAnalyticsConsentGiven: (value) => {
-    set((state) => ({
-      general: { ...state.general, usageAnalyticsConsentGiven: value },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-    setModbusMaxRegisterErrors: (value) => {
-        set((state) => ({
-            general: { ...state.general, modbusMaxRegisterErrors: value },
-        }));
-        scheduleSave(get().saveSettings);
-    },
-
-  setSmpPort: (port) => {
-    set((state) => ({
-      general: { ...state.general, smpPort: port },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setLanguage: (lang) => {
-    set((state) => ({
-      general: { ...state.general, language: lang },
-    }));
-    scheduleSave(get().saveSettings);
-  },
-
-  setMcpServerEnabled: (value) => {
-    set((state) => ({ mcp: { ...state.mcp, serverEnabled: value } }));
-    scheduleSave(get().saveSettings);
-  },
-  setMcpAllowControl: (value) => {
-    set((state) => ({ mcp: { ...state.mcp, allowControl: value } }));
-    scheduleSave(get().saveSettings);
-  },
-  setMcpAllowSessionControl: (value) => {
-    set((state) => ({ mcp: { ...state.mcp, allowSessionControl: value } }));
-    scheduleSave(get().saveSettings);
-  },
-  setMcpAllowCatalogWrite: (value) => {
-    set((state) => ({ mcp: { ...state.mcp, allowCatalogWrite: value } }));
-    scheduleSave(get().saveSettings);
-  },
-  setMcpAllowCatalogModify: (value) => {
-    set((state) => ({ mcp: { ...state.mcp, allowCatalogModify: value } }));
-    scheduleSave(get().saveSettings);
-  },
-  setMcpAllowDashboardWrite: (value) => {
-    set((state) => ({ mcp: { ...state.mcp, allowDashboardWrite: value } }));
-    scheduleSave(get().saveSettings);
-  },
-  setMcpAllowUiControl: (value) => {
-    set((state) => ({ mcp: { ...state.mcp, allowUiControl: value } }));
-    scheduleSave(get().saveSettings);
-  },
-  setMcpServerPort: (port) => {
-    set((state) => ({ mcp: { ...state.mcp, serverPort: port } }));
-    scheduleSave(get().saveSettings);
-  },
-  setMcpServerToken: (token) => {
-    set((state) => ({ mcp: { ...state.mcp, serverToken: token } }));
-    scheduleSave(get().saveSettings);
-  },
+  setTelemetryEnabled: settingSetter('general', 'telemetryEnabled'),
+  setTelemetryConsentGiven: settingSetter('general', 'telemetryConsentGiven'),
+  setUsageAnalyticsEnabled: settingSetter('general', 'usageAnalyticsEnabled'),
+  setUsageAnalyticsConsentGiven: settingSetter('general', 'usageAnalyticsConsentGiven'),
+  setModbusMaxRegisterErrors: settingSetter('general', 'modbusMaxRegisterErrors'),
+  setSmpPort: settingSetter('general', 'smpPort'),
+  setLanguage: settingSetter('general', 'language'),
+  setMcpServerEnabled: settingSetter('mcp', 'serverEnabled'),
+  setMcpAllowControl: settingSetter('mcp', 'allowControl'),
+  setMcpAllowSessionControl: settingSetter('mcp', 'allowSessionControl'),
+  setMcpAllowCatalogWrite: settingSetter('mcp', 'allowCatalogWrite'),
+  setMcpAllowCatalogModify: settingSetter('mcp', 'allowCatalogModify'),
+  setMcpAllowDashboardWrite: settingSetter('mcp', 'allowDashboardWrite'),
+  setMcpAllowUiControl: settingSetter('mcp', 'allowUiControl'),
+  setMcpServerPort: settingSetter('mcp', 'serverPort'),
+  setMcpServerToken: settingSetter('mcp', 'serverToken'),
 }));
 
 // Every settings write is announced by the backend, this window's own saves included.

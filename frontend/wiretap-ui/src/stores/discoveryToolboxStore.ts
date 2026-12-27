@@ -265,11 +265,8 @@ interface DiscoveryToolboxState {
   updateChecksumDiscoveryOptions: (options: Partial<ChecksumScanOptions>) => void;
   updateModbusTarget: (options: Partial<ModbusTargetOptions>) => void;
   setIsRunning: (running: boolean) => void;
-  setMessageOrderResults: (results: ProtocolOrder[] | null) => void;
-  setChangesResults: (results: ChangesResult | null) => void;
   setSerialFramingResults: (results: SerialFramingResult | null) => void;
   setSerialPayloadResults: (results: SerialPayloadResult | null) => void;
-  setChecksumDiscoveryResults: (results: ChecksumScanResult | null) => void;
   startModbusScan: (scanType: 'register' | 'unit-id', sessionId: string) => void;
   startModbusFcProbe: (deviceName: string) => void;
   finishModbusFcProbe: (outcome: { entries: FcProbeEntry[] } | { error: string }) => void;
@@ -410,18 +407,6 @@ export const useDiscoveryToolboxStore = create<DiscoveryToolboxState>((set, get)
     }));
   },
 
-  setMessageOrderResults: (results) => {
-    set((state) => ({
-      toolbox: { ...state.toolbox, messageOrderResults: results },
-    }));
-  },
-
-  setChangesResults: (results) => {
-    set((state) => ({
-      toolbox: { ...state.toolbox, changesResults: results },
-    }));
-  },
-
   setSerialFramingResults: (results) => {
     set((state) => ({
       toolbox: { ...state.toolbox, serialFramingResults: results },
@@ -431,12 +416,6 @@ export const useDiscoveryToolboxStore = create<DiscoveryToolboxState>((set, get)
   setSerialPayloadResults: (results) => {
     set((state) => ({
       toolbox: { ...state.toolbox, serialPayloadResults: results },
-    }));
-  },
-
-  setChecksumDiscoveryResults: (results) => {
-    set((state) => ({
-      toolbox: { ...state.toolbox, checksumDiscoveryResults: results },
     }));
   },
 
