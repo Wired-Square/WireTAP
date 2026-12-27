@@ -4,7 +4,8 @@
 // No file locking issues since all windows share the same backend store.
 
 import { storeGet, storeSet } from '../api/store';
-import type { WindowLabel } from './windows';
+
+export type WindowLabel = 'catalog-editor' | 'decoder' | 'discovery' | 'frame-calculator' | 'transmit' | 'settings';
 
 // Track all open main windows (dashboard + any additional windows)
 const MAIN_WINDOWS_KEY = 'windows.mainWindows';

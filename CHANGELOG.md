@@ -13,6 +13,7 @@ All notable changes to WireTAP will be documented in this file.
 
 ### Fixed
 
+- **A CAN frame's first checksum can be added without Text Mode.** Select the frame in the Catalogue Editor and click **+ Checksum** beside **+ Signal**. It starts as a one-byte sum in the frame's last byte, over every byte before it; name it, change what differs and save. The same button adds further checksums.
 - **A SocketCAN send no longer stalls the interface.** A frame the socket does not take within one second fails as timed out and is not sent later; the session keeps reading and stays connected.
 - **The source picker no longer offers a bus editor for a capture.** Choosing a capture showed bus tick boxes and output buses, but nothing you set there reached the session. A capture opens on the buses it was recorded with, as it always has.
 - **The source picker sees every device in a multi-bus session.** It used to notice only the first, and showed the others as unused. Changing any of those devices' settings there reconnects that session too, and a stopped one can be resumed by picking the device.

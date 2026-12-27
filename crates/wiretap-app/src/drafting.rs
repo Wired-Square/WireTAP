@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 use wiretap_analysis::draft::{
-    default_signals, frames_ops, head_ops, modbus_ops, ByteSpan, CandidateSignal, Draft, DraftSignal, ExportFinding,
+    default_signals, head_ops, modbus_ops, ByteSpan, CandidateSignal, Draft, DraftSignal, ExportFinding,
     ExportFrame, ExportMeta, FrameDraft, ModbusExportConfig, ModbusRegister,
 };
 use wiretap_analysis::{ByteColumn, ByteRole, Direction, FrameKey};
@@ -228,18 +228,6 @@ pub fn draft_catalog_cmd(
     Ok(ExportedCatalog { text: built(&ops)?, findings })
 }
 
-/// A catalogue declaring each frame's id and length, keyed in hex or, under
-/// `decimal_ids`, decimal.
-#[tauri::command(rename_all = "snake_case")]
-pub fn export_frames_catalog_cmd(
-    frames: Vec<ExportFrame>,
-    meta: ExportMeta,
-    decimal_ids: bool,
-) -> Result<String, String> {
-    let (ops, _) = frames_ops(&frames, &meta, decimal_ids).map_err(|e| Chain::new(&e).to_string())?;
-    built(&ops)
-}
-
 /// A catalogue with one frame per register a Modbus scan found.
 #[tauri::command(rename_all = "snake_case")]
 pub fn export_modbus_catalog_cmd(
@@ -296,6 +284,7 @@ pub fn candidate_signals_cmd(
 mod tests {
     use super::*;
     use crate::byte_roles::payload_changes;
+    use wiretap_analysis::draft::frames_ops;
     use wiretap_analysis::source::{FrameSelection, FrameSource, MemorySource};
 
     fn frame(protocol: &str, frame_id: u32, is_extended: bool, length: usize) -> DraftFrame {
@@ -533,11 +522,9 @@ mod tests {
             Ok((ops, findings)) => {
                 assert!(findings.is_empty(), "{name}");
                 assert_eq!(ops_text(&ops), ops_text(&from::<Vec<EditOp>>(expected)), "{name}");
-                assert_eq!(export_frames_catalog_cmd(frames, meta, decimal_ids), built(&ops), "{name}");
             }
             Err(e) => {
                 assert_eq!(serde_json::json!({ "error": format!("Error: {e}") }), *expected, "{name}");
-                assert_eq!(export_frames_catalog_cmd(frames, meta, decimal_ids), Err(e.to_string()), "{name}");
             }
         }
     }

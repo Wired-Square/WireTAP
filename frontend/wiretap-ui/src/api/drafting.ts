@@ -12,13 +12,12 @@ import type { DraftPreview } from "../generated/DraftPreview";
 import type { DraftWrite } from "../generated/DraftWrite";
 import type { ExportedCatalog } from "../generated/ExportedCatalog";
 import type { ExportFinding } from "../generated/ExportFinding";
-import type { ExportFrame } from "../generated/ExportFrame";
 import type { ExportMeta } from "../generated/ExportMeta";
 import type { ModbusExportConfig } from "../generated/ModbusExportConfig";
 import type { ModbusRegister } from "../generated/ModbusRegister";
 import type { SerialConfig } from "../types/catalogModel";
 
-export type { Draft, DraftFrame, ExportFinding, ExportFrame, ExportMeta, ModbusExportConfig };
+export type { Draft, DraftFrame, ExportFinding, ExportMeta, ModbusExportConfig };
 
 /** An analysis' answer, and the draft it was folded into. */
 export type Drafted<T> = { result: T; draft: Draft };
@@ -36,11 +35,6 @@ export async function draftCatalog(
   write: DraftWrite,
 ): Promise<ExportedCatalog> {
   return invoke<ExportedCatalog>("draft_catalog_cmd", { draft, meta, serial, write });
-}
-
-/** A catalogue declaring each frame's id and length, keyed in hex or decimal. */
-export async function exportFramesCatalog(frames: ExportFrame[], meta: ExportMeta, decimalIds: boolean): Promise<string> {
-  return invoke<string>("export_frames_catalog_cmd", { frames, meta, decimal_ids: decimalIds });
 }
 
 /** A catalogue with one frame per register a Modbus scan found. */

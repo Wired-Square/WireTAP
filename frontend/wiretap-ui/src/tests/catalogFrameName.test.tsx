@@ -49,6 +49,7 @@ describe("a CAN frame's name in the Catalogue Editor", () => {
         onEditSignal={noop}
         onRequestDeleteSignal={noop}
         onAddMux={noop}
+        onAddChecksum={noop}
       />
     );
     expect(await textOf(view)).toContain("BatteryStatus");

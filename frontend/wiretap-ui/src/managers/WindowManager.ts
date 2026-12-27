@@ -2,55 +2,15 @@
 
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { availableMonitors, LogicalPosition, LogicalSize } from '@tauri-apps/api/window';
-import { openWindow as openWindowUtil, type WindowLabel } from '../utils/windows';
 import {
   saveWindowState,
   loadWindowState,
   saveOpenWindowsSession,
   type WindowGeometry,
+  type WindowLabel,
 } from '../utils/persistence';
 
-interface WindowState {
-  label: WindowLabel;
-  instance: WebviewWindow | null;
-}
-
 class WindowManager {
-  private registry: Map<WindowLabel, WindowState>;
-
-  constructor() {
-    this.registry = new Map();
-  }
-
-  /**
-   * Open a window or focus if already open (single instance enforcement)
-   */
-  async openOrFocus(
-    label: WindowLabel,
-    options?: { catalogPath?: string }
-  ): Promise<WebviewWindow> {
-    console.log(`[WindowManager] Opening or focusing ${label}`);
-    // Check if window already exists
-    const existingWindow = await WebviewWindow.getByLabel(label);
-    if (existingWindow) {
-      console.log(`[WindowManager] Window ${label} already exists, focusing`);
-      await existingWindow.setFocus();
-      return existingWindow;
-    }
-
-    console.log(`[WindowManager] Creating new window ${label}`);
-    // Create new window using utility function, skip auto-centering so we can restore geometry
-    const window = await openWindowUtil(label, options?.catalogPath, true);
-
-    // Register window
-    this.registry.set(label, { label, instance: window });
-
-    // Restore geometry if available, otherwise center the window
-    await this.restoreGeometry(label);
-
-    return window;
-  }
-
   /**
    * Close a window by label
    */
@@ -60,7 +20,6 @@ class WindowManager {
       // Save geometry before closing
       await this.saveGeometry(label);
       await window.close();
-      this.registry.delete(label);
     }
   }
 

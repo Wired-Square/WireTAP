@@ -143,11 +143,6 @@ export async function editCatalogOps(content: string, ops: EditOp[]): Promise<st
   return await wsTransport.command<string>("catalog.edits", { content, ops });
 }
 
-/** A new catalogue from `ops`, refused with its validation findings when it has any. */
-export async function buildCatalog(ops: EditOp[]): Promise<string> {
-  return await wsTransport.command<string>("catalog.build", { ops });
-}
-
 /** Result of {@link diffCatalog}: a dirty flag plus the unified line diff. */
 export interface CatalogDiff {
   dirty: boolean;
