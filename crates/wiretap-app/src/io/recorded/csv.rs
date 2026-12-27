@@ -526,14 +526,11 @@ pub fn parse_csv_with_mapping(
             bytes.len() as u16
         };
 
-        let is_extended = is_can && if let Some(ext_c) = extended_col {
-            parts
-                .get(ext_c)
-                .map(|s| s.trim().eq_ignore_ascii_case("true"))
-                .unwrap_or(false)
-        } else {
-            id_data_frame.as_ref().map_or(frame_id > 0x7FF, |f| f.extended)
-        };
+        let is_extended = is_can
+            && extended_col
+                .and_then(|c| parts.get(c))
+                .and_then(|s| parse_yes_no(s))
+                .unwrap_or_else(|| id_data_frame.as_ref().map_or(frame_id > 0x7FF, |f| f.extended));
 
         let bus = bus_col
             .and_then(|c| parts.get(c))
@@ -1004,6 +1001,14 @@ fn guess_column_role(header: Option<&str>, samples: &[&str]) -> CsvColumnRole {
     CsvColumnRole::Ignore
 }
 
+fn parse_yes_no(cell: &str) -> Option<bool> {
+    match cell.trim().to_ascii_lowercase().as_str() {
+        "true" | "1" | "yes" | "y" | "t" => Some(true),
+        "false" | "0" | "no" | "n" | "f" => Some(false),
+        _ => None,
+    }
+}
+
 /// Parse a hex string (with or without 0x prefix) or decimal into u32
 fn parse_hex_or_decimal_u32(s: &str) -> Option<u32> {
     let s = s.trim();
@@ -1241,6 +1246,61 @@ mod tests {
         assert!(extended(Protocol::Can));
         for protocol in [Protocol::ModbusRtu, Protocol::Modbus, Protocol::Serial] {
             assert!(!extended(protocol), "{protocol:?}");
+        }
+    }
+
+    fn extended_flags(name: &str, body: &str, roles: &[CsvColumnRole], protocol: Protocol) -> Vec<bool> {
+        let mappings: Vec<_> = roles
+            .iter()
+            .enumerate()
+            .map(|(column_index, role)| CsvColumnMapping { column_index, role: role.clone() })
+            .collect();
+        parse_csv_with_mapping(
+            temp_csv(name, body).to_str().unwrap(),
+            &mappings,
+            false,
+            TimestampUnit::Microseconds,
+            false,
+            Delimiter::Comma,
+            protocol,
+        )
+        .unwrap()
+        .frames
+        .iter()
+        .map(|f| f.is_extended)
+        .collect()
+    }
+
+    #[test]
+    fn an_extended_cell_reads_yes_or_no_in_any_spelling_and_falls_back_to_the_id() {
+        let read = |id: &str, cell: &str| {
+            extended_flags("ext.csv", &format!("{id}{cell}\n"), &[CsvColumnRole::FrameId, CsvColumnRole::Extended], Protocol::Can)[0]
+        };
+        for cell in ["true", "1", "yes", "y", "t", " YES ", "True", "T"] {
+            assert!(read("0x123", &format!(",{cell}")), "{cell:?} is extended");
+        }
+        for cell in ["false", "0", "no", "n", "f", " No ", "FALSE"] {
+            assert!(!read("0x800", &format!(",{cell}")), "{cell:?} is standard");
+        }
+        for cell in ["", ",", ", ", ",maybe"] {
+            assert_eq!((read("0x7FF", cell), read("0x800", cell)), (false, true), "{cell:?} is judged by the id");
+        }
+    }
+
+    #[test]
+    fn a_blank_extended_cell_beside_a_candump_cell_reads_that_cells_width() {
+        let roles = [CsvColumnRole::FrameIdData, CsvColumnRole::Extended];
+        assert_eq!(
+            extended_flags("ext-candump.csv", "00000123#01,\n123#01,\n00000123#01,no\n", &roles, Protocol::Can),
+            [true, false, false]
+        );
+    }
+
+    #[test]
+    fn an_extended_cell_never_marks_a_row_that_is_not_can() {
+        for protocol in [Protocol::ModbusRtu, Protocol::Modbus, Protocol::Serial] {
+            let roles = [CsvColumnRole::FrameId, CsvColumnRole::Extended];
+            assert_eq!(extended_flags("ext-serial.csv", "0x0803,yes\n", &roles, protocol), [false], "{protocol:?}");
         }
     }
 

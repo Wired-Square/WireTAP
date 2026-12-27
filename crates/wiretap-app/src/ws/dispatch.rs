@@ -139,6 +139,12 @@ impl SessionTunnels {
         }
     }
 
+    fn carries(&self, frame: &FrameMessage, masked_id: u32) -> bool {
+        frame.protocol == "can"
+            && !frame.is_rtr
+            && (self.declared.contains_key(&masked_id) || self.uds.carries(frame))
+    }
+
     /// Microseconds since the request a response answers; records a request.
     fn latency_us(
         &self,
@@ -437,8 +443,9 @@ pub(crate) enum TunnelMessage {
 
 /// Encode a frame batch against `catalog` into the `DecodedSignals` JSON
 /// payload, recording what decoded into `history`. `with_unrouted` adds an entry
-/// for every frame the catalogue did not decode, saying why; without it only
-/// decoded frames are sent. Returns an empty vec when there is nothing to send.
+/// for every frame the catalogue did not decode, saying why, except a tunnel's
+/// part-messages; without it only decoded frames are sent. Returns an empty vec
+/// when there is nothing to send.
 fn encode_decoded_batch(
     session_id: &str,
     frames: &[FrameMessage],
@@ -465,6 +472,7 @@ fn encode_decoded_page(
     unrendered: &mut usize,
 ) -> Vec<u8> {
     let mask = wslib_wiretap_catalogue::decode::frame_id_mask(catalog);
+    let masked_id = |f: &FrameMessage| mask.map_or(f.frame_id, |m| f.frame_id & m);
 
     // Tunnels first, over the whole batch: a payload is a slice of a byte
     // stream, so every frame must be fed in order whether or not it decodes to
@@ -474,8 +482,7 @@ fn encode_decoded_page(
     let mut completed: VecDeque<(usize, TunnelMessage)> = VecDeque::new();
     if let Some(shared) = tunnels {
         for (i, f) in frames.iter().enumerate() {
-            let masked_id = mask.map_or(f.frame_id, |m| f.frame_id & m);
-            for message in feed_tunnels(shared, catalog, session_id, f, masked_id) {
+            for message in feed_tunnels(shared, catalog, session_id, f, masked_id(f)) {
                 if *unrendered > 0 {
                     *unrendered -= 1;
                     continue;
@@ -495,6 +502,7 @@ fn encode_decoded_page(
 
     let mut out = Vec::new();
     for (f, tunnel_messages) in frames.iter().zip(&per_frame) {
+        let with_unrouted = with_unrouted && !tunnels.is_some_and(|t| t.carries(f, masked_id(f)));
         let entry = if tunnel_messages.is_empty() && below_min_length(catalog, f) {
             with_unrouted.then(|| unrouted_entry(UnroutedKind::Short, f))
         } else {
@@ -1537,12 +1545,58 @@ allow_broadcast = true
     }
 
     fn decoded_uds(session: &str, frames: &[FrameMessage]) -> Vec<serde_json::Value> {
-        let catalog = wslib_wiretap_catalogue::Catalogue::parse(UDS_CATALOGUE).expect("catalogue parses");
+        decoded_through(session, UDS_CATALOGUE, frames)
+    }
+
+    fn decoded_through(session: &str, toml: &str, frames: &[FrameMessage]) -> Vec<serde_json::Value> {
+        let catalog = wslib_wiretap_catalogue::Catalogue::parse(toml).expect("catalogue parses");
         attach_catalog(session, None, catalog.clone());
         let tunnels = tunnel_decoders(session);
         let json = encode_decoded_batch(session, frames, &catalog, None, tunnels.as_ref(), true, None);
         detach_catalog(session);
         serde_json::from_slice(&json).expect("JSON array")
+    }
+
+    fn routed(batch: &[serde_json::Value]) -> Vec<(u64, Option<&str>)> {
+        batch.iter().map(|e| (e["t"].as_u64().unwrap(), e["kind"].as_str())).collect()
+    }
+
+    #[test]
+    fn a_modbus_rtu_tunnels_part_message_is_not_unmatched() {
+        let request = rtu(&[0x01, 0x04, 0x4D, 0xE2, 0x00, 0x02]);
+        let reply = rtu(&[0x01, 0x04, 0x04, 0x01, 0xF4, 0x00, 0x00]);
+        let exchange = |id| {
+            [
+                can(id, 1, request.clone()),
+                can(id, 2, reply[..8].to_vec()),
+                can(id, 3, reply[8..].to_vec()),
+                FrameMessage { is_rtr: true, dlc: 8, ..can(id, 4, vec![]) },
+                can(0x2A0, 5, vec![1, 2]),
+                FrameMessage { timestamp_us: 6, ..framed("modbus", id, vec![0, 1]) },
+            ]
+        };
+        let expected =
+            [(1, None), (3, None), (4, Some("unmatched")), (5, Some("unmatched")), (6, Some("unmatched"))];
+
+        let whole_id = decoded_through("rtu-parts", &tunnel_catalogue_toml(""), &exchange(0x1E0));
+        assert_eq!(routed(&whole_id), expected);
+
+        let masked = tunnel_catalogue_toml("[meta.can]\nframe_id_mask = 0xFF0");
+        assert_eq!(routed(&decoded_through("rtu-parts-masked", &masked, &exchange(0x1E5))), expected);
+    }
+
+    #[test]
+    fn a_uds_tunnels_part_message_is_not_unmatched() {
+        let mut frames = uds_conversation();
+        frames.extend([
+            FrameMessage { is_rtr: true, dlc: 8, ..can(0x7E8, 1, vec![]) },
+            FrameMessage { is_extended: true, ..can(0x7E8, 2, vec![0x10; 8]) },
+            can(0x123, 3, vec![1, 2]),
+        ]);
+        let batch = decoded_uds("uds-parts", &frames);
+        let unmatched: Vec<_> = routed(&batch).into_iter().filter(|(_, kind)| kind.is_some()).collect();
+        assert_eq!(unmatched, [(1, Some("unmatched")), (2, Some("unmatched")), (3, Some("unmatched"))]);
+        assert_eq!(uds_messages(&batch).len(), 3);
     }
 
     #[test]
