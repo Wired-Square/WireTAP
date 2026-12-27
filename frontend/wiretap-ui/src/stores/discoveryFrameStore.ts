@@ -34,6 +34,7 @@ export type FrameInfo = {
   lenMismatch?: boolean;
   /** Protocol that produced this frame (e.g. "can", "modbus", "serial"). */
   protocol: string;
+  hasSourceAddress?: boolean;
 };
 
 function toFrameInfo(info: CaptureFrameInfo): FrameInfo {
@@ -43,12 +44,14 @@ function toFrameInfo(info: CaptureFrameInfo): FrameInfo {
     bus: info.bus,
     lenMismatch: info.has_dlc_mismatch,
     protocol: info.protocol,
+    hasSourceAddress: info.has_source_address,
   };
 }
 
 function sameFrameInfo(a: FrameInfo | undefined, b: FrameInfo): boolean {
   return !!a && a.len === b.len && a.isExtended === b.isExtended && a.bus === b.bus
-    && a.lenMismatch === b.lenMismatch && a.protocol === b.protocol;
+    && a.lenMismatch === b.lenMismatch && a.protocol === b.protocol
+    && a.hasSourceAddress === b.hasSourceAddress;
 }
 
 /** A newly seen key is selected unless an active selection set leaves it out. */

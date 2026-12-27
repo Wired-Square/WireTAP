@@ -63,6 +63,10 @@ pub struct CaptureMetadata {
     /// The distinct buses in the capture's data, sorted.
     #[serde(default)]
     pub buses: Vec<u8>,
+    /// Holds nothing a backend upload cannot carry; the application's to set, as
+    /// `is_streaming` is.
+    #[serde(default)]
+    pub uploadable: bool,
 }
 
 /// One frame identity in a capture, `(protocol, frame_id)`, with its rollup.
@@ -75,6 +79,8 @@ pub struct CaptureFrameInfo {
     pub bus: u8,
     pub is_extended: bool,
     pub has_dlc_mismatch: bool,
+    #[serde(default)]
+    pub has_source_address: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

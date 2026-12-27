@@ -281,16 +281,6 @@ fn protocol_named_by_filename(file_path: &str) -> Protocol {
     }
 }
 
-/// FD is a flag on a CAN frame, not a protocol a frame carries.
-fn frame_protocol_name(protocol: Protocol) -> &'static str {
-    match protocol {
-        Protocol::Can | Protocol::CanFd => "can",
-        Protocol::Modbus => "modbus",
-        Protocol::ModbusRtu => "modbus_rtu",
-        Protocol::Serial => "serial",
-    }
-}
-
 /// Preview a CSV file: read first N rows, detect headers, suggest column mappings.
 pub fn preview_csv_file(file_path: &str, max_rows: usize, delimiter: Option<Delimiter>) -> Result<CsvPreview, String> {
     let file = File::open(file_path)
@@ -559,7 +549,7 @@ pub fn parse_csv_with_mapping(
 
         frame_line_numbers.push(line_number);
         frames.push(FrameMessage {
-            protocol: frame_protocol_name(protocol).to_string(),
+            protocol: protocol.frame_name().to_string(),
             timestamp_us,
             frame_id,
             bus,

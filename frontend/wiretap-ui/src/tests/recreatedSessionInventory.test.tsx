@@ -19,7 +19,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 
 const SESSION = "f_same";
 const row = (frame_id: number): CaptureFrameInfo => ({
-  protocol: "can", frame_id, max_dlc: 8, bus: 0, is_extended: false, has_dlc_mismatch: false,
+  protocol: "can", frame_id, max_dlc: 8, bus: 0, is_extended: false, has_dlc_mismatch: false, has_source_address: false,
 });
 
 /** The session's capture as Rust holds it, and the channel that carries its pushes. */

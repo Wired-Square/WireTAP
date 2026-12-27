@@ -21,6 +21,7 @@ const row = (frame_id: number): CaptureFrameInfo => ({
   bus: 0,
   is_extended: false,
   has_dlc_mismatch: false,
+  has_source_address: false,
 });
 
 const frame = (ts: number): FrameMessage => ({

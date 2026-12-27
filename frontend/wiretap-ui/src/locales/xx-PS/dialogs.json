@@ -558,7 +558,8 @@
       "unpinTooltip": "⟦Unpin capture (will be cleared on restart)⟧",
       "pinTooltip": "⟦Pin capture (survives restart)⟧",
       "delete": "⟦Delete capture⟧",
-      "sendToBackend": "⟦Send to backend⟧"
+      "sendToBackend": "⟦Send to backend⟧",
+      "sendToBackendCanOnly": "⟦Only a capture of CAN frames alone can be sent to a backend⟧"
     },
     "deviceEditor": {
       "newTitle": "⟦New device⟧",

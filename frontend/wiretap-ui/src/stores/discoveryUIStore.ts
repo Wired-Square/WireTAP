@@ -85,6 +85,8 @@ interface DiscoveryUIState {
   showAsciiColumn: boolean;
   showBusColumn: boolean;
   showSourceColumn: boolean;
+  /** The capture `showSourceColumn` was last set from, and what it declared. */
+  sourceColumnSeed: string | null;
 
   // Actions - UI settings
   setMaxBuffer: (value: number) => void;
@@ -128,6 +130,7 @@ interface DiscoveryUIState {
   toggleShowBusColumn: () => void;
   toggleShowSourceColumn: () => void;
   setShowBusColumn: (show: boolean) => void;
+  seedSourceColumn: (captureId: string, hasSourceAddress: boolean) => void;
 }
 
 export const useDiscoveryUIStore = create<DiscoveryUIState>((set, get) => ({
@@ -159,6 +162,7 @@ export const useDiscoveryUIStore = create<DiscoveryUIState>((set, get) => ({
   showAsciiColumn: false,
   showBusColumn: false,
   showSourceColumn: false,
+  sourceColumnSeed: null,
 
   // UI settings
   setMaxBuffer: (value) => {
@@ -309,4 +313,8 @@ export const useDiscoveryUIStore = create<DiscoveryUIState>((set, get) => ({
   toggleShowBusColumn: () => set((state) => ({ showBusColumn: !state.showBusColumn })),
   toggleShowSourceColumn: () => set((state) => ({ showSourceColumn: !state.showSourceColumn })),
   setShowBusColumn: (show) => set({ showBusColumn: show }),
+  seedSourceColumn: (captureId, hasSourceAddress) => {
+    const seed = `${captureId}:${hasSourceAddress}`;
+    if (get().sourceColumnSeed !== seed) set({ showSourceColumn: hasSourceAddress, sourceColumnSeed: seed });
+  },
 }));

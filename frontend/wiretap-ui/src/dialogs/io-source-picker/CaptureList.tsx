@@ -174,8 +174,9 @@ export default function CaptureList({
                   e.stopPropagation();
                   setUploadCapture(capture);
                 }}
+                disabled={!capture.uploadable}
                 size="sm"
-                title={t("ioSourcePicker.captures.sendToBackend")}
+                title={t(capture.uploadable ? "ioSourcePicker.captures.sendToBackend" : "ioSourcePicker.captures.sendToBackendCanOnly")}
               >
                 <UploadCloud className={iconSm} />
               </IconButton>

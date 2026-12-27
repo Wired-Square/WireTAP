@@ -549,6 +549,7 @@ fn lifecycle_round(tag: &str, n: usize, tally: &Tally, actor: &'static str) {
         owning_session_id: None,
         persistent: false,
         buses: vec![],
+        uploadable: false,
     };
     let steps: [(&str, Result<(), String>); 6] = [
         ("save", wait(capture_db::save_capture_metadata(&meta))),
@@ -944,6 +945,7 @@ fn pool_exhaustion_and_the_bridge() {
         owning_session_id: None,
         persistent: false,
         buses: vec![],
+        uploadable: false,
     }))
     .unwrap();
     let t = Instant::now();
@@ -2092,6 +2094,7 @@ fn crash_kill_mid_heavy_ops() {
                     owning_session_id: None,
                     persistent: true,
                     buses: vec![],
+                    uploadable: false,
                 })
                 .await
                 .unwrap();

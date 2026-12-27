@@ -46,7 +46,7 @@ fn timestamped_byte() {
 fn capture_metadata() {
     assert_eq!(
         exported::<CaptureMetadata>(),
-        r#"import type { CaptureKind } from "./CaptureKind"; export type CaptureMetadata = { id: string, kind: CaptureKind, name: string, count: number, start_time_us: number | null, end_time_us: number | null, created_at: number, is_streaming: boolean, owning_session_id: string | null, persistent: boolean, buses: Array<number>, };"#
+        r#"import type { CaptureKind } from "./CaptureKind"; export type CaptureMetadata = { id: string, kind: CaptureKind, name: string, count: number, start_time_us: number | null, end_time_us: number | null, created_at: number, is_streaming: boolean, owning_session_id: string | null, persistent: boolean, buses: Array<number>, uploadable: boolean, };"#
     );
 }
 
@@ -54,7 +54,7 @@ fn capture_metadata() {
 fn capture_frame_info() {
     assert_eq!(
         exported::<CaptureFrameInfo>(),
-        "export type CaptureFrameInfo = { protocol: string, frame_id: number, max_dlc: number, bus: number, is_extended: boolean, has_dlc_mismatch: boolean, };"
+        "export type CaptureFrameInfo = { protocol: string, frame_id: number, max_dlc: number, bus: number, is_extended: boolean, has_dlc_mismatch: boolean, has_source_address: boolean, };"
     );
 }
 

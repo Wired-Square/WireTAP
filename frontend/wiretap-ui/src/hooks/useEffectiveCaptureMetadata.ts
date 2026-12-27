@@ -60,6 +60,7 @@ export function useEffectiveCaptureMetadata(
       owning_session_id: localMetadata?.owning_session_id ?? null,
       persistent: sessionCapture.capturePersistent ?? localMetadata?.persistent ?? false,
       buses: localMetadata?.buses ?? [],
+      uploadable: localMetadata?.uploadable ?? false,
     } as CaptureMetadata;
   }, [
     sessionCapture.captureStartTimeUs,

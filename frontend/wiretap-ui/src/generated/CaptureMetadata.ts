@@ -28,4 +28,9 @@ persistent: boolean,
 /**
  * The distinct buses in the capture's data, sorted.
  */
-buses: Array<number>, };
+buses: Array<number>, 
+/**
+ * Holds nothing a backend upload cannot carry; the application's to set, as
+ * `is_streaming` is.
+ */
+uploadable: boolean, };

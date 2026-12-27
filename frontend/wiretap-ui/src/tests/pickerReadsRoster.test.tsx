@@ -20,6 +20,7 @@ const capture = (id: string, name: string): CaptureMetadata => ({
   owning_session_id: null,
   persistent: false,
   buses: [],
+  uploadable: false,
 });
 
 let orphaned: CaptureMetadata[] = [];

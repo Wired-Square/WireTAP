@@ -21,6 +21,7 @@ const info = (protocol: string, frame_id: number, max_dlc = 8): CaptureFrameInfo
   bus: 0,
   is_extended: false,
   has_dlc_mismatch: false,
+  has_source_address: false,
 });
 
 describe("setFrameInfoFromCapture", () => {

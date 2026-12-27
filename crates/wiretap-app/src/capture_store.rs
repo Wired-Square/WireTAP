@@ -60,7 +60,7 @@ struct NamedCapture {
 
 impl NamedCapture {
     fn new(metadata: CaptureMetadata, owner_role: Option<CaptureRole>, inventory: FrameInventory) -> Self {
-        NamedCapture {
+        let mut capture = NamedCapture {
             seen_buses: metadata.buses.iter().copied().collect(),
             metadata,
             owner_role,
@@ -68,7 +68,15 @@ impl NamedCapture {
             generation: 0,
             clearing: 0,
             save_failure_reported: false,
-        }
+        };
+        capture.judge_uploadable();
+        capture
+    }
+
+    /// The rule `apiclient::ensure_only_can` holds the upload itself to.
+    fn judge_uploadable(&mut self) {
+        self.metadata.uploadable =
+            self.metadata.kind == CaptureKind::Frames && self.inventory.ids().all(|(protocol, _)| protocol == "can");
     }
 
     fn readable_as(&self, kind: CaptureKind) -> bool {
@@ -96,6 +104,7 @@ impl NamedCapture {
         for f in frames {
             self.inventory.record(f);
         }
+        self.judge_uploadable();
     }
 
     fn record_bytes(&mut self, bytes: &[TimestampedByte]) {
@@ -110,6 +119,7 @@ impl NamedCapture {
         self.metadata.buses = Vec::new();
         self.seen_buses.clear();
         self.inventory.clear();
+        self.judge_uploadable();
         self.generation += 1;
         self.clearing += 1;
     }
@@ -278,6 +288,7 @@ fn create_capture_internal(
         owning_session_id: owner.map(|(session_id, _)| session_id.to_string()),
         persistent: false,
         buses: Vec::new(),
+        uploadable: false,
     };
 
     let capture = NamedCapture::new(metadata.clone(), owner.map(|(_, role)| role), FrameInventory::default());
@@ -934,6 +945,7 @@ pub fn copy_capture(source_capture_id: &str, new_name: String) -> Result<String,
         owning_session_id: None,
         persistent: false,
         buses: source_metadata.buses,
+        uploadable: false,
     };
     if let Err(e) = capture_db::wait(capture_db::save_capture_metadata(&metadata)) {
         tlog!("[CaptureStore] Failed to persist copied capture metadata: {}", e);
@@ -1295,6 +1307,32 @@ mod tests {
         let entry = listed.iter().find(|c| c.id == id).expect("capture is listed");
         assert!(entry.owning_session_id.is_none());
         assert!(!entry.is_streaming, "nothing streams into an ingested capture");
+    }
+
+    #[test]
+    fn only_a_frame_capture_of_nothing_but_can_is_uploadable() {
+        let _db = crate::capture_db::use_own_database();
+        let uploadable = |id: &str| list_captures().into_iter().find(|c| c.id == id).unwrap().uploadable;
+        let frame = |protocol: &str| FrameMessage { protocol: protocol.into(), timestamp_us: 1, ..Default::default() };
+
+        let id = create_standalone_capture(CaptureKind::Frames, "mixed".to_string());
+        wait(append_frames_to_capture(&id, vec![frame("can")]));
+        assert!(uploadable(&id));
+
+        wait(append_frames_to_capture(&id, vec![frame("modbus")]));
+        assert!(!uploadable(&id), "a Modbus frame in it");
+        assert!(!uploadable(&copy_capture(&id, "copy".to_string()).unwrap()), "nor its copy");
+
+        registry_mut().captures.remove(&id);
+        hydrate_from_db();
+        assert!(!uploadable(&id), "nor after a restart");
+
+        clear_capture(&id).unwrap();
+        wait(append_frames_to_capture(&id, vec![frame("can")]));
+        assert!(uploadable(&id), "cleared of the Modbus frame");
+
+        let bytes = create_standalone_capture(CaptureKind::Bytes, "bytes".to_string());
+        assert!(!uploadable(&bytes));
     }
 
     #[test]
