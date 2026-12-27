@@ -281,13 +281,16 @@ fn checksum_algorithms() -> String {
     format!("{HEADER}\nexport const CHECKSUM_OUTPUT_BYTES = {{\n{rows}}} as const;\n")
 }
 
-/// What each frame protocol carries besides its payload, by protocol.
+/// What each frame protocol carries besides its payload, by protocol, and the
+/// protocols a stored frame can name.
 fn protocol_traits() -> String {
     let rows: String = crate::io::Protocol::ALL
         .iter()
         .map(|p| format!("  {}: {},\n", serde_json::to_value(p).unwrap().as_str().unwrap(), p.trailing_check_bytes()))
         .collect();
-    format!("{HEADER}\nexport const TRAILING_CHECK_BYTES = {{\n{rows}}} as const;\n")
+    let mut names = crate::io::Protocol::ALL.map(|p| p.frame_name()).to_vec();
+    names.dedup();
+    format!("{HEADER}\nexport const TRAILING_CHECK_BYTES = {{\n{rows}}} as const;\n\nexport const FRAME_PROTOCOLS = {names:?} as const;\n")
 }
 
 /// The payload lengths a CAN FD frame can carry, one per length code.

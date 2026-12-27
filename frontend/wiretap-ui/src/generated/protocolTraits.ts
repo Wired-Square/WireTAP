@@ -7,3 +7,5 @@ export const TRAILING_CHECK_BYTES = {
   modbus_rtu: 2,
   serial: 0,
 } as const;
+
+export const FRAME_PROTOCOLS = ["can", "modbus", "modbus_rtu", "serial"] as const;

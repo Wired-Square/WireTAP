@@ -30,8 +30,7 @@ import { Button } from "../../components/Button";
 import { Select, Checkbox, SecondaryButton, PrimaryButton } from "../../components/forms";
 import { Alert } from "../../components/Alert";
 import { protocolLabel, type Protocol } from "../../utils/profileTraits";
-
-const IMPORT_PROTOCOLS: Protocol[] = ["can", "modbus", "modbus_rtu", "serial"];
+import { FRAME_PROTOCOLS } from "../../generated/protocolTraits";
 
 /** Format import summary as plain text for copying */
 function formatImportSummary(
@@ -374,7 +373,7 @@ export default function CsvColumnMapperDialog({
               size="sm"
               className="w-auto"
             >
-              {IMPORT_PROTOCOLS.map((p) => (
+              {FRAME_PROTOCOLS.map((p) => (
                 <option key={p} value={p}>{protocolLabel(p)}</option>
               ))}
             </Select>

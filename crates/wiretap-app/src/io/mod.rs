@@ -290,6 +290,17 @@ impl Protocol {
     pub const ALL: [Protocol; 5] =
         [Protocol::Can, Protocol::CanFd, Protocol::Modbus, Protocol::ModbusRtu, Protocol::Serial];
 
+    /// The name a frame of this protocol is stored under. FD is a flag on a CAN frame,
+    /// not a protocol a frame carries.
+    pub fn frame_name(self) -> &'static str {
+        match self {
+            Protocol::Can | Protocol::CanFd => "can",
+            Protocol::Modbus => "modbus",
+            Protocol::ModbusRtu => "modbus_rtu",
+            Protocol::Serial => "serial",
+        }
+    }
+
     /// The check bytes that end each frame: a Modbus RTU message keeps its CRC.
     pub fn trailing_check_bytes(self) -> usize {
         match self {
