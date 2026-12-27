@@ -4,7 +4,7 @@
 // controls, frame picker) via props, with slots for custom content and actions.
 
 import { type ReactNode } from "react";
-import { ChevronRight, ListFilter } from "lucide-react";
+import { ChevronRight, ListFilter } from "./icons";
 import { useTranslation } from "react-i18next";
 import { IOSessionControls, type IOSessionControlsProps } from "./SessionControls";
 import CatalogButton from "./CatalogButton";

@@ -5,7 +5,7 @@
 
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock, Loader2, CheckCircle2, XCircle, Trash2, ListX } from "lucide-react";
+import { Clock, Loader2, CheckCircle2, XCircle, Trash2, ListX } from "../../../components/icons";
 import { useQueryStore } from "../stores/queryStore";
 import type { QueryItem, QueryStatus } from "../../../api/query";
 import { formatHumanUs } from "../../../utils/timeFormat";

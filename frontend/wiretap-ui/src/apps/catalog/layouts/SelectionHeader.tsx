@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Link2, Layers, Pencil, Trash2 } from "lucide-react";
+import { Link2, Layers, Pencil, Trash2 } from "../../../components/icons";
 import { iconMd, iconXl, flexRowGap2 } from "../../../styles/spacing";
 import type { TomlNode } from "../types";
 import { nodeLabel } from "../tree/treeUtils";

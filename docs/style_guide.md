@@ -542,7 +542,7 @@ badge's.
 ```tsx
 import { iconMd } from "../../../styles";
 import { Button } from "../../../components/Button";
-import { Play } from "lucide-react";
+import { Play } from "../../../components/icons";
 
 <Button onClick={onStart}>
   <Play className={iconMd} />
@@ -593,7 +593,7 @@ variable so they agree.
 
 ```tsx
 import { iconSm, textSuccess, textDanger } from "../../styles";
-import { CircleCheck, CircleX } from "lucide-react";
+import { CircleCheck, CircleX } from "../../components/icons";
 
 {ok ? <CircleCheck className={`${iconSm} ${textSuccess}`} /> : <CircleX className={`${iconSm} ${textDanger}`} />}
 <p className={ok ? textSuccess : textDanger}>{message}</p>
@@ -1060,7 +1060,7 @@ keyed by the same `id`:
 
 ```ts
 "my-app": {
-  icon: Beaker,                          // lucide-react
+  icon: Beaker,                          // from components/icons
   hue: "purple",                         // an AppHue — one of the theme's data accents
   load: () => import("./my-app/MyApp"),
 },
@@ -1131,6 +1131,7 @@ adjacency so related tooling is visible at a glance.
 | [../frontend/wiretap-ui/src/styles/typography.ts](../frontend/wiretap-ui/src/styles/typography.ts) | Headings, body, mono, form labels and help text, empty-state, truncation |
 | [../frontend/wiretap-ui/src/styles/spacing.ts](../frontend/wiretap-ui/src/styles/spacing.ts) | Padding, gaps, vertical spacing, margins, radius, icon sizes, flex helpers |
 | [../frontend/wiretap-ui/src/components/](../frontend/wiretap-ui/src/components/) | `Button`, `Badge`, `Card`, `Alert`, `Dialog`, `Tabs`, `Menu`, `Table`, `AppIcon` and `forms/` — the primitives, over `styles/components.css` |
+| [../frontend/wiretap-ui/src/components/icons.ts](../frontend/wiretap-ui/src/components/icons.ts) | Every glyph, and the `Glyph` type. The only file that imports `lucide-react`; add a missing icon to its exports |
 | [../frontend/wiretap-ui/src/components/behaviour/](../frontend/wiretap-ui/src/components/behaviour/) | The dismiss stack, focus movement and popover placement the primitives call — plain TypeScript, no React |
 | [../frontend/wiretap-ui/src/styles/index.ts](../frontend/wiretap-ui/src/styles/index.ts) | Single barrel — import from here |
 | [../frontend/wiretap-ui/src/locales/en-AU/common.json](../frontend/wiretap-ui/src/locales/en-AU/common.json) | Buttons, generic states, errors, units |

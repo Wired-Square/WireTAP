@@ -1,7 +1,7 @@
 // ui/src/apps/decoder/views/DecoderFramesView.tsx
 
 import { useRef, useEffect, useState, useMemo, useCallback } from "react";
-import { Calculator, Flag, Clock, Check, X, Layers, Copy, ClipboardCopy, Gauge, Pencil } from "lucide-react";
+import { Calculator, Flag, Clock, Check, X, Layers, Copy, ClipboardCopy, Gauge, Pencil } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { iconSm, iconXs, flexRowGap2 } from "../../../styles/spacing";
 import { PlaybackControls } from "../../../components/PlaybackControls";

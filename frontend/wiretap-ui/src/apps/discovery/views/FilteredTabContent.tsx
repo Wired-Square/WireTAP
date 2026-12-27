@@ -5,7 +5,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Filter } from "lucide-react";
+import { Filter } from "../../../components/icons";
 import { useDiscoveryStore } from "../../../stores/discoveryStore";
 import { useDiscoveryUIStore } from "../../../stores/discoveryUIStore";
 import { keyOf, groupKeysByProtocol } from "../../../utils/frameKey";

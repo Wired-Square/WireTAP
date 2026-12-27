@@ -6,7 +6,7 @@
 // here — tabs themselves never disconnect, navigate, or reach into other
 // tabs' state.
 
-import { Cable, HardDriveDownload, HardDriveUpload, Wifi } from "lucide-react";
+import { Cable, HardDriveDownload, HardDriveUpload, Wifi } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { textPrimary, textSecondary } from "../../../styles";
 import { iconMd } from "../../../styles/spacing";

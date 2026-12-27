@@ -1,6 +1,6 @@
 // ui/src/apps/settings/views/DashboardLayoutsView.tsx
 
-import { LayoutGrid, Edit2, Trash2 } from "lucide-react";
+import { LayoutGrid, Edit2, Trash2 } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { iconMd, flexRowGap2 } from "../../../styles/spacing";
 import type { DashboardLayout } from "../../../utils/dashboardLayouts";

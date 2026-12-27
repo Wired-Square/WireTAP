@@ -4,7 +4,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from "../icons";
 import { iconLg } from "../../styles/spacing";
 import {
   listGsUsbDevices,

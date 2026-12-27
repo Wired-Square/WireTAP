@@ -1,6 +1,6 @@
 // ui/src/apps/dashboard/views/DashboardTopBar.tsx
 
-import { Plus, Save, Layout, X, AlertTriangle, Glasses, Sparkles, FlaskConical, Trash2, Wand2 } from "lucide-react";
+import { Plus, Save, Layout, X, AlertTriangle, Glasses, Sparkles, FlaskConical, Trash2, Wand2 } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import AppTopBar from "../../../components/AppTopBar";
 import { iconMd } from "../../../styles/spacing";

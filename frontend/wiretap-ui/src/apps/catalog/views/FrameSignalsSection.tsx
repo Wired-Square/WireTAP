@@ -4,7 +4,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, Trash2, Layers } from "lucide-react";
+import { Pencil, Trash2, Layers } from "../../../components/icons";
 import { iconMd } from "../../../styles/spacing";
 import { caption, bgSurface, hoverLight } from "../../../styles";
 import BitPreview, { BitRange } from "../../../components/BitPreview";

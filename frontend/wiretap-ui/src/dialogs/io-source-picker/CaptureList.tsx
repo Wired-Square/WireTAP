@@ -4,7 +4,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, FileText, Trash2, Archive, Pencil, Database, Pin, PinOff, UploadCloud } from "lucide-react";
+import { Check, FileText, Trash2, Archive, Pencil, Database, Pin, PinOff, UploadCloud } from "../../components/icons";
 import { iconMd, iconSm, iconXs } from "../../styles/spacing";
 import { sectionHeader, caption, captionMuted, textMedium } from "../../styles/typography";
 import { borderDivider } from "../../styles";

@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listen } from "@tauri-apps/api/event";
-import { UploadCloud } from "lucide-react";
+import { UploadCloud } from "../components/icons";
 import Dialog, { DialogBody, DialogFooter } from "../components/Dialog";
 import Input from "../components/forms/Input";
 import Select from "../components/forms/Select";

@@ -18,7 +18,7 @@ import {
   Shield,
   Cpu,
   Bot,
-} from "lucide-react";
+} from "../../components/icons";
 import { bgDataView, borderDefault } from "../../styles/colourTokens";
 import LocationsView from "./views/LocationsView";
 import DisplayView from "./views/DisplayView";

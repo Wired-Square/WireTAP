@@ -3,7 +3,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "@wired-square/store/react";
-import { Loader2, Trash2, Plus } from "lucide-react";
+import { Loader2, Trash2, Plus } from "../../../components/icons";
 import { useRulesStore } from "../stores/rulesStore";
 import { textSecondary } from "../../../styles";
 import { iconMd } from "../../../styles/spacing";

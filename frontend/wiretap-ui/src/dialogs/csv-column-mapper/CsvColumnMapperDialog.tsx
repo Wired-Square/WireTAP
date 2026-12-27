@@ -5,7 +5,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader2, Copy, Check } from "lucide-react";
+import { Loader2, Copy, Check } from "../../components/icons";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import Dialog, { DialogBody, DialogFooter } from "../../components/Dialog";
 import PreviewTable from "./PreviewTable";

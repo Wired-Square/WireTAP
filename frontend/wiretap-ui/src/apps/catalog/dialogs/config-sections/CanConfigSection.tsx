@@ -4,7 +4,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Network, Plus, Trash2, ChevronDown, ChevronRight } from "lucide-react";
+import { Network, Plus, Trash2, ChevronDown, ChevronRight } from "../../../../components/icons";
 import { iconMd, iconXs, flexRowGap2 } from "../../../../styles/spacing";
 import { caption, textMedium } from "../../../../styles";
 import type { CanHeaderFieldEntry } from "../../../../stores/catalogEditorStore";

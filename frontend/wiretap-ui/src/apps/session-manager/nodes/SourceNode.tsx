@@ -4,7 +4,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { getIOKindLabel } from "../../../utils/ioKindLabel";
 import { Port } from "./Port";
-import { Wifi, Database, Radio, Pin } from "lucide-react";
+import { Wifi, Database, Radio, Pin } from "../../../components/icons";
 import { iconSm, iconXs } from "../../../styles/spacing";
 import { textDataPurple, textDataDisabled, sourceKindColours } from "../../../styles/colourTokens";
 

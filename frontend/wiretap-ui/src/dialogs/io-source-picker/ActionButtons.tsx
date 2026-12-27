@@ -1,7 +1,7 @@
 // ui/src/dialogs/io-source-picker/ActionButtons.tsx
 
 import { useTranslation } from "react-i18next";
-import { Download, Loader2, Upload, Check, Plug, Play, GitMerge, Unplug, RotateCcw } from "lucide-react";
+import { Download, Loader2, Upload, Check, Plug, Play, GitMerge, Unplug, RotateCcw } from "../../components/icons";
 import type { IOProfile } from "../../hooks/useSettings";
 import { CSV_EXTERNAL_ID } from "./utils";
 import { isRealtime, useProfileTraits } from "../../stores/profileBusStore";

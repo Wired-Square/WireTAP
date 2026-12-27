@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Play, Pause, Square, Clock, Zap } from "lucide-react";
+import { Play, Pause, Square, Clock, Zap } from "./icons";
 import TimeDisplay from "./TimeDisplay";
 import type { IOCapabilities } from '../api/io';
 import { Button } from "./Button";

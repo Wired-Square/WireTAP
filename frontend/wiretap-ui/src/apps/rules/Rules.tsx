@@ -1,7 +1,7 @@
 // Copyright 2026 Wired Square Pty Ltd
 
 import { useEffect, useMemo, useCallback, useRef, useState } from "react";
-import { Workflow, Loader2 } from "lucide-react";
+import { Workflow, Loader2 } from "../../components/icons";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "@wired-square/store/react";
 import AppLayout from "../../components/AppLayout";

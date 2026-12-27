@@ -4,7 +4,7 @@
 // widget. Curated to common indicator/telltale glyphs so the bundle stays lean
 // and author-supplied names are bounded. Unknown names fall back to `circle`.
 
-import type { LucideIcon } from "lucide-react";
+import type { Glyph } from "../../../components/icons";
 import {
   Lightbulb, LightbulbOff, Power, PowerOff, Zap, ZapOff,
   AlertTriangle, AlertCircle, CircleCheck, CircleX, Circle, CircleDot,
@@ -16,9 +16,9 @@ import {
   Eye, EyeOff, Volume2, VolumeX, Play, Pause, Square,
   ArrowUp, ArrowDown, ArrowLeft, ArrowRight, RotateCw,
   Car, CarFront, Cog, Wrench, KeyRound, DoorOpen, DoorClosed,
-} from "lucide-react";
+} from "../../../components/icons";
 
-const ICONS: Record<string, LucideIcon> = {
+const ICONS: Record<string, Glyph> = {
   "lightbulb": Lightbulb,
   "lightbulb-off": LightbulbOff,
   "power": Power,
@@ -84,7 +84,7 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 /** Resolve a lucide icon by kebab-case name; falls back to `circle`. */
-export function lucideByName(name: string | undefined): LucideIcon {
+export function lucideByName(name: string | undefined): Glyph {
   return (name && ICONS[name]) || Circle;
 }
 

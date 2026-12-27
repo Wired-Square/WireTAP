@@ -28,8 +28,8 @@ import {
   Settings as SettingsIcon,
   GitCompare,
   ListOrdered,
-  type LucideIcon,
-} from "lucide-react";
+  type Glyph,
+} from "../components/icons";
 import appsJson from "./apps.json";
 
 export type AppGroup =
@@ -56,7 +56,7 @@ export type AppHue =
   | "amber";
 
 type AppVisual = {
-  icon: LucideIcon;
+  icon: Glyph;
   hue: AppHue;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   load: () => Promise<{ default: ComponentType<any> }>;

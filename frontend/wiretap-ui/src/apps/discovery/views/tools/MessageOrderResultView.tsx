@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ListOrdered, Clock, Layers, Play, Shuffle, Zap, GitBranch, Download, X } from "lucide-react";
+import { ListOrdered, Clock, Layers, Play, Shuffle, Zap, GitBranch, Download, X } from "../../../../components/icons";
 import { iconXs, iconMd, iconSm, iconLg, flexRowGap2 } from "../../../../styles/spacing";
 import { labelSmall, caption, captionMuted, sectionHeaderText, emptyStateContainer, emptyStateText, emptyStateHeading, emptyStateDescription } from "../../../../styles/typography";
 import { borderDivider, textDanger, textDataCyan, textDataGreen, textDataOrange, textDataPurple, textMuted, textSecondary } from "../../../../styles";

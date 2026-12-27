@@ -1,6 +1,6 @@
 // ui/src/dialogs/SpeedPickerDialog.tsx
 
-import { Check } from "lucide-react";
+import { Check } from "../components/icons";
 import { useTranslation } from "react-i18next";
 import { iconMd } from "../styles/spacing";
 import Dialog, { DialogBody } from "../components/Dialog";

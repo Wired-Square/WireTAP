@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "../../../../components/icons";
 import { iconSm } from "../../../../styles/spacing";
 import { borderDefault, textMuted } from "../../../../styles";
 import ModbusConnectionFields from "../../../../components/modbus/ModbusConnectionFields";

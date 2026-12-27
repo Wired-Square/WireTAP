@@ -7,7 +7,7 @@
 
 import { useCallback, useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ListPlus, ChevronRight, ChevronDown } from "lucide-react";
+import { ListPlus, ChevronRight, ChevronDown } from "../../../components/icons";
 import {
   useQueryStore,
   QUERY_TYPES,

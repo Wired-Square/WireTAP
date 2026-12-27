@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, Settings, Trash2 } from "lucide-react";
+import { Pencil, Settings, Trash2 } from "../../../components/icons";
 import { iconMd, iconXs } from "../../../styles/spacing";
 import { caption, labelSmall, labelSmallMuted, monoBody, bgSurface, hoverLight, emptyStateText } from "../../../styles";
 import BitPreview, { BitRange } from "../../../components/BitPreview";

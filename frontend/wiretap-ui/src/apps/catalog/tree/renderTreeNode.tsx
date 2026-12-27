@@ -4,8 +4,8 @@ import React from "react";
 import {
   ChevronDown, ChevronRight, Link2, Layers,
   Network, Server, Cable, Stethoscope, Zap, Lock, ClipboardList, User, Shuffle, MapPin,
-  type LucideIcon,
-} from "lucide-react";
+  type Glyph,
+} from "../../../components/icons";
 import { iconMd, iconSm } from "../../../styles/spacing";
 import i18n from "../../../i18n";
 import { hoverLight } from "../../../styles";
@@ -34,7 +34,7 @@ export type CreateRenderTreeNodeArgs = {
  * (Network/Server/Cable) with matching tones so rows read consistently across
  * CAN/Modbus/Serial. Copy (Link2) and mirror (Layers) indicators are separate.
  */
-const NODE_ICON: Record<string, { Icon: LucideIcon; cls: string }> = {
+const NODE_ICON: Record<string, { Icon: Glyph; cls: string }> = {
   "can-frame":     { Icon: Network,  cls: "text-green" },
   "modbus-frame":  { Icon: Server,   cls: "text-amber" },
   "serial-frame":  { Icon: Cable,    cls: "text-purple" },

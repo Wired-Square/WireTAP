@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { type IDockviewPanelHeaderProps } from "dockview-react";
-import { X } from "lucide-react";
+import { X } from "./icons";
 import { iconMd, iconXs } from "../styles/spacing";
 import { appTitle, isPanelId } from "../apps/registry";
 import { AppIcon } from "./AppIcon";

@@ -1,6 +1,6 @@
 // ui/src/apps/catalog/layout/CatalogToolbar.tsx
 
-import { Check, ChevronDown, Download, Glasses, RotateCcw, Save, Settings, X } from "lucide-react";
+import { Check, ChevronDown, Download, Glasses, RotateCcw, Save, Settings, X } from "../../../components/icons";
 import * as ShareIcon from "../../../components/catalogIcons";
 import { useTranslation } from "react-i18next";
 import { iconMd, iconSm } from "../../../styles/spacing";

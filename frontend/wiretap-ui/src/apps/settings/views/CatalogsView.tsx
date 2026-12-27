@@ -1,5 +1,5 @@
 // ui/src/apps/settings/views/CatalogsView.tsx
-import { BookOpen } from "lucide-react";
+import { BookOpen } from "../../../components/icons";
 import * as ShareIcon from "../../../components/catalogIcons";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

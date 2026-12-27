@@ -3,7 +3,7 @@
  * A kebab (⋮) button that opens a menu from a plain item list.
  */
 import type { ComponentType, ReactNode } from "react";
-import { EllipsisVertical } from "lucide-react";
+import { EllipsisVertical } from "./icons";
 
 import { IconButton, type ButtonVariant } from "./Button";
 import { Menu, MenuItem, MenuSeparator, usePopover } from "./Menu";

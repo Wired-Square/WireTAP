@@ -4,7 +4,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from "../icons";
 import { iconLg } from "../../styles/spacing";
 import { listSerialPorts, SerialPortInfo } from "../../api/serial";
 import { Input, Select } from "../../components/forms";

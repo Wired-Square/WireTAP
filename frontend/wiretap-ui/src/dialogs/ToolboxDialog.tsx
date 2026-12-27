@@ -1,6 +1,6 @@
 // ui/src/dialogs/ToolboxDialog.tsx
 
-import { ListOrdered, GitCompare, Play, Loader2, Radio, Binary, ShieldCheck, Radar, Network, ScanSearch, Stethoscope } from "lucide-react";
+import { ListOrdered, GitCompare, Play, Loader2, Radio, Binary, ShieldCheck, Radar, Network, ScanSearch, Stethoscope } from "../components/icons";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";

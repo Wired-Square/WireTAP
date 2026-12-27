@@ -3,7 +3,7 @@
 
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { X } from "lucide-react";
+import { X } from "./icons";
 import { iconSm } from "../styles/spacing";
 import { labelSmall } from "../styles/typography";
 import { Button, IconButton } from "./Button";

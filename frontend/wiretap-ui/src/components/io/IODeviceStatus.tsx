@@ -5,7 +5,7 @@
 // Can be used for slcan, GVRET USB, and other serial-connected devices.
 
 import { useTranslation } from "react-i18next";
-import { CircleCheck, CircleX, Loader2, RefreshCw } from "lucide-react";
+import { CircleCheck, CircleX, Loader2, RefreshCw } from "../icons";
 import { iconMd, iconLg } from "../../styles/spacing";
 import { caption } from "../../styles";
 import { IconButton } from "../Button";

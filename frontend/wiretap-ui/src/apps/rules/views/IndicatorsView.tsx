@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "@wired-square/store/react";
-import { Loader2, RefreshCw, Palette } from "lucide-react";
+import { Loader2, RefreshCw, Palette } from "../../../components/icons";
 import { useRulesStore } from "../stores/rulesStore";
 import { textPrimary, textSecondary } from "../../../styles";
 import { iconMd } from "../../../styles/spacing";

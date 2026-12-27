@@ -4,7 +4,7 @@
 // Reuses FrameDataTable for visual consistency with Discovery Frames.
 
 import React, { useCallback, useMemo, useState, type ReactNode } from "react";
-import { Trash2, Download, Radio, Check, X } from "lucide-react";
+import { Trash2, Download, Radio, Check, X } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 
 import type { BusSourceInfo } from "../../../stores/sessionStore";

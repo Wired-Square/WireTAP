@@ -4,7 +4,7 @@
 // Supports individual item repeat and group repeat (multiple items in sequence).
 
 import { useCallback, useMemo, type ComponentProps } from "react";
-import { Play, Square, Trash2, StopCircle, Users, AlertCircle, Link } from "lucide-react";
+import { Play, Square, Trash2, StopCircle, Users, AlertCircle, Link } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { useTransmitStore, GVRET_BUSES } from "../../../stores/transmitStore";
 import { useActiveSession, useSessionStore, type BusSourceInfo } from "../../../stores/sessionStore";

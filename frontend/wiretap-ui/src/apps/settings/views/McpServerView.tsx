@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
-import { Copy, RefreshCw, Check } from "lucide-react";
+import { Copy, RefreshCw, Check } from "../../../components/icons";
 import { useSettingsStore } from "../stores/settingsStore";
 import {
   labelDefault,

@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FileText, X } from "lucide-react";
+import { FileText, X } from "../../components/icons";
 import { borderDefault, caption, textMedium } from "../../styles";
 import { sectionHeader } from "../../styles/typography";
 import { iconMd, iconXs } from "../../styles/spacing";

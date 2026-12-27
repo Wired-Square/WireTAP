@@ -13,7 +13,7 @@
 
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Search } from "lucide-react";
+import { Check, Search } from "../../components/icons";
 import * as ShareIcon from "../../components/catalogIcons";
 import Dialog, { DialogBody, DialogFooter } from "../../components/Dialog";
 import { CatalogSyncIcon } from "../../components/catalogSyncPresentation";

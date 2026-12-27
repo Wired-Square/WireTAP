@@ -5,7 +5,7 @@
 
 import type { ReactNode } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Globe, Lock } from "lucide-react";
+import { Globe, Lock } from "../../../../components/icons";
 import * as ShareIcon from "../../../../components/catalogIcons";
 import { iconMd, iconSm } from "../../../../styles/spacing";
 import {

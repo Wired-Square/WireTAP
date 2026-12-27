@@ -5,7 +5,7 @@
 // session canvas name it. `null` is a subscriber that is not a panel (an MCP
 // client): a neutral glyph, no hue.
 
-import { AppWindow } from "lucide-react";
+import { AppWindow } from "./icons";
 import { appById, type PanelId } from "../apps/registry";
 
 export function appHueClass(app: PanelId | null, className = ""): string {

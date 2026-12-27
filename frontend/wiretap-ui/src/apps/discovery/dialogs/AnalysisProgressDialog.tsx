@@ -1,6 +1,6 @@
 // ui/src/apps/discovery/dialogs/AnalysisProgressDialog.tsx
 
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "../../../components/icons";
 import { Trans, useTranslation } from "react-i18next";
 import Dialog, { DialogBody } from "../../../components/Dialog";
 import { bgSurface, captionMuted } from "../../../styles";

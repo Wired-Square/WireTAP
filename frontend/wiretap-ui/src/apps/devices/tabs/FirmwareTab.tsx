@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { FolderOpen, HardDriveUpload, ListChecks, XCircle } from "lucide-react";
+import { FolderOpen, HardDriveUpload, ListChecks, XCircle } from "../../../components/icons";
 import {
   labelSimple,
   textDanger,

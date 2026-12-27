@@ -4,7 +4,7 @@
 // format for the current panel: Default (Auto) → Dec → Hex → Default. Reads and
 // drives the per-panel FrameIdFormatContext.
 
-import { Binary } from "lucide-react";
+import { Binary } from "./icons";
 import { useTranslation } from "react-i18next";
 import { iconSm } from "../styles/spacing";
 import { useFrameIdFormat, nextFrameIdOverride } from "../hooks/useFrameIdFormat";

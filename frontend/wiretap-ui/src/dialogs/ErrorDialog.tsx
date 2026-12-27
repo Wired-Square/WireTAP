@@ -1,6 +1,6 @@
 // ui/src/dialogs/ErrorDialog.tsx
 
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "../components/icons";
 import { useTranslation } from "react-i18next";
 import { iconXl } from "../styles/spacing";
 import Dialog, { DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../components/Dialog";

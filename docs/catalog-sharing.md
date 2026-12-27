@@ -297,7 +297,7 @@ asserts no two names resolve to one glyph and that no state wears a transfer gly
 is the only check that can see through a lucide alias.
 
 Import through the vocabulary (`import * as ShareIcon from ".../catalogIcons"`), not
-from lucide directly. The exports are deliberately *not* tree-shaken — the file records
+from `components/icons` directly. The exports are deliberately *not* tree-shaken — the file records
 the measurement and the trade.
 
 ### Keeping the cached status fresh

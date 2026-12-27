@@ -4,7 +4,7 @@
 // prefix (in the "dialogs" namespace) so each consent category — crash reports,
 // usage analytics, … — is a one-line render rather than a duplicated file.
 
-import type { LucideIcon } from "lucide-react";
+import type { Glyph } from "../components/icons";
 import { Trans, useTranslation } from "react-i18next";
 import { iconXl } from "../styles/spacing";
 import Dialog, { DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../components/Dialog";
@@ -15,7 +15,7 @@ export interface ConsentDialogProps {
   isOpen: boolean;
   onAccept: () => void;
   onDecline: () => void;
-  icon: LucideIcon;
+  icon: Glyph;
   /** Key prefix in the "dialogs" i18n namespace, e.g. "telemetryConsent". */
   i18nKey: string;
 }

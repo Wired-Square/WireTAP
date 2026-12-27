@@ -23,7 +23,7 @@ import {
   ShieldAlert,
   Trash2,
   X,
-} from "lucide-react";
+} from "../../../components/icons";
 
 import {
   FLASHER_PROGRESS_EVENT,

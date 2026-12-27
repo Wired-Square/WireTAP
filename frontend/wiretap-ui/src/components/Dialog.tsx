@@ -14,7 +14,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { X } from "lucide-react";
+import { X } from "./icons";
 import { IconButton } from "./Button";
 import { useDismiss } from "./dismiss";
 import { rememberFocus, trapTab } from "./behaviour/focus";

@@ -4,7 +4,7 @@
 // frame tables and the terminal.
 
 import type { ReactNode } from "react";
-import { Check } from "lucide-react";
+import { Check } from "./icons";
 import { Menu, MenuItem, MenuSeparator } from "./Menu";
 
 export interface ContextMenuItem {

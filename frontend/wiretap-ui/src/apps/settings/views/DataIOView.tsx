@@ -1,6 +1,6 @@
 // ui/src/apps/settings/views/DataIOView.tsx
 
-import { Cable, Plus, Copy, Edit2, Trash2, Star, Save, BookOpen } from "lucide-react";
+import { Cable, Plus, Copy, Edit2, Trash2, Star, Save, BookOpen } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { iconMd } from "../../../styles/spacing";
 import type { IOProfile } from "../stores/settingsStore";

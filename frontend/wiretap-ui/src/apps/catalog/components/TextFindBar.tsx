@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { X, ChevronUp, ChevronDown } from "lucide-react";
+import { X, ChevronUp, ChevronDown } from "../../../components/icons";
 import { iconMd } from "../../../styles/spacing";
 import { borderDivider } from "../../../styles";
 import { useCatalogEditorStore } from "../../../stores/catalogEditorStore";

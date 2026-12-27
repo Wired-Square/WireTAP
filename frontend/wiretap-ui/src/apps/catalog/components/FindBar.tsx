@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Search, ChevronUp, ChevronDown } from "lucide-react";
+import { Search, ChevronUp, ChevronDown } from "../../../components/icons";
 import { iconSm } from "../../../styles/spacing";
 import { useCatalogEditorStore } from "../../../stores/catalogEditorStore";
 import type { TomlNode } from "../types";

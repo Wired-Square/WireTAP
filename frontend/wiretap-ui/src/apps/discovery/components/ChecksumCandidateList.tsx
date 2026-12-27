@@ -7,7 +7,7 @@
 // actually has (position, length, endianness, calculation range).
 
 import { useTranslation } from "react-i18next";
-import { Check } from "lucide-react";
+import { Check } from "../../../components/icons";
 import type { ChecksumCandidate } from "../../../api/checksums";
 import { getAlgorithmInfo } from "../../../utils/analysis/checksums";
 import { flexRowGap2, iconXs } from "../../../styles/spacing";

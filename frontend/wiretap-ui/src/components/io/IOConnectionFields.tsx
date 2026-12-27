@@ -10,7 +10,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronRight, RefreshCw } from "../icons";
 import { iconMd, iconXs, flexRowGap2 } from "../../styles/spacing";
 import {
   h3,

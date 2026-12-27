@@ -1,7 +1,7 @@
 // ui/src/apps/catalog/views/GenericChildrenView.tsx
 
 import { useTranslation } from "react-i18next";
-import { Trash2 } from "lucide-react";
+import { Trash2 } from "../../../components/icons";
 import { iconMd } from "../../../styles/spacing";
 import { caption, bgSurface, sectionHeaderText, hoverLight, emptyStateText } from "../../../styles";
 import type { TomlNode } from "../types";

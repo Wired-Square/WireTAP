@@ -16,7 +16,7 @@ import {
   Check,
   Minus,
   Plus,
-} from "lucide-react";
+} from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import AppTopBar from "../../../components/AppTopBar";
 import SerialPortPicker, {

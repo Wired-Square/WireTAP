@@ -7,7 +7,7 @@
 // "start from stopped" state, so it keeps its own button and shares only the
 // styling: a small tonal Button, danger while polling, success while stopped.
 
-import { Play, Square } from "lucide-react";
+import { Play, Square } from "../icons";
 import { useTranslation } from "react-i18next";
 import { Button } from "../Button";
 

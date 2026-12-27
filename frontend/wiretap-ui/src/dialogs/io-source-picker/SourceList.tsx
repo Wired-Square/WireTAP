@@ -1,7 +1,7 @@
 // ui/src/dialogs/io-source-picker/SourceList.tsx
 
 import { useTranslation } from "react-i18next";
-import { Bookmark, Wifi, Database, FolderOpen, GitMerge, Radio, Play, Lock, Plus, Pencil, Trash2 } from "lucide-react";
+import { Bookmark, Wifi, Database, FolderOpen, GitMerge, Radio, Play, Lock, Plus, Pencil, Trash2 } from "../../components/icons";
 import type { IOProfile } from "../../hooks/useSettings";
 import type { ActiveSessionInfo, IOStateType, ProfileUsageInfo } from "../../api/io";
 import { CSV_EXTERNAL_ID } from "./utils";

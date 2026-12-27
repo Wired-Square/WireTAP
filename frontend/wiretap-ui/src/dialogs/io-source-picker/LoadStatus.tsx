@@ -1,7 +1,7 @@
 // ui/src/dialogs/io-source-picker/LoadStatus.tsx
 
 import { useTranslation } from "react-i18next";
-import { Loader2, Square } from "lucide-react";
+import { Loader2, Square } from "../../components/icons";
 import { iconXs } from "../../styles/spacing";
 import { Button } from "../../components/Button";
 import { Alert } from "../../components/Alert";

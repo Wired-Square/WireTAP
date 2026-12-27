@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Settings } from "lucide-react";
+import { Settings } from "../../../components/icons";
 import Dialog, { DialogBody, DialogFooter } from "../../../components/Dialog";
 import { useCatalogEditorStore } from "../../../stores/catalogEditorStore";
 import { hasFrames } from "../model";

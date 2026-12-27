@@ -3,7 +3,7 @@
 // Shared protocol badge showing streaming status, protocol label and an
 // optional recorded indicator. Used in Decoder, Discovery, and Transmit top bars.
 
-import { History } from "lucide-react";
+import { History } from "./icons";
 import { useTranslation } from "react-i18next";
 import { iconXs } from "../styles/spacing";
 import { Badge } from "./Badge";

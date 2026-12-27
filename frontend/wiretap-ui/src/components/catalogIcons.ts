@@ -52,8 +52,8 @@ import {
   Trash2,
   TriangleAlert,
   Unlink,
-  type LucideIcon,
-} from "lucide-react";
+  type Glyph,
+} from "./icons";
 import type { CatalogSyncStatus } from "../api/catalogShare";
 import type { BadgeTone } from "./Badge";
 import {
@@ -73,7 +73,7 @@ import {
  */
 export const SYNC_STATUS_DRESS: Record<
   CatalogSyncStatus,
-  { Icon: LucideIcon; tone: string; badge: BadgeTone }
+  { Icon: Glyph; tone: string; badge: BadgeTone }
 > = {
   localOnly: { Icon: HardDrive, tone: textMuted, badge: "neutral" },
   inSync: { Icon: CircleCheck, tone: textSuccess, badge: "success" },
@@ -103,40 +103,40 @@ export const SYNC_STATUS_DRESS: Record<
  * prefix is worth more than the kilobyte. Revisit if this ever ships over a network.
  */
 // ── Transfer. Clouds, paired by direction. ──────────────────────────────────
-export const Push: LucideIcon = CloudUpload;
+export const Push: Glyph = CloudUpload;
 /** Take upstream bytes — pulling, and applying a reviewed update. */
-export const Pull: LucideIcon = CloudDownload;
+export const Pull: Glyph = CloudDownload;
 /** Poll for upstream movement. Writes nothing, so it is not a transfer. */
-export const CheckUpdates: LucideIcon = RefreshCw;
+export const CheckUpdates: Glyph = RefreshCw;
 /** Open the upstream change for review. Same glyph as the push dialog's tab. */
-export const Diff: LucideIcon = FileDiff;
+export const Diff: Glyph = FileDiff;
 
 // ── Repository objects. Git marks. ──────────────────────────────────────────
-export const Repository: LucideIcon = FolderGit2;
+export const Repository: Glyph = FolderGit2;
 /** A branch or ref. Only this — not a stand-in for the repository. */
-export const Branch: LucideIcon = GitBranch;
-export const PullRequest: LucideIcon = GitPullRequestArrow;
-export const RevealClone: LucideIcon = FolderOpen;
-export const GitHub: LucideIcon = Github;
+export const Branch: Glyph = GitBranch;
+export const PullRequest: Glyph = GitPullRequestArrow;
+export const RevealClone: Glyph = FolderOpen;
+export const GitHub: Glyph = Github;
 
 // ── Catalogue actions. ──────────────────────────────────────────────────────
-export const NewCatalog: LucideIcon = FilePlus;
-export const ImportCatalog: LucideIcon = Import;
-export const Edit: LucideIcon = Pencil;
-export const Duplicate: LucideIcon = Copy;
-export const Delete: LucideIcon = Trash2;
+export const NewCatalog: Glyph = FilePlus;
+export const ImportCatalog: Glyph = Import;
+export const Edit: Glyph = Pencil;
+export const Duplicate: Glyph = Copy;
+export const Delete: Glyph = Trash2;
 /**
  * Adopt a file already upstream as this catalogue's provenance. Writes nothing and
  * moves no bytes, so it is deliberately not a cloud — it is the exact inverse of
  * `Forget`, and wears the inverse glyph.
  */
-export const Link: LucideIcon = LinkIcon;
+export const Link: Glyph = LinkIcon;
 /** Stop tracking a catalogue's git provenance. The file itself is untouched. */
-export const Forget: LucideIcon = Unlink;
-export const Properties: LucideIcon = Info;
+export const Forget: Glyph = Unlink;
+export const Properties: Glyph = Info;
 /** Keep a repository in the saved list. Distinct from `Favourite`, which marks
  *  which saved repository is the publish default — one glyph cannot be both. */
-export const SaveRepository: LucideIcon = Bookmark;
+export const SaveRepository: Glyph = Bookmark;
 /**
  * The publish default.
  *
@@ -144,22 +144,22 @@ export const SaveRepository: LucideIcon = Bookmark;
  * with a literal `"★"` because it renders inside a native `<option>`, which can
  * hold text and nothing else. Do not "fix" it to this component.
  */
-export const Favourite: LucideIcon = Star;
+export const Favourite: Glyph = Star;
 
 // ── Feedback. One glyph per meaning. ────────────────────────────────────────
 /**
  * Every alert, at every severity — tone already carries how bad it is, and a
  * per-site icon prop is precisely how four glyphs accumulated for one job.
  */
-export const Alert: LucideIcon = TriangleAlert;
+export const Alert: Glyph = TriangleAlert;
 /**
  * A security finding, which is a section of its own rather than an alert box. The
  * one deliberate exception to `Alert`: the shield carries meaning the triangle
  * does not.
  */
-export const Secret: LucideIcon = ShieldAlert;
-export const Success: LucideIcon = CircleCheck;
-export const Busy: LucideIcon = LoaderCircle;
+export const Secret: Glyph = ShieldAlert;
+export const Success: Glyph = CircleCheck;
+export const Busy: Glyph = LoaderCircle;
 /** Frames that would put traffic on a live bus. */
-export const TransmitRisk: LucideIcon = Radio;
+export const TransmitRisk: Glyph = Radio;
 

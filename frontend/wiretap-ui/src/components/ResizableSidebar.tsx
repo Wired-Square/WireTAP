@@ -1,7 +1,7 @@
 // ui/src/components/ResizableSidebar.tsx
 
 import { useState, useRef, useCallback, useEffect, type ReactNode } from "react";
-import { PanelLeftClose, PanelLeft } from "lucide-react";
+import { PanelLeftClose, PanelLeft } from "./icons";
 import { useTranslation } from "react-i18next";
 import { iconMd } from "../styles/spacing";
 import {

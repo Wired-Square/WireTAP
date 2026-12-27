@@ -1,7 +1,7 @@
 // ui/src/apps/catalog/views/EmptySelectionView.tsx
 
 import { useTranslation } from "react-i18next";
-import { FileText } from "lucide-react";
+import { FileText } from "../../../components/icons";
 import { textMuted } from "../../../styles/colourTokens";
 import { iconXl } from "../../../styles/spacing";
 import { emptyStateContainer, emptyStateText, emptyStateHeading, emptyStateDescription } from "../../../styles/typography";

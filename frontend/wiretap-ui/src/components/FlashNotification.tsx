@@ -3,7 +3,7 @@
 // classes in styles/components.css.
 
 import { useEffect } from "react";
-import { X } from "lucide-react";
+import { X } from "./icons";
 import { IconButton } from "./Button";
 import { Alert } from "./Alert";
 import { primitiveString } from "./strings";

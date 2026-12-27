@@ -5,7 +5,7 @@
 // General/Captures/Privacy views.
 
 import type { ReactNode } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "../../../../components/icons";
 import { labelDefault, helpText, textWarning } from "../../../../styles";
 import { Checkbox } from "../../../../components/forms";
 

@@ -3,7 +3,7 @@
 // Replay tab: shows active replay progress banners and the replay lifecycle log.
 
 import { useMemo } from "react";
-import { Check, X, Play, StopCircle, Trash2, RefreshCw } from "lucide-react";
+import { Check, X, Play, StopCircle, Trash2, RefreshCw } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { useTransmitStore, replaysInSession } from "../../../stores/transmitStore";
 import type { ReplayLogEntry } from "../../../stores/transmitStore";

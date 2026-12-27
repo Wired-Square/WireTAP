@@ -12,7 +12,7 @@
 
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "../components/icons";
 import Dialog, { DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../components/Dialog";
 import IOConnectionFields from "../components/io/IOConnectionFields";
 import { useConnectionProbe, usePlatformInfo } from "../components/io/useConnectionProbe";

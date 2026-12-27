@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { X, ChevronUp, ChevronDown, Loader } from "lucide-react";
+import { X, ChevronUp, ChevronDown, Loader } from "../../../components/icons";
 import { iconMd, iconXs } from "../../../styles/spacing";
 import { borderDivider } from "../../../styles";
 import { IconButton } from "../../../components/Button";

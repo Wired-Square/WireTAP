@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, FileText, Database, FileCode, BookOpen } from "lucide-react";
+import { Download, FileText, Database, FileCode, BookOpen } from "../../../components/icons";
 import { iconMd, iconLg } from "../../../styles/spacing";
 import { caption, sectionHeaderText } from "../../../styles/typography";
 import { cardClass } from "../../../components/Card";

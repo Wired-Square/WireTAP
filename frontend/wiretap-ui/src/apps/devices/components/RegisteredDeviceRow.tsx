@@ -6,7 +6,7 @@
 // shows identity + stored host/ports + resolution mode, and offers connect
 // and remove actions.
 
-import { Globe, Trash2 } from "lucide-react";
+import { Globe, Trash2 } from "../../../components/icons";
 import { useTranslation } from "react-i18next";
 import { textPrimary, textSecondary } from "../../../styles";
 import { iconMd, gapSmall } from "../../../styles/spacing";

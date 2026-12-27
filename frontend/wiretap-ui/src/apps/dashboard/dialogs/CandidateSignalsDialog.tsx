@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Sparkles, ChevronRight } from "lucide-react";
+import { Sparkles, ChevronRight } from "../../../components/icons";
 import { iconSm } from "../../../styles/spacing";
 import Dialog, { DialogBody } from "../../../components/Dialog";
 import { useDashboardStore } from "../../../stores/dashboardStore";

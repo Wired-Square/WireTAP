@@ -6,7 +6,7 @@
 // the editor's diff view uses rather than shipping the files here to be sent back.
 // That is what makes this tab affordable: it costs a blob read, not a request.
 
-import { History } from "lucide-react";
+import { History } from "../../../../components/icons";
 import * as ShareIcon from "../../../../components/catalogIcons";
 import DiffView from "../../views/DiffView";
 import { SecondaryButton } from "../../../../components/forms";

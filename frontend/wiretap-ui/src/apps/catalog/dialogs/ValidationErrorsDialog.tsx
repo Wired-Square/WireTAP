@@ -1,6 +1,6 @@
 // ui/src/apps/catalog/dialogs/ValidationErrorsDialog.tsx
 
-import { AlertTriangle, CheckCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle } from "../../../components/icons";
 import { iconXl } from "../../../styles/spacing";
 import Dialog, { DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../../../components/Dialog";
 import { useTranslation } from "react-i18next";

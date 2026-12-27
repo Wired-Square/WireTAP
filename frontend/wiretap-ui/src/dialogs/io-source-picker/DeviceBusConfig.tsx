@@ -5,7 +5,7 @@
 // Also supports protocol selection when used in profile settings.
 
 import { useTranslation } from "react-i18next";
-import { Loader2, AlertCircle, Bus, Lock } from "lucide-react";
+import { Loader2, AlertCircle, Bus, Lock } from "../../components/icons";
 import { iconMd, iconXs } from "../../styles/spacing";
 import { caption, sectionHeaderText } from "../../styles/typography";
 import type { GvretDeviceInfo, BusMapping, Protocol } from "../../api/io";

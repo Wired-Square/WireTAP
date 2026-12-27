@@ -4,7 +4,7 @@
 
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Globe, X } from "lucide-react";
+import { Globe, X } from "./icons";
 import { caption } from "../styles/typography";
 import { getLocalTimezoneAbbr, convertDatetimeLocal, utcToLocal } from "../utils/timezone";
 import { useSettingsStore } from "../apps/settings/stores/settingsStore";
