@@ -199,14 +199,6 @@ pub struct SignalDescriptor {
     pub iface_type: u8,
 }
 
-#[derive(Debug, Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct SignalReadResult {
-    pub signal_id: u16,
-    pub value: u64,
-    pub value_len: u8,
-}
-
 // ============================================================================
 // Signal Tauri Commands
 // ============================================================================
@@ -329,29 +321,6 @@ pub async fn framelink_write_signal(
     }
 
     Ok(())
-}
-
-/// Read a single device signal value.
-#[tauri::command(rename_all = "snake_case")]
-pub async fn framelink_read_signal(
-    device_id: String,
-    signal_id: u16,
-    timeout: Option<f64>,
-) -> Result<SignalReadResult, String> {
-    let timeout_sec = timeout.unwrap_or(5.0);
-    let conn = shared::get_connection(&device_id, timeout_sec).await?;
-    let read_payload = dsig::build_read_request(signal_id);
-    let frame = conn.session
-        .request(MSG_DSIG_READ, FLAG_ACK_REQ, &read_payload)
-        .await
-        .map_err(|e| Chain::new(&e).to_string())?;
-    let sv = dsig::parse_read_response(&frame.payload)
-        .map_err(|e| format!("Failed to parse signal read: {}", e))?;
-    Ok(SignalReadResult {
-        signal_id: sv.signal_id,
-        value: sv.value,
-        value_len: sv.value_len,
-    })
 }
 
 /// Fallback signal metadata derived from the tuple when no board def supplies

@@ -97,7 +97,6 @@ fn render() -> BTreeMap<PathBuf, String> {
     r.visit::<crate::io::modbus_tcp::scanner::FcProbeEntry>();
     r.visit::<crate::io::modbus_tcp::scanner::ScanCompletePayload>();
     r.visit::<crate::io::modbus_tcp::scanner::ScanProgressPayload>();
-    r.visit::<crate::io::post_session::SourceInfo>();
     r.visit::<crate::io::post_session::StreamEndedInfo>();
     r.visit::<crate::io::probe::DeviceProbeResult>();
     r.visit::<crate::captures::BytesTailResponse>();
@@ -173,9 +172,7 @@ fn render() -> BTreeMap<PathBuf, String> {
     r.visit::<crate::transmit_queue::QueueRowEdit>();
     r.visit::<crate::transmit_queue::TransmitQueue>();
     r.visit::<crate::io::framelink::FrameLinkProbeResult>();
-    r.visit::<crate::io::framelink::SignalReadResult>();
     r.visit::<crate::io::framelink::rules::BridgeDescriptor>();
-    r.visit::<crate::io::framelink::rules::DeviceSignalDescriptor>();
     r.visit::<crate::io::framelink::rules::FrameDefDescriptor>();
     r.visit::<crate::io::framelink::rules::GeneratorDescriptor>();
     r.visit::<crate::io::framelink::rules::TransformerDescriptor>();

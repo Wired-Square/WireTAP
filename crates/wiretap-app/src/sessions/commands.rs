@@ -2,16 +2,15 @@ use crate::{
     capture_store,
     io::{
         self,
-        create_session, destroy_session, get_session_capabilities, get_session_joiner_count, get_session_state,
-        get_session_subscribers, list_sessions, pause_session,
+        create_session, destroy_session, get_session_capabilities,
+        list_sessions, pause_session,
         reconfigure_session, reinitialize_session_if_safe, resume_session,
         resume_session_fresh, seek_session, seek_session_by_frame, set_subscriber_active, start_session, stop_session,
         stop_and_switch_to_capture, suspend_session, switch_to_capture_replay, transmit_frame, unregister_subscriber,
         evict_session_subscriber, leave_session_to_capture, add_source_to_session, remove_source_from_session, update_source_bus_mappings, set_source_polling, get_session_next_output_bus,
         update_session_direction, update_session_speed, update_session_time_range, ActiveSessionInfo, IOCapabilities, IOState,
-        SubscriberInfo, ReinitializeResult, CaptureSource, step_frame, StepResult,
+        ReinitializeResult, CaptureSource, step_frame, StepResult,
         BusMapping, Protocol, TemporalMode,
-        GvretDeviceInfo,
         probe::DeviceProbeResult,
         ModbusRangeSpec, PollGroup,
         CanTransmitFrame, IoFailure, TransmitResult,
@@ -98,12 +97,6 @@ pub fn get_supported_protocols() -> HashMap<String, Vec<Protocol>> {
         .collect()
 }
 
-/// Get the state of a reader session
-#[tauri::command(rename_all = "snake_case")]
-pub async fn get_reader_session_state(session_id: String) -> Result<Option<IOState>, String> {
-    Ok(get_session_state(&session_id).await)
-}
-
 /// The session log after `after_id`, oldest first.
 #[tauri::command(rename_all = "snake_case")]
 pub fn get_session_log(after_id: Option<u64>) -> Vec<SessionLogEntry> {
@@ -128,12 +121,6 @@ pub async fn get_reader_session_capabilities(
     session_id: String,
 ) -> Result<Option<IOCapabilities>, String> {
     Ok(get_session_capabilities(&session_id).await)
-}
-
-/// Get the joiner count for a reader session
-#[tauri::command(rename_all = "snake_case")]
-pub async fn get_reader_session_joiner_count(session_id: String) -> Result<usize, String> {
-    Ok(get_session_joiner_count(&session_id).await)
 }
 
 /// Start a reader session
@@ -202,16 +189,6 @@ pub async fn resume_reader_session_fresh(session_id: String) -> Result<IOState, 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn update_reader_speed(session_id: String, speed: f64) -> Result<(), String> {
     update_session_speed(&session_id, speed).await
-}
-
-/// Enable or disable traffic generation for a virtual device session
-#[tauri::command(rename_all = "snake_case")]
-pub async fn set_virtual_traffic_enabled(
-    session_id: String,
-    enabled: bool,
-) -> Result<(), String> {
-    use crate::io::set_session_traffic_enabled;
-    set_session_traffic_enabled(&session_id, enabled).await
 }
 
 /// Enable or disable signal generator for a specific bus
@@ -407,13 +384,6 @@ pub async fn unregister_session_subscriber(
     unregister_subscriber(&session_id, &subscriber_id).await
 }
 
-/// Get all listeners for a session.
-/// Useful for debugging and for the frontend to understand session state.
-#[tauri::command(rename_all = "snake_case")]
-pub async fn get_session_subscriber_list(session_id: String) -> Result<Vec<SubscriberInfo>, String> {
-    get_session_subscribers(&session_id).await
-}
-
 // ============================================================================
 // Open-app registry (cross-window roster of session-aware app instances)
 // ============================================================================
@@ -435,12 +405,6 @@ pub async fn unregister_open_app(instance_id: String) {
 #[tauri::command(rename_all = "snake_case")]
 pub fn list_open_apps() -> Vec<crate::io::AppInstanceInfo> {
     crate::io::list_open_apps()
-}
-
-/// Remove all app instances owned by a window (called when a window is closing).
-#[tauri::command(rename_all = "snake_case")]
-pub async fn prune_window_apps(window_label: String) {
-    crate::io::prune_window_sessions(&window_label).await;
 }
 
 /// Evict a listener from a session, giving it a copy of the current capture.
@@ -586,18 +550,6 @@ pub async fn set_session_subscriber_active(
     set_subscriber_active(&session_id, &subscriber_id, is_active).await
 }
 
-/// Probe a GVRET device to discover its capabilities (number of buses, etc.)
-///
-/// This loads the profile from settings, connects to the device, queries it,
-/// and returns device information. The connection is closed after probing.
-#[tauri::command(rename_all = "snake_case")]
-pub async fn probe_gvret_device(
-    app: tauri::AppHandle,
-    profile_id: String,
-) -> Result<GvretDeviceInfo, String> {
-    io::probe::probe_gvret_device(&profile_id, load_settings(app)).await
-}
-
 /// Probe any real-time device to check if it's online and healthy.
 ///
 /// This loads the profile from settings, connects to the device, queries it,
@@ -730,22 +682,6 @@ pub fn modbus_polls_from_ranges(spec: ModbusRangeSpec) -> Result<Vec<PollGroup>,
 // ============================================================================
 // Signal-then-fetch query commands
 // ============================================================================
-
-#[tauri::command(rename_all = "snake_case")]
-pub fn get_stream_ended_info(session_id: String) -> Option<io::post_session::StreamEndedInfo> {
-    io::post_session::get_stream_ended(&session_id)
-}
-
-#[tauri::command(rename_all = "snake_case")]
-pub fn get_session_error(session_id: String) -> Option<String> {
-    io::post_session::get_error(&session_id)
-        .or_else(|| io::get_startup_error(&session_id))
-}
-
-#[tauri::command(rename_all = "snake_case")]
-pub fn get_session_sources(session_id: String) -> Vec<io::post_session::SourceInfo> {
-    io::post_session::get_sources(&session_id)
-}
 
 #[tauri::command(rename_all = "snake_case")]
 pub fn get_orphaned_capture_ids(session_id: String) -> Vec<String> {

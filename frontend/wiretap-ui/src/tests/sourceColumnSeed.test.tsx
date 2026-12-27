@@ -9,7 +9,7 @@ let addressed = true;
 let captureId = "cap_a";
 const metadata = () => ({ id: captureId, kind: "frames", name: "serial", count: 2, start_time_us: 0, end_time_us: 1, persistent: true });
 const invoke = vi.fn(async (cmd: string): Promise<unknown> => {
-  if (cmd === "get_capture_metadata" || cmd === "get_capture_metadata_by_id") return metadata();
+  if (cmd === "get_capture_metadata") return metadata();
   if (cmd === "get_capture_frame_info")
     return [
       { protocol: "serial", frame_id: 1, max_dlc: 8, bus: 0, is_extended: false, has_dlc_mismatch: false, has_source_address: false },

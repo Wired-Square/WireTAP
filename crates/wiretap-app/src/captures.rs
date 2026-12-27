@@ -105,17 +105,6 @@ pub async fn get_line_byte_time_us(app: AppHandle, profile_id: Option<String>, b
     line_byte_time_us(line, baud)
 }
 
-async fn bytes_page(capture_id: &str, offset: usize, limit: usize, chunk_gap_us: Option<u64>) -> Result<PaginatedBytesResponse, String> {
-    let (bytes, total_count) = capture_store::get_capture_bytes_paginated(capture_id, offset, limit).await?;
-    Ok(PaginatedBytesResponse {
-        chunk_starts: chunk_starts(&bytes, chunk_gap_us),
-        bytes,
-        total_count,
-        offset,
-        limit,
-    })
-}
-
 // ============================================================================
 // CSV Import Commands
 // ============================================================================
@@ -434,35 +423,6 @@ pub async fn get_capture_metadata(capture_id: String) -> Result<Option<CaptureMe
     Ok(capture_store::get_capture_metadata(&capture_id))
 }
 
-/// Get all frames from a capture
-#[tauri::command(rename_all = "snake_case")]
-pub async fn get_capture_frames(capture_id: String) -> Result<Vec<FrameMessage>, String> {
-    all_frames(capture_id).await
-}
-
-async fn all_frames(capture_id: String) -> Result<Vec<FrameMessage>, String> {
-    capture_store::get_capture_frames(&capture_id)
-        .await?
-        .ok_or_else(|| format!("Capture '{}' not found or is not a frame capture", capture_id))
-}
-
-/// Get a page of frames from a capture (for large datasets)
-#[tauri::command(rename_all = "snake_case")]
-pub async fn get_capture_frames_paginated(
-    capture_id: String,
-    offset: usize,
-    limit: usize,
-) -> Result<PaginatedFramesResponse, String> {
-    let (frames, capture_indices, total_count) = capture_store::get_capture_frames_paginated(&capture_id, offset, limit).await?;
-    Ok(PaginatedFramesResponse {
-        frames,
-        total_count,
-        offset,
-        limit,
-        capture_indices,
-    })
-}
-
 /// Get a page of frames from a capture, filtered by selected frames
 #[tauri::command(rename_all = "snake_case")]
 pub async fn get_capture_frames_paginated_filtered(
@@ -534,18 +494,6 @@ pub async fn clear_capture(capture_id: String) -> Result<(), String> {
     capture_store::clear_capture(&capture_id)
 }
 
-/// Get metadata for a specific capture by ID
-#[tauri::command(rename_all = "snake_case")]
-pub async fn get_capture_metadata_by_id(capture_id: String) -> Result<Option<CaptureMetadata>, String> {
-    Ok(capture_store::get_capture_metadata(&capture_id))
-}
-
-/// Get frames from a specific capture by ID
-#[tauri::command(rename_all = "snake_case")]
-pub async fn get_capture_frames_by_id(capture_id: String) -> Result<Vec<FrameMessage>, String> {
-    all_frames(capture_id).await
-}
-
 /// Get the newest frame per identity from a specific capture by ID
 #[tauri::command(rename_all = "snake_case")]
 pub async fn get_capture_latest_frames(capture_id: String) -> Result<Vec<FrameMessage>, String> {
@@ -554,35 +502,10 @@ pub async fn get_capture_latest_frames(capture_id: String) -> Result<Vec<FrameMe
         .ok_or_else(|| format!("Capture '{}' not found or is not a frame capture", capture_id))
 }
 
-/// Get raw bytes from a specific capture by ID
-#[tauri::command(rename_all = "snake_case")]
-pub async fn get_capture_bytes_by_id(capture_id: String) -> Result<Vec<TimestampedByte>, String> {
-    capture_store::get_capture_bytes(&capture_id)
-        .await?
-        .ok_or_else(|| format!("Capture '{}' not found or is not a byte capture", capture_id))
-}
-
 /// Mark a capture as active (being rendered by a UI panel)
 #[tauri::command(rename_all = "snake_case")]
 pub async fn set_active_capture(capture_id: String) -> Result<(), String> {
     capture_store::mark_capture_active(&capture_id)
-}
-
-/// Get a page of frames from a specific capture by ID
-#[tauri::command(rename_all = "snake_case")]
-pub async fn get_capture_frames_paginated_by_id(
-    capture_id: String,
-    offset: usize,
-    limit: usize,
-) -> Result<PaginatedFramesResponse, String> {
-    let (frames, capture_indices, total_count) = capture_store::get_capture_frames_paginated(&capture_id, offset, limit).await?;
-    Ok(PaginatedFramesResponse {
-        frames,
-        total_count,
-        offset,
-        limit,
-        capture_indices,
-    })
 }
 
 // ============================================================================
@@ -597,23 +520,14 @@ pub async fn get_capture_bytes_paginated(
     limit: usize,
     chunk_gap_us: Option<u64>,
 ) -> Result<PaginatedBytesResponse, String> {
-    bytes_page(&capture_id, offset, limit, chunk_gap_us).await
-}
-
-/// Get the total byte count from a capture
-#[tauri::command(rename_all = "snake_case")]
-pub async fn get_capture_bytes_count(capture_id: String) -> Result<usize, String> {
-    Ok(capture_store::get_capture_count(&capture_id))
-}
-
-/// Get bytes from a specific capture by ID with pagination
-#[tauri::command(rename_all = "snake_case")]
-pub async fn get_capture_bytes_paginated_by_id(
-    capture_id: String,
-    offset: usize,
-    limit: usize,
-) -> Result<PaginatedBytesResponse, String> {
-    bytes_page(&capture_id, offset, limit, None).await
+    let (bytes, total_count) = capture_store::get_capture_bytes_paginated(&capture_id, offset, limit).await?;
+    Ok(PaginatedBytesResponse {
+        chunk_starts: chunk_starts(&bytes, chunk_gap_us),
+        bytes,
+        total_count,
+        offset,
+        limit,
+    })
 }
 
 /// Find the byte offset at or after the given timestamp in a byte capture.

@@ -20,7 +20,7 @@ const invoke = vi.fn(async (cmd: string, args?: Record<string, unknown>) => {
     return { session_id: request.session_id, ...(await reply(request)) };
   }
   if (cmd === "unregister_session_subscriber") return 0;
-  if (cmd === "get_capture_metadata_by_id") return captureMetadata;
+  if (cmd === "get_capture_metadata") return captureMetadata;
   return null;
 });
 vi.mock("@tauri-apps/api/core", () => ({ invoke, Channel: class {} }));

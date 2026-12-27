@@ -258,22 +258,6 @@ pub fn delete(key: &str) -> Result<bool, String> {
     Ok(existed)
 }
 
-/// Check if a key exists
-pub fn has(key: &str) -> bool {
-    STORE_MANAGER
-        .read()
-        .map(|m| m.data.entries.contains_key(key))
-        .unwrap_or(false)
-}
-
-/// Get all keys in the store
-pub fn keys() -> Vec<String> {
-    STORE_MANAGER
-        .read()
-        .map(|m| m.data.entries.keys().cloned().collect())
-        .unwrap_or_default()
-}
-
 /// Force an immediate save (useful before app shutdown)
 pub fn flush() -> Result<(), String> {
     save_to_disk_internal()
@@ -313,18 +297,6 @@ pub fn store_delete(app: AppHandle, key: String) -> Result<bool, String> {
     Ok(existed)
 }
 
-/// Check if a key exists in the store
-#[tauri::command]
-pub fn store_has(key: String) -> bool {
-    has(&key)
-}
-
-/// Get all keys in the store
-#[tauri::command]
-pub fn store_keys() -> Vec<String> {
-    keys()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -340,7 +312,7 @@ mod tests {
 
         initialise_at(path.clone()).unwrap();
         assert_eq!(get("kept"), Some(json!(1)));
-        assert!(!has("favorites.timeRanges"));
+        assert_eq!(get("favorites.timeRanges"), None);
         assert_eq!(get("selectionSets.all"), Some(json!(["a"])));
 
         set("added", json!("x")).unwrap();

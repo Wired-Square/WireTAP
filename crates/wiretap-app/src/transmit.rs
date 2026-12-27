@@ -131,12 +131,6 @@ pub async fn io_transmit_serial(
     result
 }
 
-/// Get IO session capabilities (includes transmit capabilities)
-#[tauri::command]
-pub async fn get_io_session_capabilities(session_id: String) -> Result<Option<IOCapabilities>, String> {
-    Ok(io::get_session_capabilities(&session_id).await)
-}
-
 /// Change serial framing on a running session in place (no device reconnect).
 /// Used by the Decoder when a serial catalogue is selected mid-stream so the
 /// source starts SLIP-framing without a re-watch. Returns the updated capabilities.

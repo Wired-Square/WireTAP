@@ -109,7 +109,6 @@ impl RecordedSourceState {
     }
 
     /// Get session ID reference.
-    #[allow(dead_code)] // Used by IOSource trait implementations
     pub fn session_id(&self) -> &str {
         &self.session_id
     }

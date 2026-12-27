@@ -10,7 +10,7 @@
 //   Extended: T<ID:8hex><DLC:1hex><DATA:2hex*DLC>\r
 //   RTR:      r<ID:3hex><DLC:1hex>\r / R<ID:8hex><DLC:1hex>\r
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
@@ -28,66 +28,6 @@ use crate::io::serial::utils::probe_serial_presence;
 use crate::io::types::SourceMessage;
 use crate::io::IoFailure;
 use crate::settings::IOProfile;
-
-// ============================================================================
-// Types and Configuration
-// ============================================================================
-
-/// slcan reader configuration
-#[allow(unused)]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct SlcanConfig {
-    /// Serial port path (e.g., "/dev/cu.usbmodem1101", "COM3")
-    pub port: String,
-    /// Serial baud rate (typically 115200 for CANable)
-    pub baud_rate: u32,
-    /// CAN bus bitrate in bits/second (e.g., 500000 for 500 Kbit/s)
-    pub bitrate: u32,
-    /// Silent mode (M1) - does not ACK frames or participate in bus arbitration
-    pub silent_mode: bool,
-    /// Maximum number of frames to read (None = unlimited)
-    pub limit: Option<i64>,
-    /// Display name for the reader (used in capture names)
-    pub display_name: Option<String>,
-    /// Data bits (5, 6, 7, 8) - defaults to 8
-    #[serde(default = "default_data_bits")]
-    pub data_bits: u8,
-    /// Stop bits (1, 2) - defaults to 1
-    #[serde(default = "default_stop_bits")]
-    pub stop_bits: u8,
-    /// Parity ("none", "odd", "even") - defaults to "none"
-    #[serde(default = "default_parity")]
-    pub parity: String,
-    /// Bus number override - assigns a specific bus number to all frames from this device.
-    /// Used for multi-bus capture where multiple single-bus devices are combined.
-    /// If None, defaults to bus 0.
-    #[serde(default)]
-    pub bus_override: Option<u8>,
-    /// Enable CAN FD mode (ELMUE firmware extension).
-    /// Sends a Y command for data phase bitrate, which implicitly enables FD.
-    #[serde(default)]
-    pub enable_fd: bool,
-    /// CAN FD data phase bitrate in bits/second (default 2 Mbit/s)
-    #[serde(default = "default_data_bitrate")]
-    pub data_bitrate: u32,
-}
-
-#[allow(dead_code)]
-fn default_data_bits() -> u8 {
-    8
-}
-#[allow(dead_code)]
-fn default_stop_bits() -> u8 {
-    1
-}
-#[allow(dead_code)]
-fn default_parity() -> String {
-    "none".to_string()
-}
-#[allow(dead_code)]
-fn default_data_bitrate() -> u32 {
-    2_000_000
-}
 
 // ============================================================================
 // Device Probing

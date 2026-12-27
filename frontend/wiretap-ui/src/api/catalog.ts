@@ -222,11 +222,6 @@ export async function attachCatalog(
   return await wsTransport.command("catalog.attach", { session_id: sessionId, content, path, subscriber });
 }
 
-/** Detach a session's catalogue (the decoded stream stops). */
-export async function detachCatalog(sessionId: string): Promise<void> {
-  await wsTransport.command("catalog.detach", { session_id: sessionId });
-}
-
 /** Import a DBC file to catalogue TOML via the crate (over the WebSocket). */
 export async function importDbcWs(content: string): Promise<string> {
   return await wsTransport.command<string>("catalog.import_dbc", { content });

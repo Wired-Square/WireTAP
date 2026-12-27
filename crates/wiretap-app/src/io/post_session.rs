@@ -50,19 +50,9 @@ impl StreamEndReason {
     }
 }
 
-/// Connected source info for a session.
-#[derive(Clone, Debug, Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct SourceInfo {
-    pub source_type: String,
-    pub address: String,
-    pub bus: Option<u8>,
-}
-
 struct Entry {
     stream_ended: Option<StreamEndedInfo>,
     error: Option<String>,
-    sources: Vec<SourceInfo>,
     orphaned_capture_ids: Vec<String>,
     stored_at: Instant,
 }
@@ -79,7 +69,6 @@ fn get_or_create_entry<'a>(
         .or_insert_with(|| Entry {
             stream_ended: None,
             error: None,
-            sources: Vec::new(),
             orphaned_capture_ids: Vec::new(),
             stored_at: Instant::now(),
         })
@@ -101,11 +90,11 @@ pub fn store_error(session_id: &str, error: String) {
     }
 }
 
-pub fn store_source(session_id: &str, source: SourceInfo) {
+pub fn restart_expiry(session_id: &str) {
     if let Ok(mut cache) = CACHE.write() {
-        let entry = get_or_create_entry(&mut cache, session_id);
-        entry.sources.push(source);
-        entry.stored_at = Instant::now();
+        if let Some(entry) = cache.get_mut(session_id) {
+            entry.stored_at = Instant::now();
+        }
     }
 }
 
@@ -129,18 +118,6 @@ pub fn get_error(session_id: &str) -> Option<String> {
                 .filter(|e| e.stored_at.elapsed() < TTL)
                 .and_then(|e| e.error.clone())
         })
-}
-
-pub fn get_sources(session_id: &str) -> Vec<SourceInfo> {
-    CACHE
-        .read()
-        .ok()
-        .and_then(|c| {
-            c.get(session_id)
-                .filter(|e| e.stored_at.elapsed() < TTL)
-                .map(|e| e.sources.clone())
-        })
-        .unwrap_or_default()
 }
 
 pub fn store_orphaned_capture_ids(session_id: &str, ids: Vec<String>) {
@@ -212,25 +189,19 @@ mod tests {
     }
 
     #[test]
-    fn store_and_retrieve_sources() {
-        let sid = "ps_test_src";
-        store_source(
-            sid,
-            SourceInfo {
-                source_type: "gs_usb".into(),
-                address: "USB1".into(),
-                bus: Some(0),
-            },
-        );
-        let sources = get_sources(sid);
-        assert_eq!(sources.len(), 1);
-        assert_eq!(sources[0].source_type, "gs_usb");
+    fn restarting_the_expiry_keeps_orphaned_capture_ids_readable() {
+        let sid = "ps_test_expiry";
+        store_orphaned_capture_ids(sid, vec!["buf1".into()]);
+        CACHE.write().unwrap().get_mut(sid).unwrap().stored_at -= TTL;
+        assert!(get_orphaned_capture_ids(sid).is_empty());
+
+        restart_expiry(sid);
+        assert_eq!(get_orphaned_capture_ids(sid), ["buf1"]);
     }
 
     #[test]
     fn missing_session_returns_none() {
         assert!(get_stream_ended("nonexistent_ps").is_none());
         assert!(get_error("nonexistent_ps").is_none());
-        assert!(get_sources("nonexistent_ps").is_empty());
     }
 }

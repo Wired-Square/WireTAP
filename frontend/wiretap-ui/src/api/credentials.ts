@@ -35,12 +35,3 @@ export async function deleteCredential(
  * this same list when deleting or migrating a profile's secrets.
  */
 export const SECURE_FIELDS = ["password", "token", "api_key", "secret"] as const;
-
-export type SecureField = (typeof SECURE_FIELDS)[number];
-
-/**
- * Check if a field name is a secure field that should be stored in keyring.
- */
-export function isSecureField(field: string): field is SecureField {
-  return SECURE_FIELDS.includes(field as SecureField);
-}

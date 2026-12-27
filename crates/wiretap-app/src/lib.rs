@@ -150,9 +150,7 @@ pub fn run() {
             settings::check_for_updates,
             // Session-based reader API
             sessions::open_session,
-            sessions::get_reader_session_state,
             sessions::get_reader_session_capabilities,
-            sessions::get_reader_session_joiner_count,
             sessions::start_reader_session,
             sessions::stop_reader_session,
             sessions::pause_reader_session,
@@ -160,7 +158,6 @@ pub fn run() {
             sessions::session_stop_to_capture,
             sessions::resume_reader_session_fresh,
             sessions::update_reader_speed,
-            sessions::set_virtual_traffic_enabled,
             sessions::set_virtual_bus_traffic_enabled,
             sessions::set_virtual_bus_cadence,
             sessions::get_virtual_bus_states,
@@ -186,14 +183,11 @@ pub fn run() {
             sessions::pause_source_polling,
             sessions::resume_source_polling,
             sessions::update_source_bus_mappings_cmd,
-            sessions::get_session_subscriber_list,
             sessions::register_open_app,
             sessions::unregister_open_app,
             sessions::list_open_apps,
-            sessions::prune_window_apps,
             sessions::reinitialize_session_if_safe_cmd,
             sessions::set_session_subscriber_active,
-            sessions::probe_gvret_device,
             sessions::probe_device,
             sessions::preview_source_buses,
             sessions::list_active_sessions,
@@ -207,9 +201,6 @@ pub fn run() {
             // Profile-to-session mapping API
             sessions::get_profiles_usage,
             // Signal-then-fetch query commands
-            sessions::get_stream_ended_info,
-            sessions::get_session_error,
-            sessions::get_session_sources,
             sessions::get_orphaned_capture_ids,
             // Power management API
             sessions::set_wake_settings,
@@ -227,10 +218,7 @@ pub fn run() {
             captures::import_csv_with_mapping,
             captures::import_csv_batch_with_mapping,
             captures::get_capture_metadata,
-            captures::get_capture_frames,
-            captures::get_capture_frames_paginated,
             captures::get_capture_frames_paginated_filtered,
-            captures::get_capture_frames_paginated_by_id,
             captures::get_capture_frames_tail,
             captures::get_capture_frame_info,
             captures::get_capture_latest_frames,
@@ -240,17 +228,12 @@ pub fn run() {
             captures::list_captures,
             captures::delete_capture,
             captures::clear_capture,
-            captures::get_capture_metadata_by_id,
-            captures::get_capture_frames_by_id,
-            captures::get_capture_bytes_by_id,
             captures::set_active_capture,
             // Byte capture API (Serial Discovery)
             captures::get_capture_bytes_tail,
             captures::get_line_chunk_gap_us,
             captures::get_line_byte_time_us,
             captures::get_capture_bytes_paginated,
-            captures::get_capture_bytes_count,
-            captures::get_capture_bytes_paginated_by_id,
             captures::find_capture_bytes_offset_for_timestamp,
             captures::rename_capture,
             captures::set_capture_persistent,
@@ -314,7 +297,6 @@ pub fn run() {
             transmit::io_transmit_can_frame,
             transmit::io_transmit_serial,
             transmit::io_set_framing,
-            transmit::get_io_session_capabilities,
             transmit_queue::transmit_queue_get,
             transmit_queue::transmit_queue_add,
             transmit_queue::transmit_queue_edit,
@@ -342,8 +324,6 @@ pub fn run() {
             serial_terminal::serial_terminal_reset,
             // Firmware flashers (Serial app) — desktop only
             #[cfg(not(target_os = "ios"))]
-            flashers::flasher_esp_detect_chip,
-            #[cfg(not(target_os = "ios"))]
             flashers::flasher_esp_flash,
             #[cfg(not(target_os = "ios"))]
             flashers::flasher_esp_read_flash,
@@ -358,8 +338,6 @@ pub fn run() {
             #[cfg(not(target_os = "ios"))]
             flashers::flasher_dfu_cancel,
             #[cfg(not(target_os = "ios"))]
-            flashers::flasher_stm32_detect_chip,
-            #[cfg(not(target_os = "ios"))]
             flashers::flasher_stm32_flash,
             #[cfg(not(target_os = "ios"))]
             flashers::flasher_stm32_read_flash,
@@ -372,7 +350,6 @@ pub fn run() {
             // Test Pattern protocol
             io_test::io_test_start,
             io_test::io_test_stop,
-            io_test::get_io_test_state,
             // Transmit history (SQLite-backed)
             transmit_history::transmit_history_query,
             transmit_history::transmit_history_count,
@@ -383,8 +360,6 @@ pub fn run() {
             store_manager::store_get,
             store_manager::store_set,
             store_manager::store_delete,
-            store_manager::store_has,
-            store_manager::store_keys,
             // Query app: one query path, its queue, and the backend's Stats tab
             query::queue::query_enqueue,
             query::queue::query_queue_get,
@@ -397,7 +372,6 @@ pub fn run() {
             dbquery::db_terminate_backend,
             // WireTAP backend API (wiretap profiles)
             apiclient::api_list_databases,
-            apiclient::api_test_connection,
             apiclient::api_probe_backend,
             apiclient::api_database_protocols,
             apiclient::api_import_capture,
@@ -428,7 +402,6 @@ pub fn run() {
                         io::framelink::framelink_probe_device,
                         io::framelink::framelink_get_interface_signals,
                         io::framelink::framelink_write_signal,
-                        io::framelink::framelink_read_signal,
                         // WebSocket binary transport
                         ws::server::get_ws_config,
                         // MCP server control

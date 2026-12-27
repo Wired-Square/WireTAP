@@ -39,20 +39,6 @@ export async function storeDelete(key: string): Promise<boolean> {
 }
 
 /**
- * Check if a key exists in the store
- */
-export async function storeHas(key: string): Promise<boolean> {
-  return await invoke<boolean>("store_has", { key });
-}
-
-/**
- * Get all keys in the store
- */
-export async function storeKeys(): Promise<string[]> {
-  return await invoke<string[]>("store_keys");
-}
-
-/**
  * Subscribe to store changes.
  * The callback is called whenever any window modifies the store.
  * Returns an unlisten function to stop receiving updates.

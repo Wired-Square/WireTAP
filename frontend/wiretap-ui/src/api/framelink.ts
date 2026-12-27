@@ -53,12 +53,6 @@ export interface SignalDescriptor {
   iface_type: number;
 }
 
-export interface SignalReadResult {
-  signal_id: number;
-  value: number;
-  value_len: number;
-}
-
 // ============================================================================
 // Signal API
 // ============================================================================
@@ -89,19 +83,6 @@ export async function framelinkWriteSignal(
     signal_id: signalId,
     value,
     persist,
-    timeout,
-  });
-}
-
-/** Read a single device signal value. */
-export async function framelinkReadSignal(
-  deviceId: string,
-  signalId: number,
-  timeout?: number,
-): Promise<SignalReadResult> {
-  return invoke("framelink_read_signal", {
-    device_id: deviceId,
-    signal_id: signalId,
     timeout,
   });
 }

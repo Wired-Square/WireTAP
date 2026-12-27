@@ -170,18 +170,6 @@ export async function pickCatalogToSave(defaultPath?: string): Promise<string | 
 }
 
 /**
- * Pick a CSV file to open (GVRET/SavvyCAN format)
- */
-export async function pickCsvToOpen(defaultDir?: string): Promise<string | null> {
-  return pickFileToOpen({
-    directory: false,
-    multiple: false,
-    defaultPath: defaultDir,
-    filters: CSV_FILTERS,
-  });
-}
-
-/**
  * Pick one or more CSV/data files to open.
  * Returns an array of file paths, or null if cancelled.
  */

@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 const CAPTURE = { id: "cap_big", kind: "frames", name: "big", count: 5_000_000, start_time_us: 0, end_time_us: 1, persistent: true };
 const invoke = vi.fn(async (cmd: string, _args?: unknown): Promise<unknown> => {
-  if (cmd === "get_capture_metadata" || cmd === "get_capture_metadata_by_id") return CAPTURE;
+  if (cmd === "get_capture_metadata") return CAPTURE;
   if (cmd === "get_capture_frame_info") return new Promise(() => {});
   return null;
 });
