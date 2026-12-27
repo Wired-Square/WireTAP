@@ -190,6 +190,8 @@ Source task starts (e.g. gs_usb, multi_source)
 Source loop:
   read frames from device
   append_frames_to_session(session_id, frames)
+     (device sessions hand them to a SessionAppender instead, so a slow insert
+      never holds up the merge task or a Test Pattern or UDS reply)
   signal_frames_ready(session_id)      ← 2 Hz throttled (see session-flow.md § WebSocket transport)
      │
      ▼

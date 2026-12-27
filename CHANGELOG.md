@@ -37,6 +37,8 @@ All notable changes to WireTAP will be documented in this file.
 - **Send to backend is only offered for a capture a backend can take.** A backend import carries CAN frames alone, so the button is now disabled, with the reason in its tooltip, for a byte capture and for one holding any Modbus or serial frame. It used to open the dialog and refuse at the upload.
 - **Discovery's Source column shows itself when a capture has source addresses.** Opening a capture whose frames carry a source address turns the column on, and opening one without turns it off. The column menu still switches it by hand, until the next capture. CAN captures store no source address, so a J1939 one still shows none.
 - **A FrameLink LIN port is no longer listed as a CAN bus.** WireTAP cannot read LIN yet, so the port is left out of the session's buses and noted in the log, and the ports after it are numbered without it. A saved FrameLink with nothing but LIN ports refuses to start.
+- **Turning playback round after a pause starts from the paused position.** On a capture played at unlimited speed, a pause and a change of direction made while the next part of the capture was still being read could first send up to 1000 more frames the old way. Playback now turns from the last frame shown.
+- **A Test Pattern run no longer counts frames as lost while the capture database is busy.** On a device session, replies waited behind the capture's own writes, so a run beside a large import could report drops, and fail, on a healthy link. Replies are now counted as they arrive. Repeat a failed run that overlapped an import before suspecting the wiring.
 
 ## [0.17.0] - 2026-12-20
 
