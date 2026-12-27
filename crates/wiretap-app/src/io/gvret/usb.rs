@@ -5,7 +5,6 @@
 //
 // Protocol reference: https://github.com/collin80/GVRET
 
-use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use wslib_can_gvret::{open as open_gvret, probe, GvretOptions, Link};
@@ -18,28 +17,6 @@ use crate::io::can_task::{
 };
 use crate::io::serial::utils::probe_serial_presence;
 use crate::io::types::SourceMessage;
-
-// ============================================================================
-// Configuration
-// ============================================================================
-
-/// GVRET USB reader configuration
-#[allow(unused)]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct GvretUsbConfig {
-    /// Serial port path (e.g., "/dev/cu.usbmodem1101", "COM3")
-    pub port: String,
-    /// Serial baud rate (typically 115200 or 1000000)
-    pub baud_rate: u32,
-    /// Maximum number of frames to read (None = unlimited)
-    pub limit: Option<i64>,
-    /// Display name for the reader (used in capture names)
-    pub display_name: Option<String>,
-    /// Bus number override - if set, all frames will use this bus number
-    /// instead of the device-reported bus number
-    #[serde(default)]
-    pub bus_override: Option<u8>,
-}
 
 // ============================================================================
 // Device Probing

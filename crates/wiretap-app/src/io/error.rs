@@ -221,14 +221,6 @@ impl IoError {
         }
     }
 
-    /// Create a generic error without device context
-    pub fn other_no_device(details: impl Into<String>) -> Self {
-        Self::Other {
-            device: None,
-            details: details.into(),
-        }
-    }
-
     /// Get the device name if present
     pub fn device(&self) -> Option<&str> {
         match self {
