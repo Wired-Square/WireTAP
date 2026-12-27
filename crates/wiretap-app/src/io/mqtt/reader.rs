@@ -9,7 +9,7 @@
 //   "id": 291,          // CAN ID (decimal)
 //   "dlc": 8,           // Data length code
 //   "data": [0,1,2...], // Byte array (up to 8 for classic, 64 for FD)
-//   "extended": false,  // Extended ID (optional, default false)
+//   "extended": false,  // Extended ID (optional, absent or null = extended when id > 0x7FF)
 //   "fd": false         // CAN FD frame (optional, default false)
 // }
 
@@ -80,11 +80,16 @@ struct MqttCanFrame {
     #[serde(default)]
     data: Vec<u8>,
     /// Extended (29-bit) ID frame
-    #[serde(default)]
-    extended: bool,
+    extended: Option<bool>,
     /// CAN FD frame (allows up to 64 bytes)
     #[serde(default)]
     fd: bool,
+}
+
+impl MqttCanFrame {
+    fn is_extended(&self) -> bool {
+        self.extended.unwrap_or(self.id > 0x7FF)
+    }
 }
 
 /// Deserialize CAN ID from either integer or hex string
@@ -307,6 +312,7 @@ fn spawn_mqtt_stream(
                         // Try to parse the message as JSON
                         match serde_json::from_slice::<MqttCanFrame>(&publish.payload) {
                             Ok(mqtt_frame) => {
+                                let is_extended = mqtt_frame.is_extended();
                                 let frame = FrameMessage {
                                     protocol: "can".to_string(),
                                     timestamp_us: now_us(),
@@ -318,7 +324,7 @@ fn spawn_mqtt_stream(
                                         mqtt_frame.data.len() as u16
                                     },
                                     bytes: mqtt_frame.data,
-                                    is_extended: mqtt_frame.extended,
+                                    is_extended,
                                     is_fd: mqtt_frame.fd,
                                     source_address: None,
                                     incomplete: None,
@@ -378,4 +384,25 @@ fn uuid_simple() -> String {
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     format!("{:x}", timestamp)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_message_that_does_not_say_extended_is_judged_by_its_id() {
+        let extended = |json: &str| serde_json::from_str::<MqttCanFrame>(json).map(|f| f.is_extended()).ok();
+        let read = [
+            r#"{"id": 2047}"#,
+            r#"{"id": 2048}"#,
+            r#"{"id": "0x18FF50E5"}"#,
+            r#"{"id": 2048, "extended": null}"#,
+            r#"{"id": 291, "extended": null}"#,
+            r#"{"id": 291, "extended": true}"#,
+            r#"{"id": 2048, "extended": false}"#,
+        ]
+        .map(extended);
+        assert_eq!(read, [false, true, true, true, false, true, false].map(Some));
+    }
 }
