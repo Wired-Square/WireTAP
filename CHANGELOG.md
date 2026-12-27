@@ -27,6 +27,9 @@ All notable changes to WireTAP will be documented in this file.
 - **The Decoder's "Add event here" marks the row's time.** Right-clicking a frame used to place the event at the playback position; it now uses the time that frame was last received. A frame not yet received has no time, so its menu leaves the item out. Use the toolbar's flag to mark the playback position.
 - **Discovery, the Decoder and the Dashboard reopen the capture they were on.** Closing the only tab on a capture and opening it again left the app on a session that no longer existed. It now opens the capture again, or shows no source if the capture was deleted in the meantime.
 - **Mirror Validation waits for a mirror to be picked.** With a catalogue that lists mirror frames, Query let you add a mirror validation while the menu still read "Select mirror frame", and it compared `0x000` with itself. Add to Queue now stays disabled until you pick a mirror from the menu. Frame IDs you type yourself, without such a catalogue, are queued as before.
+- **Raw bytes go to the same port every time.** In a session with several serial ports, a raw send could reach any of them. It now goes to the one on the lowest bus number, and never to a FrameLink CAN bus. To send on another port, give it the lowest bus in the source picker or open it in its own session.
+- **RTR is offered only where it can be sent.** The Transmit app no longer shows the RTR button when none of the session's devices can send a remote frame, as with GVRET and FrameLink. In a session that mixes one of those with a device that can, the button stays, so check the bus you are sending on.
+- **A Modbus device being scanned is no longer polled at the same time.** Opening, starting or reconnecting a session on an address a Modbus scan is using is now refused, and the message names the scan's session. Wait for the scan to finish, or stop it, then start the session again.
 
 ## [0.17.0] - 2026-12-20
 

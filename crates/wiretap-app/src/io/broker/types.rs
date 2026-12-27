@@ -44,8 +44,21 @@ impl SourceConfig {
             && self.bus_mappings.iter().any(|m| m.protocol == Protocol::Serial)
     }
 
-    pub(super) fn transmits_raw_bytes(&self) -> bool {
-        matches!(self.profile_kind.as_str(), "serial" | "framelink") || self.is_virtual_serial()
+    pub(super) fn transmits_raw_bytes_on(&self, bus: &BusMapping) -> bool {
+        match self.profile_kind.as_str() {
+            "serial" => true,
+            "framelink" | "virtual" => bus.protocol == Protocol::Serial,
+            _ => false,
+        }
+    }
+
+    pub(super) fn route_to(&self, bus: &BusMapping) -> TransmitRoute {
+        TransmitRoute {
+            profile_id: self.profile_id.clone(),
+            profile_kind: self.profile_kind.clone(),
+            device_bus: bus.device_bus,
+            raw_bytes: self.transmits_raw_bytes_on(bus),
+        }
     }
 }
 
@@ -57,6 +70,7 @@ pub(super) struct TransmitRoute {
     pub profile_kind: String,
     /// Device bus number to use when transmitting
     pub device_bus: u8,
+    pub raw_bytes: bool,
 }
 
 /// Whether each source's polling is paused, by profile id. Shared between the

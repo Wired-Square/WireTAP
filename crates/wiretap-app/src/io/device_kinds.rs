@@ -14,20 +14,28 @@ pub struct KindTraits {
     pub realtime: bool,
     /// What the kind's buses carry unless its connection map says otherwise.
     pub protocol: Protocol,
+    /// See `traits::supported_protocols_for_kind`.
+    pub supported_protocols: &'static [Protocol],
     /// Whether a CAN bus of this kind transmits.
     pub can_tx: bool,
+    /// Whether that CAN bus can send a remote frame.
+    pub rtr_tx: bool,
     /// Opens through `IOBroker`, and so can share a session with other sources.
     pub multi_source: bool,
     /// One session at a time holds the device.
     pub single_handle: bool,
-    /// Whether this build can open it; must match the spawner's `cfg` arms.
+    /// Whether this build can open it.
     pub available: bool,
 }
+
+const CAN_AND_FD: &[Protocol] = &[Protocol::Can, Protocol::CanFd];
 
 const LIVE_CAN: KindTraits = KindTraits {
     realtime: true,
     protocol: Protocol::Can,
+    supported_protocols: &[Protocol::Can],
     can_tx: true,
+    rtr_tx: true,
     multi_source: true,
     single_handle: false,
     available: true,
@@ -38,20 +46,22 @@ pub const VIRTUAL_BUS_COUNT_RANGE: (u8, u8) = (1, 8);
 
 /// One row per `crate::io::profile::kinds()`, in its order.
 static TRAITS: &[(&str, KindTraits)] = &[
-    ("framelink", LIVE_CAN),
+    ("framelink", KindTraits { supported_protocols: CAN_AND_FD, rtr_tx: false, ..LIVE_CAN }),
     (
         "gs_usb",
         KindTraits {
+            supported_protocols: CAN_AND_FD,
             single_handle: true,
             // Linux drives these adapters through the kernel, as SocketCAN.
             available: cfg!(any(target_os = "windows", target_os = "macos")),
             ..LIVE_CAN
         },
     ),
-    ("gvret_tcp", LIVE_CAN),
+    ("gvret_tcp", KindTraits { rtr_tx: false, ..LIVE_CAN }),
     (
         "gvret_usb",
         KindTraits {
+            rtr_tx: false,
             available: cfg!(not(target_os = "ios")),
             ..LIVE_CAN
         },
@@ -60,6 +70,7 @@ static TRAITS: &[(&str, KindTraits)] = &[
         "modbus_tcp",
         KindTraits {
             protocol: Protocol::Modbus,
+            supported_protocols: &[Protocol::Modbus],
             can_tx: false,
             ..LIVE_CAN
         },
@@ -86,6 +97,7 @@ static TRAITS: &[(&str, KindTraits)] = &[
         "serial",
         KindTraits {
             protocol: Protocol::Serial,
+            supported_protocols: &[Protocol::Serial],
             can_tx: false,
             single_handle: true,
             available: cfg!(not(target_os = "ios")),
@@ -95,6 +107,7 @@ static TRAITS: &[(&str, KindTraits)] = &[
     (
         "slcan",
         KindTraits {
+            supported_protocols: CAN_AND_FD,
             single_handle: true,
             available: cfg!(not(target_os = "ios")),
             ..LIVE_CAN
@@ -103,6 +116,7 @@ static TRAITS: &[(&str, KindTraits)] = &[
     (
         "socketcan",
         KindTraits {
+            supported_protocols: CAN_AND_FD,
             available: cfg!(target_os = "linux"),
             ..LIVE_CAN
         },
@@ -145,6 +159,13 @@ mod tests {
             name: "Test".to_string(),
             kind: kind.to_string(),
             ..IOProfile::default()
+        }
+    }
+
+    #[test]
+    fn a_kind_may_be_set_to_the_protocol_it_defaults_to() {
+        for (kind, traits) in TRAITS {
+            assert!(traits.supported_protocols.contains(&traits.protocol), "{kind}");
         }
     }
 

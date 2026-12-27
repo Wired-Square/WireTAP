@@ -156,12 +156,10 @@ pub fn profile_kinds() -> impl Iterator<Item = &'static str> {
 /// it here would be a third way to say the same thing, free to disagree with the
 /// other two.
 pub fn supported_protocols_for_kind(kind: &str) -> &'static [Protocol] {
-    match crate::io::profile::canonical_kind(kind) {
-        "framelink" | "slcan" | "gs_usb" | "socketcan" => &[Protocol::Can, Protocol::CanFd],
-        "modbus_tcp" => &[Protocol::Modbus],
-        "serial" => &[Protocol::Serial],
-        "gvret_tcp" | "gvret_usb" | "mqtt" | "wiretap" | "capture" | "virtual" => &[Protocol::Can],
-        _ => &[],
+    match device_kinds::traits(kind) {
+        Some(traits) => traits.supported_protocols,
+        None if kind == "capture" => &[Protocol::Can],
+        None => &[],
     }
 }
 
