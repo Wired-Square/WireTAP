@@ -13,7 +13,7 @@
 //! deletable unit is [`LEGACY_IO_PROFILE_SERVICE`], the "legacy namespace drain"
 //! block below, [`migrate_legacy_io_profile_credentials`], `get_credential`'s
 //! `None` arm, `delete_both`'s second delete, and the `discard_legacy` call in
-//! `store_credential`. Nothing else depends on it.
+//! `store_io_secret`. Nothing else depends on it.
 
 use wslib_secret::{OsStore, Secret, SecretStore};
 
@@ -94,7 +94,7 @@ pub fn forget_stored_secrets(profile: &mut IOProfile) {
 
 /// Store one IO-profile secret in the keyring, under the account `split_secrets` names.
 pub fn store_io_secret(account: &str, value: &str) -> Result<(), String> {
-    set_secret(IO_PROFILE_SERVICE, account, value)
+    os().store_io_secret(account, value)
 }
 
 /// Store a secret under an explicit service namespace.
@@ -118,12 +118,6 @@ pub fn delete_secret(service: &str, account: &str) -> Result<(), String> {
 /// is what guarantees a secret is migrated before it is used.
 pub fn migrate_legacy_io_profile_credentials(profiles: &[IOProfile]) {
     os().migrate_legacy(profiles)
-}
-
-/// Store a credential in the system keyring.
-#[tauri::command(rename_all = "camelCase")]
-pub fn store_credential(profile_id: &str, field: &str, value: &str) -> Result<(), String> {
-    os().store_credential(profile_id, field, value)
 }
 
 /// Retrieve a credential from the system keyring, falling back to the legacy
@@ -207,11 +201,10 @@ impl Credentials<'_> {
         }
     }
 
-    fn store_credential(&self, profile_id: &str, field: &str, value: &str) -> Result<(), String> {
-        let account = account_name(profile_id, field);
-        self.set(IO_PROFILE_SERVICE, &account, value)?;
+    fn store_io_secret(&self, account: &str, value: &str) -> Result<(), String> {
+        self.set(IO_PROFILE_SERVICE, account, value)?;
         // A re-save must not leave the old entry behind for the fallback to resurrect.
-        self.discard_legacy(&account);
+        self.discard_legacy(account);
         Ok(())
     }
 
@@ -332,10 +325,11 @@ mod tests {
     }
 
     #[test]
-    fn storing_a_credential_discards_its_legacy_entry() {
+    fn storing_a_split_secret_discards_its_legacy_entry() {
         let store = MemoryStore::default();
         seed(&store, LEGACY_IO_PROFILE_SERVICE, "io_1:password", "old");
-        Credentials(&store).store_credential("io_1", "password", "new").unwrap();
+        let mut p = profile(serde_json::json!({ "password": "new" }));
+        split_secrets(&mut p, |account, value| Credentials(&store).store_io_secret(account, value)).unwrap();
         assert_eq!(loaded(&store, IO_PROFILE_SERVICE, "io_1:password").as_deref(), Some("new"));
         assert_eq!(loaded(&store, LEGACY_IO_PROFILE_SERVICE, "io_1:password"), None);
     }

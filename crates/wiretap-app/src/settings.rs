@@ -789,7 +789,18 @@ fn ensure_install_id(settings: &mut AppSettings) -> bool {
 struct Loaded {
     settings: AppSettings,
     retired: Vec<IOProfile>,
+    /// Directories the file named that did not exist before this load.
+    missing_dirs: Vec<(&'static str, String)>,
     written: bool,
+}
+
+impl Loaded {
+    /// The settings with this run's ad-hoc devices overlaid.
+    fn into_settings(mut self) -> AppSettings {
+        announce_retired(&self.retired);
+        crate::io::ephemeral::overlay(&mut self.settings.io_profiles);
+        self.settings
+    }
 }
 
 /// The settings file migrated, rewritten once if migrating changed it. A
@@ -803,12 +814,18 @@ fn load_from(path: &Path, documents: Option<&Path>) -> Result<Loaded, String> {
     };
     let retired = retire_postgres_profiles(&mut settings);
     written |= !retired.is_empty();
+    let named = directories(&settings).map(|(_, dir)| dir.to_owned());
     written |= migrate(&mut settings, documents);
+    let missing_dirs = directories(&settings)
+        .into_iter()
+        .filter(|(_, dir)| !dir.is_empty() && named.iter().any(|n| n == dir) && !Path::new(dir).is_dir())
+        .map(|(kind, dir)| (kind, dir.to_owned()))
+        .collect();
     written |= ensure_install_id(&mut settings);
     if written {
         write_settings_file(path, &settings)?;
     }
-    Ok(Loaded { settings, retired, written })
+    Ok(Loaded { settings, retired, missing_dirs, written })
 }
 
 fn write_settings_file(path: &Path, settings: &AppSettings) -> Result<(), String> {
@@ -833,21 +850,26 @@ pub(crate) fn load_settings_in(
     documents: Option<&Path>,
     on_rewrite: impl FnOnce(&AppSettings),
 ) -> Result<AppSettings, String> {
-    let Loaded { mut settings, retired, written } = load_from(&settings_path_in(config_dir)?, documents)?;
-    if written {
-        on_rewrite(&settings);
+    let loaded = load_from(&settings_path_in(config_dir)?, documents)?;
+    if loaded.written {
+        on_rewrite(&loaded.settings);
     }
-    announce_retired(&retired);
-    crate::io::ephemeral::overlay(&mut settings.io_profiles);
-    Ok(settings)
+    Ok(loaded.into_settings())
 }
 
 /// `load_settings_sync` without the announcement a rewrite makes, for a boot
 /// with no `AppHandle` yet; the flag says whether the file was rewritten.
+/// Tells the user about each directory that was missing.
 pub(crate) fn load_settings_at(config_dir: &Path, documents: Option<&Path>) -> Result<(AppSettings, bool), String> {
-    let mut written = false;
-    let settings = load_settings_in(config_dir, documents, |_| written = true)?;
-    Ok((settings, written))
+    let loaded = load_from(&settings_path_in(config_dir)?, documents)?;
+    for (kind, dir) in &loaded.missing_dirs {
+        crate::boot::record_startup_error(format!(
+            "The {kind} directory was missing at startup: {dir}. Restore it and restart \
+             WireTAP, or choose another under Settings → Storage."
+        ));
+    }
+    let written = loaded.written;
+    Ok((loaded.into_settings(), written))
 }
 
 /// Fold the legacy kind spellings the settings file has carried onto their
@@ -912,8 +934,12 @@ pub async fn load_settings(app: AppHandle) -> Result<AppSettings, String> {
     load_settings_sync(&app)
 }
 
+fn directories(settings: &AppSettings) -> [(&'static str, &str); 3] {
+    [("decoder", &settings.decoder_dir), ("dump", &settings.dump_dir), ("report", &settings.report_dir)]
+}
+
 fn initialize_directories(settings: &AppSettings) -> Result<(), String> {
-    for dir in [&settings.decoder_dir, &settings.dump_dir, &settings.report_dir] {
+    for (_, dir) in directories(settings) {
         if !dir.is_empty() {
             std::fs::create_dir_all(dir).map_err(|e| format!("Failed to create directory {}: {}", dir, e))?;
         }
@@ -978,6 +1004,7 @@ pub(crate) fn announce_saved(app: &AppHandle, settings: &AppSettings) {
     // Keep the cached telemetry consent + install id in sync (read on every emit).
     crate::telemetry::refresh_consent(settings);
     crate::dashboard_history::set_capacity(settings.graph_buffer_size);
+    crate::logging::follow_report_dir(&settings.report_dir, app.path().document_dir().ok().as_deref());
 
     // Every window's settings store rebases on this, so a write from any path
     // (another window, a device reconfigure, MCP) is not undone by its next save.
@@ -1657,6 +1684,59 @@ mod tests {
         assert!(on_disk.get("enable_file_logging").is_none());
 
         assert!(!scratch.load().unwrap().written);
+    }
+
+    #[test]
+    fn a_saved_profile_writes_its_connection_keys_in_order() {
+        let scratch = Scratch::new("key-order");
+        let keys: Vec<String> = (0..12).map(|n| format!("key_{n:02}")).collect();
+        let mut settings = scratch.load().unwrap().settings;
+        settings.io_profiles = vec![profile("mqtt")];
+        settings.io_profiles[0].connection = keys.iter().rev().map(|key| (key.clone(), true.into())).collect();
+
+        save_settings_to(&scratch.file(), &mut settings).unwrap();
+        let first = std::fs::read_to_string(scratch.file()).unwrap();
+        let written: Vec<&str> = first.split('"').filter(|part| part.starts_with("key_")).collect();
+        assert_eq!(written, keys);
+
+        save_settings_to(&scratch.file(), &mut scratch.load().unwrap().settings).unwrap();
+        assert_eq!(std::fs::read_to_string(scratch.file()).unwrap(), first);
+    }
+
+    #[test]
+    fn a_boot_reports_each_directory_the_settings_name_that_is_gone() {
+        let scratch = Scratch::new("dangling-dirs");
+        let documents = scratch.0.join("Documents");
+        let [gone, dumps, outside] =
+            [documents.join("Old").join("Decoders"), documents.join("Dumps"), scratch.0.join("Reports")];
+        std::fs::create_dir_all(&dumps).unwrap();
+        let raw = serde_json::json!({ "decoder_dir": gone, "dump_dir": dumps, "report_dir": outside });
+        std::fs::write(settings_path_in(&scratch.0).unwrap(), raw.to_string()).unwrap();
+
+        load_settings_at(&scratch.0, Some(&documents)).unwrap();
+
+        let reported = |dir: &Path| {
+            let dir = dir.to_string_lossy();
+            crate::boot::startup_notices().iter().filter(|n| n.level == "error" && n.message.contains(&*dir)).count()
+        };
+        assert_eq!([reported(&gone), reported(&dumps), reported(&outside)], [1, 0, 1]);
+    }
+
+    #[test]
+    fn a_boot_does_not_report_the_directories_it_places_itself() {
+        let scratch = Scratch::new("placed-dirs");
+        let documents = scratch.0.join("Documents");
+        let reset = scratch.0.join("Elsewhere");
+        std::fs::write(
+            settings_path_in(&scratch.0).unwrap(),
+            serde_json::json!({ "decoder_dir": reset, "dump_dir": "", "report_dir": reset }).to_string(),
+        )
+        .unwrap();
+
+        load_settings_at(&scratch.0, Some(&documents)).unwrap();
+
+        let root = scratch.0.to_string_lossy();
+        assert!(crate::boot::startup_notices().iter().all(|n| !n.message.contains(&*root)));
     }
 
     #[test]

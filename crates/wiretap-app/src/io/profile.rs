@@ -9,9 +9,9 @@ mod value;
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer};
 use wslib_wiretap_catalogue::FramingMode;
 
 pub use kinds::{
@@ -29,6 +29,7 @@ pub struct IOProfile {
     pub name: String,
     /// One of [`kinds`], or a kind the table doesn't declare.
     pub kind: String,
+    #[serde(serialize_with = "in_key_order")]
     pub connection: HashMap<String, ConnValue>,
     #[serde(default)]
     pub preferred_catalog: Option<String>,
@@ -36,6 +37,10 @@ pub struct IOProfile {
     /// saved profile round-trips unchanged.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ephemeral: bool,
+}
+
+fn in_key_order<S: Serializer>(connection: &HashMap<String, ConnValue>, serializer: S) -> Result<S::Ok, S::Error> {
+    connection.iter().collect::<BTreeMap<_, _>>().serialize(serializer)
 }
 
 /// One bus of a virtual device and its generator's settings.

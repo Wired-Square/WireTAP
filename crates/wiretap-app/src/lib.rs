@@ -277,12 +277,10 @@ pub fn run() {
             io::profiles::save_ad_hoc_device,
             io::profiles::reconfigure_device,
             io::profiles::delete_device,
-            sessions::clear_profile_probe_cache,
             // Per-kind connection defaults — one declaration, which the form
             // seeds from and the readers consume.
             io::device_kinds::default_connection_for_kind,
             // Credential storage API
-            credentials::store_credential,
             credentials::get_credential,
             credentials::delete_credential,
             credentials::delete_all_credentials,

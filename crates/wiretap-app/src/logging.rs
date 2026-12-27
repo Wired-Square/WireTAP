@@ -43,9 +43,20 @@ pub(crate) fn log_dir(report_dir: &str, documents: Option<&Path>) -> Option<Path
     }
 }
 
-/// Initialise file logging to the given reports directory.
+fn is_file_logging() -> bool {
+    LOG_FILE.lock().is_ok_and(|file| file.is_some())
+}
+
+/// Initialise file logging to the given reports directory, keeping a log
+/// already running there.
 /// Creates a timestamped log file and a `WireTAP.log` symlink (Unix only).
 pub(crate) fn init_file_logging(reports_dir: &Path) -> Result<(), String> {
+    if is_file_logging()
+        && current_log_path().is_some_and(|path| path.parent() == Some(reports_dir) && path.exists())
+    {
+        return Ok(());
+    }
+
     std::fs::create_dir_all(reports_dir)
         .map_err(|e| format!("Failed to create reports dir: {}", e))?;
 
@@ -121,6 +132,16 @@ macro_rules! tlog {
     }};
 }
 
+/// Move a running log to the reports directory the settings now name.
+pub(crate) fn follow_report_dir(report_dir: &str, documents: Option<&Path>) {
+    if !is_file_logging() {
+        return;
+    }
+    if let Some(Err(e)) = log_dir(report_dir, documents).map(|dir| init_file_logging(&dir)) {
+        tlog!("[logging] The log stays where it is: {}", e);
+    }
+}
+
 pub(crate) mod commands {
     use tauri::{AppHandle, Manager};
 
@@ -159,6 +180,56 @@ pub(crate) mod commands {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    static RUNNING_LOG: Mutex<()> = Mutex::new(());
+
+    fn log_files(dir: &Path) -> Vec<PathBuf> {
+        std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| !path.is_symlink())
+            .collect()
+    }
+
+    fn with_log_dirs(name: &str, test: impl FnOnce(&Path, &Path)) {
+        let _one_at_a_time = RUNNING_LOG.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let root = std::env::temp_dir().join(format!("wiretap-logging-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| test(&root.join("old"), &root.join("new"))));
+        stop_file_logging();
+        *LOG_PATH.lock().unwrap() = None;
+        let _ = std::fs::remove_dir_all(&root);
+        if let Err(panic) = outcome {
+            std::panic::resume_unwind(panic);
+        }
+    }
+
+    #[test]
+    fn starting_a_log_already_running_in_the_directory_keeps_its_file() {
+        with_log_dirs("restart", |dir, _| {
+            init_file_logging(dir).unwrap();
+            // File names carry whole seconds.
+            std::thread::sleep(std::time::Duration::from_millis(1100));
+            init_file_logging(dir).unwrap();
+            assert_eq!(log_files(dir).len(), 1);
+        });
+    }
+
+    #[test]
+    fn a_running_log_follows_the_report_dir_and_a_stopped_one_stays_stopped() {
+        with_log_dirs("follow", |old, new| {
+            follow_report_dir(&new.to_string_lossy(), None);
+            assert!(log_files(new).is_empty(), "no log was running");
+
+            init_file_logging(old).unwrap();
+            follow_report_dir(&new.to_string_lossy(), None);
+            assert_eq!(current_log_path().unwrap().parent(), Some(new));
+            tlog!("written after the move");
+            let moved = std::fs::read_to_string(&log_files(new)[0]).unwrap();
+            assert!(moved.contains("written after the move"));
+        });
+    }
 
     #[test]
     fn the_log_goes_to_the_report_dir_and_to_documents_only_when_it_is_empty() {
