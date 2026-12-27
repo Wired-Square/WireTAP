@@ -618,6 +618,44 @@ mod tests {
         destroy_session(id, false).await.unwrap();
     }
 
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_modbus_open_is_refused_while_a_sweep_holds_the_endpoint() {
+        use crate::io::modbus_tcp::scan_source::{register_scan, unregister_scan};
+        crate::capture_db::use_in_memory_database();
+        let device = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = device.local_addr().unwrap();
+        let saved = Saved(IOProfile {
+            id: "p-open-swept".into(),
+            name: "Meter".into(),
+            kind: "modbus_tcp".into(),
+            connection: serde_json::from_value(serde_json::json!({ "host": "127.0.0.1", "port": endpoint.port() })).unwrap(),
+            ..Default::default()
+        });
+        let polls = serde_json::json!([
+            { "register_type": "holding", "start_register": 0, "count": 1, "interval_ms": 1000, "frame_id": 1 }
+        ])
+        .to_string();
+        let alone = OpenSessionOptions { source_id: Some(saved.0.id.clone()), modbus_polls: Some(polls.clone()), ..Default::default() };
+        let merged = OpenSessionOptions {
+            sources: Some(vec![serde_json::from_value(serde_json::json!({ "profile_id": saved.0.id })).unwrap()]),
+            modbus_polls: Some(polls),
+            ..Default::default()
+        };
+
+        register_scan("m_open_sweep", &endpoint.to_string());
+        let mut refusals = Vec::new();
+        for (id, opts) in [("m_open_swept_alone", alone), ("m_open_swept_merged", merged)] {
+            let opened = open_from(&saved, Some(id), "open-swept-app", None, opts).await;
+            destroy_session(id, false).await.unwrap();
+            refusals.push(opened.unwrap().start_error.unwrap_or_default());
+        }
+        unregister_scan("m_open_sweep");
+
+        for refusal in refusals {
+            assert!(refusal.contains("running as session 'm_open_sweep'"), "{refusal:?}");
+        }
+    }
+
     #[tokio::test]
     async fn an_open_on_a_retiring_session_waits_and_creates_afresh() {
         let id = "f_open_retiring";

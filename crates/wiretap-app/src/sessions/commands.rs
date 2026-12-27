@@ -550,13 +550,7 @@ pub async fn resume_source_polling(
         .iter()
         .find(|p| p.id == profile_id && p.kind == "modbus_tcp")
     {
-        let endpoint = crate::io::modbus_tcp::modbus_endpoint_str(profile);
-        if let Some(holder) = crate::io::modbus_tcp::scan_source::scan_holding(&endpoint) {
-            return Err(format!(
-                "A Modbus scan of {endpoint} is running as session '{holder}' — that device may \
-                 only serve one Modbus connection at a time. Wait for the scan, or stop it."
-            ));
-        }
+        crate::io::modbus_tcp::scan_source::refuse_if_swept(&crate::io::modbus_tcp::modbus_endpoint_str(profile))?;
     }
     set_source_polling(&session_id, &profile_id, true).await
 }

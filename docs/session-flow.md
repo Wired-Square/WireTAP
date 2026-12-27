@@ -954,8 +954,10 @@ store, so two panels on one session agree and a reload comes back correct; it
 used to hold `isPolling` as optimistic React state because there was nothing to
 read.
 
-`resume_source_polling` carries the sweep guard's mirror check against
-`scan_holding`.
+The mirror check, `refuse_if_swept`, runs where a poller connects
+(`run_modbus_tcp_client`), so every way of opening or restarting one is refused
+while a sweep holds the endpoint. `resume_source_polling` calls it too, since a
+paused poller is already connected.
 
 ---
 

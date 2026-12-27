@@ -259,7 +259,7 @@ export default function CanFrameEditor() {
           </Button>
         )}
 
-        {supportsRtr && !canEditor.isFd && (
+        {(supportsRtr || canEditor.isRtr) && !canEditor.isFd && (
           <Button
             onClick={handleRtrToggle}
             variant="outline"

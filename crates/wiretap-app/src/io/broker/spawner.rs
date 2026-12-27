@@ -4,6 +4,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
+use futures::future::{BoxFuture, FutureExt};
 use tokio::sync::{mpsc, watch};
 use tokio_util::sync::CancellationToken;
 use tokio::time::{Duration, interval};
@@ -17,7 +18,8 @@ use crate::io::gvret::run_gvret_usb_source;
 use crate::io::modbus_tcp::poll::{
     register_writer, run_poll_task, start_polling, FrameSink, PollControl,
 };
-use crate::io::modbus_tcp::PollGroup;
+use crate::io::modbus_tcp::scan_source::refuse_if_swept;
+use crate::io::modbus_tcp::{modbus_endpoint_str, PollGroup};
 use crate::io::virtual_device::{traffic, VirtualTrafficType};
 use crate::io::{now_us, FrameMessage};
 #[cfg(not(target_os = "ios"))]
@@ -55,65 +57,13 @@ pub(super) async fn run_source_reader(
     virtual_bus_controls: VirtualBusControls,
     virtual_cmd_rx: Option<mpsc::UnboundedReceiver<VirtualBusCommand>>,
 ) {
-    // Owned, so take the fields rather than cloning them. Only one arm runs.
-    let SourceConfig {
-        bus_mappings,
-        serial,
-        modbus_polls,
-        max_register_errors,
-        ..
-    } = config;
     let error_tx = tx.clone();
-    let outcome = match profile.kind.as_str() {
-        "gvret_tcp" => {
-            run_gvret_tcp_reader(source_idx, &profile, bus_mappings, stop, tx).await
-        }
-        #[cfg(not(target_os = "ios"))]
-        "gvret_usb" => {
-            run_gvret_usb_reader(source_idx, &profile, bus_mappings, stop, tx).await
-        }
-        #[cfg(not(target_os = "ios"))]
-        "slcan" => run_slcan_reader(source_idx, &profile, bus_mappings, stop, tx).await,
-        #[cfg(any(target_os = "windows", target_os = "macos"))]
-        "gs_usb" => run_gs_usb_reader(source_idx, &profile, bus_mappings, stop, tx).await,
-        #[cfg(target_os = "linux")]
-        "socketcan" => {
-            run_socketcan_reader(source_idx, &profile, bus_mappings, stop, tx).await
-        }
-        #[cfg(not(target_os = "ios"))]
-        "serial" => {
-            run_serial_reader(
-                source_idx,
-                &session_id,
-                &profile,
-                bus_mappings,
-                &serial,
-                stop,
-                tx,
-            )
-            .await
-        }
-        "framelink" => {
-            run_framelink_reader(source_idx, &profile, bus_mappings, stop, tx).await
-        }
-        "virtual" => {
-            run_virtual_reader(source_idx, &profile, bus_mappings, stop, tx, virtual_bus_controls, virtual_cmd_rx).await
-        }
-        "modbus_tcp" => {
-            run_modbus_tcp_client(
-                &session_id,
-                source_idx,
-                &profile,
-                bus_mappings,
-                modbus_polls.unwrap_or_default(),
-                max_register_errors.unwrap_or(0),
-                stop,
-                pause_flag,
-                tx,
-            )
-            .await
-        }
-        kind => Err(format!("Unsupported source type for multi-bus: {}", kind)),
+    let reader = source_reader(
+        &session_id, source_idx, &profile, config, stop, pause_flag, tx, virtual_bus_controls, virtual_cmd_rx,
+    );
+    let outcome = match reader {
+        Some(reader) => reader.await,
+        None => Err(format!("Unsupported source type for multi-bus: {}", profile.kind)),
     };
 
     // One place a source's setup failure is reported, rather than the same
@@ -121,6 +71,59 @@ pub(super) async fn run_source_reader(
     if let Err(e) = outcome {
         let _ = error_tx.send(SourceMessage::Error(source_idx, e.into())).await;
     }
+}
+
+/// The reader for a source's kind, not yet running; `None` for a kind this build cannot open.
+#[allow(clippy::too_many_arguments)]
+fn source_reader<'a>(
+    session_id: &'a str,
+    source_idx: usize,
+    profile: &'a IOProfile,
+    config: SourceConfig,
+    stop: CancellationToken,
+    pause_flag: Arc<AtomicBool>,
+    tx: mpsc::Sender<SourceMessage>,
+    virtual_bus_controls: VirtualBusControls,
+    virtual_cmd_rx: Option<mpsc::UnboundedReceiver<VirtualBusCommand>>,
+) -> Option<BoxFuture<'a, Result<(), String>>> {
+    let SourceConfig {
+        bus_mappings,
+        serial,
+        modbus_polls,
+        max_register_errors,
+        ..
+    } = config;
+    Some(match profile.kind.as_str() {
+        "gvret_tcp" => run_gvret_tcp_reader(source_idx, profile, bus_mappings, stop, tx).boxed(),
+        #[cfg(not(target_os = "ios"))]
+        "gvret_usb" => run_gvret_usb_reader(source_idx, profile, bus_mappings, stop, tx).boxed(),
+        #[cfg(not(target_os = "ios"))]
+        "slcan" => run_slcan_reader(source_idx, profile, bus_mappings, stop, tx).boxed(),
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
+        "gs_usb" => run_gs_usb_reader(source_idx, profile, bus_mappings, stop, tx).boxed(),
+        #[cfg(target_os = "linux")]
+        "socketcan" => run_socketcan_reader(source_idx, profile, bus_mappings, stop, tx).boxed(),
+        #[cfg(not(target_os = "ios"))]
+        "serial" => run_serial_reader(source_idx, session_id, profile, bus_mappings, serial, stop, tx).boxed(),
+        "framelink" => run_framelink_reader(source_idx, profile, bus_mappings, stop, tx).boxed(),
+        "virtual" => run_virtual_reader(
+            source_idx, profile, bus_mappings, stop, tx, virtual_bus_controls, virtual_cmd_rx,
+        )
+        .boxed(),
+        "modbus_tcp" => run_modbus_tcp_client(
+            session_id,
+            source_idx,
+            profile,
+            bus_mappings,
+            modbus_polls.unwrap_or_default(),
+            max_register_errors.unwrap_or(0),
+            stop,
+            pause_flag,
+            tx,
+        )
+        .boxed(),
+        _ => return None,
+    })
 }
 
 // ============================================================================
@@ -261,12 +264,12 @@ async fn run_serial_reader(
     session_id: &str,
     profile: &IOProfile,
     bus_mappings: Vec<BusMapping>,
-    overrides: &SerialOverrides,
+    overrides: SerialOverrides,
     stop: CancellationToken,
     tx: mpsc::Sender<SourceMessage>,
 ) -> Result<(), String> {
     // Fully resolved — the overrides go in, so nothing is left to re-apply here.
-    let config = SerialSourceConfig::from_profile(profile, overrides)?;
+    let config = SerialSourceConfig::from_profile(profile, &overrides)?;
 
     // The WS decode path frames these messages a second time, and has to be told
     // the same vendor codes or it discards what the port framed.
@@ -595,8 +598,9 @@ async fn run_modbus_tcp_client(
         return Ok(());
     }
 
+    let address = modbus_endpoint_str(profile);
+    refuse_if_swept(&address)?;
     let task = start_polling(&host, port, unit_id, &polls).await?;
-    let address = format!("{}:{}", host, port);
 
     // Signal that we're connected
     let _ = tx
@@ -694,6 +698,20 @@ mod tests {
                     counter.fetch_add(1, Ordering::Relaxed);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn a_multi_source_kind_is_available_exactly_when_it_has_a_reader() {
+        for kind in crate::io::profile::kinds().filter(|kind| crate::io::device_kinds::is_multi_source(kind)) {
+            let profile = IOProfile { kind: kind.into(), ..Default::default() };
+            let (tx, _rx) = mpsc::channel(1);
+            // Never polled, so no device is opened.
+            let reader = source_reader(
+                "s", 0, &profile, SourceConfig::default(), CancellationToken::new(), Arc::default(), tx, Arc::default(), None,
+            );
+            let available = crate::io::device_kinds::traits(kind).unwrap().available;
+            assert_eq!(reader.is_some(), available, "{kind}");
         }
     }
 

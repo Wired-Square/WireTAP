@@ -62,6 +62,18 @@ pub fn scan_holding(endpoint: &str) -> Option<String> {
         .map(|(sid, _)| sid.clone())
 }
 
+/// Refuse a poller the endpoint a sweep holds: the device may serve one Modbus
+/// connection at a time.
+pub fn refuse_if_swept(endpoint: &str) -> Result<(), String> {
+    match scan_holding(endpoint) {
+        Some(holder) => Err(format!(
+            "A Modbus scan of {endpoint} is running as session '{holder}' — that device may \
+             only serve one Modbus connection at a time. Wait for the scan, or stop it."
+        )),
+        None => Ok(()),
+    }
+}
+
 pub(crate) fn register_scan(session_id: &str, endpoint: &str) {
     if let Ok(mut scans) = ACTIVE_SCANS.write() {
         scans.insert(session_id.to_string(), endpoint.to_string());

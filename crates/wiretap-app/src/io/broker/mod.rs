@@ -8,7 +8,7 @@ mod spawner;
 mod types;
 
 use async_trait::async_trait;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc as std_mpsc, Arc, Mutex};
 use tokio::sync::{mpsc, oneshot};
@@ -429,18 +429,11 @@ impl IOBroker {
     ///
     /// The only definition of the routing rules: only enabled mappings route,
     /// and the last mapping wins a contested output bus.
-    fn current_transmit_routes(&self) -> HashMap<u8, TransmitRoute> {
-        let mut routes = HashMap::new();
+    fn current_transmit_routes(&self) -> BTreeMap<u8, TransmitRoute> {
+        let mut routes = BTreeMap::new();
         for (source, mappings) in self.sources.iter().zip(self.effective_mappings()) {
-            for mapping in mappings.into_iter().filter(|m| m.enabled) {
-                routes.insert(
-                    mapping.output_bus,
-                    TransmitRoute {
-                        profile_id: source.profile_id.clone(),
-                        profile_kind: source.profile_kind.clone(),
-                        device_bus: mapping.device_bus,
-                    },
-                );
+            for mapping in mappings.iter().filter(|m| m.enabled) {
+                routes.insert(mapping.output_bus, source.route_to(mapping));
             }
         }
         routes
@@ -462,11 +455,7 @@ impl IOBroker {
             for mapping in mappings.iter().filter(|m| m.enabled) {
                 // Last match wins, matching the table's insert semantics.
                 if mapping.output_bus == output_bus {
-                    found = Some(TransmitRoute {
-                        profile_id: source.profile_id.clone(),
-                        profile_kind: source.profile_kind.clone(),
-                        device_bus: mapping.device_bus,
-                    });
+                    found = Some(source.route_to(mapping));
                 }
             }
         }
@@ -520,13 +509,11 @@ impl IOBroker {
         // Serial sources don't count for CAN transmit capability
         let session_traits = self.effective_session_traits();
         let routes = self.current_transmit_routes();
-        let has_can_transmit_routes = routes
-            .values()
-            .any(|route| super::device_kinds::traits(&route.profile_kind).is_some_and(|s| s.can_tx));
+        let routed_kinds = || routes.values().filter_map(|route| super::device_kinds::traits(&route.profile_kind));
+        let has_can_transmit_routes = routed_kinds().any(|s| s.can_tx);
 
         // The routed output buses are exactly the enabled ones, already deduped
-        let mut buses: Vec<u8> = routes.keys().copied().collect();
-        buses.sort();
+        let buses: Vec<u8> = routes.keys().copied().collect();
 
         IOCapabilities {
             can_pause: false,
@@ -535,7 +522,7 @@ impl IOBroker {
             supports_seek: false,
             supports_reverse: false,
             supports_extended_id: true,
-            supports_rtr: true,
+            supports_rtr: routed_kinds().any(|s| s.can_tx && s.rtr_tx),
             available_buses: buses,
             traits: InterfaceTraits {
                 tx_frames: session_traits.tx_frames && has_can_transmit_routes,
@@ -605,7 +592,7 @@ impl IOBroker {
         Ok(PendingTransmit { tx, data, frame })
     }
 
-    /// Route raw bytes to the first serial source
+    /// Route raw bytes to the serial bus with the lowest output bus.
     fn transmit_raw_bytes(&self, bytes: &[u8]) -> Result<TransmitResult, String> {
         if bytes.is_empty() {
             return Ok(TransmitResult::error("No bytes to transmit".to_string()));
@@ -614,11 +601,7 @@ impl IOBroker {
         let routes = self.current_transmit_routes();
         let serial_route = routes
             .values()
-            .find(|route| {
-                self.sources
-                    .iter()
-                    .any(|s| s.profile_id == route.profile_id && s.transmits_raw_bytes())
-            })
+            .find(|route| route.raw_bytes)
             .ok_or_else(|| "No serial or FrameLink source configured in this session".to_string())?;
 
         let channels = self
@@ -1255,13 +1238,10 @@ mod tests {
 
     #[test]
     fn a_virtual_device_takes_raw_bytes_only_when_its_traffic_is_serial() {
-        let virtual_device = |protocol| SourceConfig {
-            profile_kind: "virtual".into(),
-            bus_mappings: vec![BusMapping::default().with_protocol(protocol)],
-            ..Default::default()
-        };
-        assert!(virtual_device(Protocol::Serial).transmits_raw_bytes());
-        assert!(!virtual_device(Protocol::Can).transmits_raw_bytes());
+        let device = SourceConfig { profile_kind: "virtual".into(), ..Default::default() };
+        let takes = |protocol| device.transmits_raw_bytes_on(&BusMapping::default().with_protocol(protocol));
+        assert!(takes(Protocol::Serial));
+        assert!(!takes(Protocol::Can));
     }
 }
 
@@ -1528,6 +1508,87 @@ mod hot_remove_tests {
     fn streams(broker: &IOBroker) -> (bool, bool) {
         let streams = broker.capabilities().data_streams;
         (streams.rx_frames, streams.rx_bytes)
+    }
+}
+
+#[cfg(test)]
+mod raw_bytes_route_tests {
+    use super::*;
+    use crate::io::types::transmit_channel;
+    use crate::io::Protocol;
+
+    /// Which source raw bytes reach, asked often enough to catch an arbitrary pick.
+    fn sources_reached(sources: &[(&str, &str, u8, Protocol)]) -> Vec<String> {
+        let configs = sources
+            .iter()
+            .map(|&(id, kind, output_bus, protocol)| SourceConfig {
+                profile_id: id.to_string(),
+                profile_kind: kind.to_string(),
+                bus_mappings: vec![BusMapping { output_bus, ..Default::default() }.with_protocol(protocol)],
+                ..Default::default()
+            })
+            .collect();
+        let broker = IOBroker::new(Arc::new(|| Ok(Vec::new())), "raw-bytes-route".into(), configs).unwrap();
+        let mut receivers = Vec::new();
+        for (id, ..) in sources {
+            let (tx, rx) = transmit_channel();
+            broker.transmit_channels.lock().unwrap().insert(id.to_string(), tx);
+            receivers.push((id.to_string(), rx));
+        }
+        let mut reached = std::collections::BTreeSet::new();
+        for _ in 0..50 {
+            broker.transmit_raw_bytes(b"hi").unwrap();
+            reached.extend(receivers.iter_mut().filter_map(|(id, rx)| rx.try_recv().ok().map(|_| id.clone())));
+        }
+        reached.into_iter().collect()
+    }
+
+    #[test]
+    fn raw_bytes_go_to_the_lowest_output_bus() {
+        let sources = [
+            ("third", "serial", 3, Protocol::Serial),
+            ("first", "serial", 1, Protocol::Serial),
+            ("second", "virtual", 2, Protocol::Serial),
+        ];
+        assert_eq!(sources_reached(&sources), ["first"]);
+    }
+
+    #[test]
+    fn raw_bytes_never_go_to_a_framelink_can_bus() {
+        let sources = [
+            ("can-only", "framelink", 0, Protocol::Can),
+            ("rs485", "framelink", 1, Protocol::Serial),
+        ];
+        assert_eq!(sources_reached(&sources), ["rs485"]);
+    }
+}
+
+#[cfg(test)]
+mod rtr_capability_tests {
+    use super::*;
+
+    fn offers_rtr(kinds: &[&str]) -> bool {
+        let sources = kinds
+            .iter()
+            .zip(0..)
+            .map(|(kind, output_bus)| SourceConfig {
+                profile_id: kind.to_string(),
+                profile_kind: kind.to_string(),
+                bus_mappings: vec![BusMapping { output_bus, ..Default::default() }],
+                ..Default::default()
+            })
+            .collect();
+        IOBroker::new(Arc::new(|| Ok(Vec::new())), "rtr-offer".into(), sources).unwrap().capabilities().supports_rtr
+    }
+
+    #[test]
+    fn rtr_is_offered_only_when_a_source_can_send_it() {
+        let offered: Vec<&str> = ["framelink", "gs_usb", "gvret_tcp", "gvret_usb", "slcan", "socketcan", "virtual"]
+            .into_iter()
+            .filter(|kind| offers_rtr(&[kind]))
+            .collect();
+        assert_eq!(offered, ["gs_usb", "slcan", "socketcan", "virtual"]);
+        assert!(offers_rtr(&["gvret_tcp", "slcan"]));
     }
 }
 

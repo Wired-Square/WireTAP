@@ -638,7 +638,7 @@ pub fn encode_frame_batch(frames: &[crate::io::FrameMessage]) -> Vec<u8> {
         // 4-byte LE prefix preceding the payload inside the envelope data:
         // CAN id_flags, Modbus register number or RTU unit/function word, none
         // for serial/raw.
-        let (frame_type, can_flags, prefix) = if frame.is_fd || frame.protocol == "canfd" {
+        let (frame_type, can_flags, prefix) = if frame.is_fd {
             (FrameType::CanFd, can_flags(frame, true, direction_tx), Some(id_flags))
         } else if frame.protocol == "can" {
             (FrameType::Can, can_flags(frame, false, direction_tx), Some(id_flags))
@@ -1001,11 +1001,22 @@ mod tests {
     }
 
     #[test]
+    fn a_can_frame_is_typed_by_its_fd_flag_alone() {
+        let typed = |protocol, is_fd| {
+            let msg = make_frame_message(protocol, is_fd, 0x10, 0, vec![1], None);
+            FrameEnvelope::decode(&encode_frame_batch(&[msg])).unwrap().0.frame_type
+        };
+        assert_eq!(typed("can", true), FrameType::CanFd);
+        assert_eq!(typed("can", false), FrameType::Can);
+        assert_ne!(typed("canfd", false), FrameType::CanFd);
+    }
+
+    #[test]
     fn batch_can_flags_byte_is_the_frames_can_flags() {
         let ext_tx = crate::io::FrameMessage { is_extended: true, ..make_frame_message("can", false, 0x1234, 0, vec![1], Some("tx")) };
-        let fd_by_protocol = make_frame_message("canfd", false, 0x10, 0, vec![1], None);
+        let fd = make_frame_message("can", true, 0x10, 0, vec![1], None);
         let classic_brs = crate::io::FrameMessage { is_brs: true, is_esi: true, ..make_frame_message("can", false, 0x10, 0, vec![1], None) };
-        let batch = encode_frame_batch(&[ext_tx, fd_by_protocol, classic_brs]);
+        let batch = encode_frame_batch(&[ext_tx, fd, classic_brs]);
         let (e1, n1) = FrameEnvelope::decode(&batch).unwrap();
         let (e2, n2) = FrameEnvelope::decode(&batch[n1..]).unwrap();
         let (e3, _) = FrameEnvelope::decode(&batch[n1 + n2..]).unwrap();
@@ -1066,7 +1077,7 @@ mod tests {
     #[test]
     fn batch_mixed_types_decoded_sequentially() {
         let can_msg   = make_frame_message("can",    false, 0x100, 0, vec![1, 2], None);
-        let fd_msg    = make_frame_message("canfd",  false, 0x200, 0, vec![3, 4], None);
+        let fd_msg    = make_frame_message("can",    true,  0x200, 0, vec![3, 4], None);
         let ser_msg   = make_frame_message("serial", false, 0,     0, b"hi".to_vec(), None);
 
         let batch = encode_frame_batch(&[can_msg, fd_msg, ser_msg]);
