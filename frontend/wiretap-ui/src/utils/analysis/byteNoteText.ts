@@ -6,13 +6,12 @@ import type { ByteNote } from "../../generated/ByteNote";
 import type { MultiBytePattern } from "../../generated/MultiBytePattern";
 import type { MuxSelector } from "../../generated/MuxSelector";
 import type { Trend } from "../../generated/Trend";
+import { byteToHex, spacedHex } from "../byteUtils";
 
 const MAX_CASE_SUMMARIES = 4;
 const MAX_LISTED_CASES = 6;
 
 const TREND_ARROWS: Record<Trend, string> = { increasing: "↑", decreasing: "↓", mixed: "↕" };
-
-const hex2 = (b: number) => b.toString(16).toUpperCase().padStart(2, "0");
 
 export function formatMuxValue(value: number, selector: MuxSelector): string {
   return selector === "twoByte" ? `${Math.floor(value / 256)}:${value % 256}` : String(value);
@@ -47,7 +46,7 @@ function noteText(t: TFunction, note: ByteNote, selector: MuxSelector | undefine
     case "burst":
       return long(note.mux ? "burstMux" : "burst");
     case "identical":
-      return long("identical", { samples: note.sampleCount, payload: note.payload.map(hex2).join(" ") });
+      return long("identical", { samples: note.sampleCount, payload: spacedHex(note.payload) });
     case "multiplexed": {
       const { cases } = note;
       if (note.selector === "twoByte") return long("multiplexedTwoByte", { cases: cases.length });
@@ -63,7 +62,7 @@ function noteText(t: TFunction, note: ByteNote, selector: MuxSelector | undefine
       });
     case "statics":
       return key("statics", {
-        bytes: note.bytes.map((b) => long("staticByte", { position: b.position, value: hex2(b.value) })).join(", "),
+        bytes: note.bytes.map((b) => long("staticByte", { position: b.position, value: byteToHex(b.value) })).join(", "),
       });
     case "counter": {
       const direction = key(note.direction);

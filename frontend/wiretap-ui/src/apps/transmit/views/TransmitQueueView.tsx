@@ -25,6 +25,7 @@ import { flexRowGap2 } from "../../../styles/spacing";
 import { emptyStateContainer, emptyStateText, emptyStateHeading, emptyStateDescription, emptyStateHint } from "../../../styles/typography";
 import { byteToHex } from "../../../utils/byteUtils";
 import { formatBusLabel } from "../../../utils/busFormat";
+import { formatFrameId } from "../../../utils/frameIds";
 import { Button, IconButton } from "../../../components/Button";
 import { Select, Input, Checkbox } from "../../../components/forms";
 import { Table } from "../../../components/Table";
@@ -137,13 +138,10 @@ export default function TransmitQueueView({ outputBusToSource }: TransmitQueueVi
   const formatFrame = ({ payload }: QueueRow) => {
     if (payload.kind === "can") {
       const { frame } = payload;
-      const idStr = frame.is_extended
-        ? `0x${frame.frame_id.toString(16).toUpperCase().padStart(8, "0")}`
-        : `0x${frame.frame_id.toString(16).toUpperCase().padStart(3, "0")}`;
       const dataStr = frame.data.map(byteToHex).join(" ");
       return {
         type: "CAN",
-        id: idStr,
+        id: formatFrameId(frame.frame_id, "hex", frame.is_extended),
         details: `[${frame.data.length}] ${dataStr}`,
         flags: [
           frame.is_extended && "EXT",

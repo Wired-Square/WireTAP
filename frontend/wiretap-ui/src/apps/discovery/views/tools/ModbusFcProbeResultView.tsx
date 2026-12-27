@@ -24,6 +24,7 @@ import { Table } from "../../../../components/Table";
 import { iconSm } from "../../../../styles/spacing";
 import type { FcVerdict } from "../../../../api/io";
 import { IconButton } from "../../../../components/Button";
+import { u16ToHex } from "../../../../utils/byteUtils";
 
 type Props = {
   results: ModbusFcProbeResults;
@@ -36,7 +37,7 @@ function verdictLabel(v: FcVerdict, t: (k: string) => string): { text: string; c
     case "values":
       return {
         text: v.values.length > 0
-          ? `0x${v.values[0].toString(16).padStart(4, "0").toUpperCase()}`
+          ? u16ToHex(v.values[0])
           : t("modbusFc.ok"),
         className: textDataGreen,
       };

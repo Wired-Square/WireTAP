@@ -10,7 +10,6 @@
 // import cycle between them and removes the duplicated type + default definitions.
 
 import { SETTING_DEFAULTS } from "../generated/settingDefaults";
-import type { Protocol } from "../utils/profileTraits";
 
 // ============================================================================
 // Profile Kind Type
@@ -241,9 +240,6 @@ export type ConnectionFieldValue =
   | string[]
   | { start_byte: number; num_bytes: number; big_endian: boolean }
   | MqttConnection["formats"];
-
-/** @deprecated Use Protocol from profileTraits.ts instead */
-export type ReaderProtocol = Protocol;
 
 // ============================================================================
 // Enum-ish scalar types

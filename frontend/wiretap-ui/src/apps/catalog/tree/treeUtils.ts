@@ -26,7 +26,3 @@ const ROOT_SECTIONS = new Set(["meta", "frame", "node"]);
 export function nodeLabel(node: TomlNode): string {
   return node.path.length === 1 && ROOT_SECTIONS.has(node.key) ? i18n.t(`catalog:tree.sections.${node.key}`) : node.key;
 }
-
-export function treeContainsPath(nodes: TomlNode[], path: string[]): boolean {
-  return findNodeByPath(nodes, path) !== null;
-}

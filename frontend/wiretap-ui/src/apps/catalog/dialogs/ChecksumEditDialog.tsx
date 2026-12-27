@@ -7,7 +7,7 @@ import { h3, helpText } from "../../../styles";
 import type { TomlNode, ChecksumAlgorithm } from "../types";
 import { useCatalogEditorStore } from "../../../stores/catalogEditorStore";
 import { frameAt } from "../model";
-import { CHECKSUM_ALGORITHMS } from "../checksums";
+import { CHECKSUM_ALGORITHMS } from "../../../utils/analysis/checksums";
 import { useResolvedByteIndices } from "../../../hooks/useResolvedByteIndices";
 import { Card } from "../../../components/Card";
 import type { ChecksumData } from "../editorOps";

@@ -7,10 +7,6 @@ export const BYTE_ORDER_LE = 0;
 export const BYTE_ORDER_BE = 1;
 
 export const VALUE_TYPE_UNSIGNED = 0;
-export const VALUE_TYPE_SIGNED = 1;
-export const VALUE_TYPE_FLOAT = 2;
-export const VALUE_TYPE_BOOL = 3;
-export const VALUE_TYPE_ARRAY = 4;
 
 export const VALUE_TYPES = Object.entries(VALUE_TYPE_NAMES).map(([code, name]) => ({
   value: Number(code),

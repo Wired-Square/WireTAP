@@ -7,7 +7,7 @@
 // active; chip metadata comes from the USB enumeration record itself.
 
 import { flasherDfuCancel, flasherDfuFlash } from "../../../api/flashers";
-import type { DfuDeviceInfo } from "../utils/flasherTypes";
+import { dfuDeviceSubline, type DfuDeviceInfo } from "../utils/flasherTypes";
 import type { DriverOptionsPanelProps, FlasherDriver } from "./types";
 
 /** DFU has no flasher options today — kernel does the timing for us, and
@@ -34,13 +34,9 @@ export const stm32DfuDriver: FlasherDriver<DfuDeviceInfo> = {
   cancel: flasherDfuCancel,
   describeChip: (info) => ({
     label: info.display_name,
-    subline: `${hexId(info.vid)}:${hexId(info.pid)} · ${info.serial}`,
+    subline: dfuDeviceSubline(info),
   }),
   defaultFlashAddress: 0x0800_0000,
   imageExtensions: ["bin", "dfu", "hex"],
   backupExtension: "bin",
 };
-
-function hexId(n: number): string {
-  return `0x${n.toString(16).padStart(4, "0")}`;
-}

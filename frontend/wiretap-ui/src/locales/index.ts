@@ -28,8 +28,6 @@ export const FALLBACK_LANGUAGE = 'en-AU';
 
 export const SUPPORTED_LANGUAGES = ['en-AU'] as const;
 
-export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
-
 /** en-AU wrapped in ⟦…⟧ by `npm run gen:pseudo`, for spotting untranslated text; dev builds only. */
 export const PSEUDO_LANGUAGE = 'xx-PS';
 
@@ -38,7 +36,6 @@ export const PICKER_LANGUAGES: readonly string[] = import.meta.env.DEV
   : SUPPORTED_LANGUAGES;
 
 export const NAMESPACES = ['common', 'settings', 'menus', 'dialogs', 'calculator', 'transmit', 'discovery', 'decoder', 'testPattern', 'analysis', 'devices', 'query', 'rules', 'catalog', 'dashboard', 'sessionManager', 'serial', 'events', 'reports'] as const;
-export type Namespace = (typeof NAMESPACES)[number];
 
 export const resources = {
   'en-AU': {

@@ -10,9 +10,4 @@ export interface CANFrame {
   direction?: "rx" | "tx";
 }
 
-export interface CANFrameDisplay extends CANFrame {
-  id_hex: string; // formatted like "0x123"
-  data_hex: string; // formatted like "01 02 03 04"
-}
-
 export type { FrameMessage } from "../generated/FrameMessage";

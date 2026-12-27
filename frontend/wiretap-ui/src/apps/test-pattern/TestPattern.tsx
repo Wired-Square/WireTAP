@@ -45,6 +45,7 @@ import { wsTransport } from "../../services/wsTransport";
 import { MsgType, HEADER_SIZE } from "../../services/wsProtocol";
 import AppLayout from "../../components/AppLayout";
 import TestPatternTopBar from "./views/TestPatternTopBar";
+import { describeArc, polarToCartesian } from "../dashboard/widgets/svgArc";
 import IoSourcePickerDialog from "../../dialogs/IoSourcePickerDialog";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -308,24 +309,12 @@ export default function TestPattern() {
 }
 
 // ============================================================================
-// SVG Gauge (same arc maths as dashboard/GaugePanel)
+// SVG Gauge
 // ============================================================================
 
 const GAUGE_START = 225;
 const GAUGE_END = 495;
 const GAUGE_SWEEP = GAUGE_END - GAUGE_START;
-
-function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
-  const rad = ((angleDeg - 90) * Math.PI) / 180;
-  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
-}
-
-function describeArc(cx: number, cy: number, r: number, startAngle: number, endAngle: number): string {
-  const start = polarToCartesian(cx, cy, r, endAngle);
-  const end = polarToCartesian(cx, cy, r, startAngle);
-  const largeArc = (endAngle - startAngle) > 180 ? 1 : 0;
-  return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 0 ${end.x} ${end.y}`;
-}
 
 function formatGaugeValue(v: number): string {
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;

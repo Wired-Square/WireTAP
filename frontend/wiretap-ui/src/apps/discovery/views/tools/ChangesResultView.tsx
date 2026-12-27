@@ -11,6 +11,7 @@ import type { ByteNote } from "../../../../generated/ByteNote";
 import type { MirrorGroup } from "../../../../generated/MirrorGroup";
 import type { MuxSelector } from "../../../../generated/MuxSelector";
 import { caseNoteLines, formatMuxValue, frameNoteLines } from "../../../../utils/analysis/byteNoteText";
+import { byteToHex, spacedHex } from "../../../../utils/byteUtils";
 import { formatFrameKey } from "../../../../utils/frameIds";
 import ExportAnalysisDialog from "../../../../dialogs/ExportAnalysisDialog";
 import { pickFileToSave } from "../../../../api/dialogs";
@@ -302,7 +303,7 @@ function MirrorGroupCard({ protocol, group }: MirrorGroupCardProps) {
       <div className="mt-2 text-2xs text-purple">
         <span className="text-purple">{t("changes.samplePrefix")} </span>
         <span className="font-mono">
-          {group.samplePayload.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ')}
+          {spacedHex(group.samplePayload)}
         </span>
       </div>
 
@@ -539,7 +540,7 @@ function ByteChip({ byte, sampleCount }: ByteChipProps) {
 
   switch (byte.role) {
     case 'static': {
-      const value = byte.value.toString(16).toUpperCase().padStart(2, '0');
+      const value = byteToHex(byte.value);
       style = { variant: 'outline' };
       title = t("changes.byteTooltipStatic", { idx, value });
       mark = <span className="ml-0.5 opacity-60">={value}</span>;

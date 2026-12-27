@@ -19,19 +19,6 @@ export interface CatalogSavedPayload {
   timestamp: number;
 }
 
-export interface SettingsChangedPayload {
-  settings: Record<string, unknown>;
-}
-
-export interface CaptureMetadataUpdatedPayload {
-  /** Capture ID that was updated */
-  captureId: string;
-  /** New name (if renamed) */
-  name?: string;
-  /** New persistent flag (if changed) */
-  persistent?: boolean;
-}
-
 export interface CaptureChangedPayload {
   /** Null if capture was cleared */
   metadata: CaptureMetadata | null;

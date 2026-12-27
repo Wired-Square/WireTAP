@@ -175,28 +175,6 @@
   "framePicker": {
     "title": "⟦Select Frames⟧"
   },
-  "selectionSetPicker": {
-    "title": "⟦Selection Sets⟧",
-    "loading": "⟦Loading…⟧",
-    "empty": "⟦No selection sets saved yet.⟧",
-    "selectedSummary": "⟦{{selected}}/{{total}} selected⟧",
-    "name": "⟦Name⟧",
-    "frames": "⟦Frames⟧",
-    "created": "⟦Created⟧",
-    "lastUsed": "⟦Last Used⟧",
-    "saving": "⟦Saving…⟧",
-    "load": "⟦Load⟧",
-    "selectPrompt": "⟦Select a set to edit or load⟧",
-    "clear": "⟦Clear Selection Set⟧",
-    "errors": {
-      "loadTitle": "⟦Load Error⟧",
-      "loadMessage": "⟦Failed to load selection sets.⟧",
-      "saveTitle": "⟦Save Error⟧",
-      "saveMessage": "⟦Failed to save selection set.⟧",
-      "deleteTitle": "⟦Delete Error⟧",
-      "deleteMessage": "⟦Failed to delete selection set.⟧"
-    }
-  },
   "decoderInfo": {
     "title": "⟦Decoder Knowledge⟧",
     "subtitle": "⟦Accumulated information about discovered frames⟧",

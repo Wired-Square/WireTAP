@@ -64,9 +64,6 @@ export function protocolFamily(protocol: string): string {
   return protocol === "canfd" ? "can" : protocol;
 }
 
-/** Profile kind type - all supported IO profile types */
-export type ProfileKind = NonNullable<IOProfile["kind"]>;
-
 /**
  * The protocols to *show* for a profile, as badges: CAN FD subsumes CAN, so a
  * device does not advertise both.

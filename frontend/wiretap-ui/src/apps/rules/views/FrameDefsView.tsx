@@ -13,6 +13,7 @@ import FrameDefDialog from "../dialogs/FrameDefDialog";
 import FrameDefEditor from "./FrameDefEditor";
 import type { FrameHeader, FrameDefPayload } from "../utils/bitGrid";
 import { formatHexId } from "../utils/formatHex";
+import { formatFrameId } from "../../../utils/frameIds";
 import { Button, IconButton } from "../../../components/Button";
 import { Badge } from "../../../components/Badge";
 import { Card } from "../../../components/Card";
@@ -173,7 +174,7 @@ export default function FrameDefsView() {
               {fd.can_id != null && (
                 <div className={`mt-1 text-xs ${textSecondary}`}>
                   {t("frameDefs.canIdLabel", {
-                    id: "0x" + fd.can_id.toString(16).toUpperCase().padStart(fd.extended ? 8 : 3, "0"),
+                    id: formatFrameId(fd.can_id, "hex", fd.extended),
                   })}
                   {fd.extended ? t("frameDefs.canIdExt") : ""}
                   {fd.dlc != null ? ` | ${t("frameDefs.dlcLabel", { dlc: fd.dlc })}` : ""}

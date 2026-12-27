@@ -25,6 +25,7 @@ import {
 import type { TimeBounds } from "../../../components/TimeBoundsInput";
 import { useSettingsStore } from "../../settings/stores/settingsStore";
 import { datetimeLocalToMicros } from "../../../utils/timeFormat";
+import { byteToHex } from "../../../utils/byteUtils";
 import { formatFrameId } from "../../../utils/frameIds";
 import type { Catalog, Frame } from "../../../types/catalogModel";
 import { framesById } from "../../../utils/catalogFrames";
@@ -98,7 +99,7 @@ function generateQueryDisplayName(queryType: QueryType, queryParams: QueryParams
     name = typeLabel;
   } else if (queryType === "pattern_search") {
     const patternHex = queryParams.pattern
-      .map((b, i) => (queryParams.patternMask[i] === 0 ? "??" : b.toString(16).toUpperCase().padStart(2, "0")))
+      .map((b, i) => (queryParams.patternMask[i] === 0 ? "??" : byteToHex(b)))
       .join(" ");
     name = `${typeLabel} - ${patternHex}`;
   } else {

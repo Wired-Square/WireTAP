@@ -14,6 +14,7 @@ import {
 } from "../../../styles/colourTokens";
 import { emptyStateContainer, emptyStateText, emptyStateHeading, emptyStateDescription } from "../../../styles/typography";
 import { byteToHex } from "../../../utils/byteUtils";
+import { formatFrameId } from "../../../utils/frameIds";
 import CanFrameEditor from "../components/CanFrameEditor";
 import { Button } from "../../../components/Button";
 
@@ -41,9 +42,7 @@ export default function CanTransmitView() {
     if (frameId > maxId) return null;
 
     return {
-      id: canEditor.isExtended
-        ? `0x${frameId.toString(16).toUpperCase().padStart(8, "0")}`
-        : `0x${frameId.toString(16).toUpperCase().padStart(3, "0")}`,
+      id: formatFrameId(frameId, "hex", canEditor.isExtended),
       dlc: canEditor.dlc,
       data: canEditor.data.slice(0, canEditor.dlc).map(byteToHex).join(" "),
       flags: [

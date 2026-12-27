@@ -47,12 +47,6 @@ export function useComputedValueText(): ComputedValueText {
   return computedTextIn({ signalFormats, signalPrecisions });
 }
 
-/** Latest value for one "frameId:signalName" key, or NaN. */
-export function useSignalValue(key: string | undefined): number {
-  const latest = useDashboardStore((s) => s.latest);
-  return key ? latest.get(key) ?? NaN : NaN;
-}
-
 /** The "frameId:signalName" keys feeding a custom widget: explicit config if set,
  *  else the panel's bound signals in order. */
 export function customWidgetKeys(signals: SignalRef[], explicit?: string[]): string[] {

@@ -70,10 +70,6 @@ export interface IdBodyDoc {
   tx_interval_ms?: number;
 }
 
-export interface IdDoc extends IdBodyDoc {
-  id: number | string;
-}
-
 export interface SetDoc {
   ids?: (number | string)[];
   signals?: string[]; // wildcard patterns
