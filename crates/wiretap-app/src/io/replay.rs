@@ -291,6 +291,10 @@ impl<F: Timestamped> Pacer<F> {
         std::mem::take(&mut self.batch)
     }
 
+    pub fn is_holding(&self) -> bool {
+        !self.batch.is_empty()
+    }
+
     /// Drops the frames held for the next batch, as a seek does.
     pub fn clear_batch(&mut self) {
         self.batch.clear();
