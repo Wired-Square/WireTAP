@@ -1908,10 +1908,10 @@ reload reads it back. A clear empties the ring for everyone and leaves a
 
 ### post_session cache
 
-When a session ends, its `StreamEndedInfo`, errors, source info, and
-orphaned-capture IDs are written to [io/post_session.rs](../crates/wiretap-app/src/io/post_session.rs)
+When a session ends, its `StreamEndedInfo`, errors, and orphaned-capture IDs
+are written to [io/post_session.rs](../crates/wiretap-app/src/io/post_session.rs)
 with a 10-second TTL. This exists so a client that unsubscribes in the same
-tick a stream ends can still fetch the outcome via command.
+tick a stream ends can still fetch the orphaned-capture IDs via command.
 
 ---
 

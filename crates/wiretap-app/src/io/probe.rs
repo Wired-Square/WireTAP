@@ -381,14 +381,6 @@ fn log_and_cache(profile: &IOProfile, result: Result<DeviceProbeResult, String>)
     result
 }
 
-/// A GVRET's bus count, never cached. `settings` is always awaited.
-pub async fn probe_gvret_device(
-    profile_id: &str,
-    settings: impl Future<Output = Result<AppSettings, String>>,
-) -> Result<GvretDeviceInfo, String> {
-    probe_gvret(settings.await?.profile(profile_id)?).await?.info
-}
-
 /// The outcome of asking a GVRET for its buses, and the address it was asked at.
 struct GvretProbe {
     address: String,
@@ -500,31 +492,16 @@ mod tests {
         assert_eq!(result.bus_count, 2);
         assert_eq!(result.primary_info.as_deref(), Some("2 buses available"));
         assert_eq!(result.secondary_info, Some(format!("127.0.0.1:{port}")));
-
-        let info = probe_gvret_device("probe-gvret", settings_with(gvret)).await.expect("probed");
-        assert_eq!(info.bus_count, 2);
-        assert!(get_cached_probe("probe-gvret").is_none(), "the GVRET-only probe caches nothing");
     }
 
     #[tokio::test]
-    async fn a_gvret_that_refuses_is_a_failed_probe_but_a_gvret_probe_error() {
+    async fn a_gvret_that_refuses_is_a_failed_probe() {
         let gvret = tcp("probe-gvret-refused", "gvret_tcp", closed_port().await);
 
         let result = probe_profile(&gvret).await.expect("a result");
         assert!(!result.success && result.is_multi_bus);
         assert_eq!((result.bus_count, result.secondary_info), (0, None));
         assert!(result.error.as_deref().is_some_and(|e| e.contains("127.0.0.1")), "{:?}", result.error);
-
-        assert!(probe_gvret_device("probe-gvret-refused", settings_with(gvret)).await.is_err());
-    }
-
-    #[tokio::test]
-    async fn only_a_gvret_profile_has_a_gvret_probe() {
-        let virtual_device = profile("probe-not-gvret", "virtual", json!({}));
-        assert_eq!(
-            probe_gvret_device("probe-not-gvret", settings_with(virtual_device)).await.unwrap_err(),
-            "Profile 'probe-not-gvret' is not a GVRET device (kind: virtual)"
-        );
     }
 
     #[tokio::test]

@@ -429,7 +429,7 @@ TypeScript wrappers mirror the session-scoped API:
 |-------------|---------------|
 | `listCaptures()` / `listOrphanedCaptures()` | `list_captures` / `list_orphaned_captures` |
 | `getCaptureMetadata(id)` | `get_capture_metadata` |
-| `getCaptureFrames(id, offset, limit)` | `get_capture_frames_paginated` |
+| `getCaptureFramesPaginatedFiltered(id, offset, limit, selection)` | `get_capture_frames_paginated_filtered` |
 | `getCaptureLatestFrames(id)` | `get_capture_latest_frames` |
 | `renameCapture(id, name)` | `rename_capture` |
 | `setCapturePersistent(id, pinned)` | `set_capture_persistent` |

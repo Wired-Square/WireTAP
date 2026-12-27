@@ -83,10 +83,6 @@ pub use session::*;
 pub use wake::*;
 pub use webview_health::*;
 
-// Note: SlcanConfig, SlcanSource, SocketCanConfig, SocketIOSource are used internally
-// by IOBroker but not exported from mod.rs since all real-time devices now
-// go through IOBroker
-
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -958,15 +954,8 @@ pub fn emit_capture_orphaned_as_changed(session_id: &str, orphaned: Vec<crate::c
 }
 
 /// Emit device-connected signal when a device successfully connects.
-///
-/// Stores source info in the post-session TTL cache for late-arriving fetches,
-/// then emits an empty signal for the frontend to fetch via command.
 pub fn emit_device_connected(session_id: &str, source_type: &str, address: &str, bus_number: Option<u8>) {
-    post_session::store_source(session_id, post_session::SourceInfo {
-        source_type: source_type.to_string(),
-        address: address.to_string(),
-        bus: bus_number,
-    });
+    post_session::restart_expiry(session_id);
     crate::ws::dispatch::send_device_connected(session_id, source_type, address, bus_number);
     session_log::append_for_session(
         session_id,

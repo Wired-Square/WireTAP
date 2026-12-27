@@ -52,7 +52,7 @@ const invoke = vi.hoisted(() =>
       if (session && session.subscribers.size === 0) rust.sessions.delete(session_id);
       return session?.subscribers.size ?? 0;
     }
-    if (cmd === "get_capture_metadata_by_id") {
+    if (cmd === "get_capture_metadata") {
       const id = (args as { capture_id: string }).capture_id;
       const name = rust.captures.get(id);
       return name ? { id, name, kind: "frames", count: 10, persistent: false, buses: [] } : null;

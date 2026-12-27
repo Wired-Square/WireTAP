@@ -327,16 +327,6 @@ pub async fn get_session_capabilities(session_id: &str) -> Option<IOCapabilities
     read_session(session_id).await.ok().map(|s| s.source.capabilities())
 }
 
-/// Get the joiner count for a session (0 if session doesn't exist). Derived from
-/// the open-app registry (the count of attached app instances).
-pub async fn get_session_joiner_count(session_id: &str) -> usize {
-    if session_exists(session_id).await {
-        subscriber_count_for_session(session_id)
-    } else {
-        0
-    }
-}
-
 /// The first output bus no source of this session has claimed, disabled buses included.
 pub async fn get_session_next_output_bus(session_id: &str) -> u8 {
     read_session(session_id)
@@ -573,15 +563,6 @@ pub struct SubscriberInfo {
     pub registered_seconds_ago: u64,
     /// Whether this subscriber is actively receiving frames
     pub is_active: bool,
-}
-
-/// Get all listeners for a session.
-/// Useful for debugging and for the frontend to understand session state.
-pub async fn get_session_subscribers(session_id: &str) -> Result<Vec<SubscriberInfo>, String> {
-    if !session_exists(session_id).await {
-        return Err(format!("Session '{}' not found", session_id));
-    }
-    Ok(subscribers_for_session(session_id))
 }
 
 #[cfg(test)]

@@ -8,8 +8,8 @@
 // everything the crate deliberately cannot see: tokio, `FrameMessage`, session
 // transmit, and the serde shapes `src/api/testPattern.ts` reads.
 //
-// State is stored in IO_TEST_STATES and fetched by the frontend via
-// get_io_test_state after receiving a TestPatternState WebSocket message.
+// State is stored in IO_TEST_STATES, which the MCP reads through
+// get_io_test_state, and pushed to the frontend as TestPatternState.
 
 use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};
@@ -679,9 +679,8 @@ pub async fn io_test_stop(test_id: String) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command(rename_all = "snake_case")]
-pub fn get_io_test_state(test_id: String) -> Option<IOTestState> {
-    IO_TEST_STATES.lock().ok().and_then(|s| s.get(&test_id).cloned())
+pub fn get_io_test_state(test_id: &str) -> Option<IOTestState> {
+    IO_TEST_STATES.lock().ok().and_then(|s| s.get(test_id).cloned())
 }
 
 // ============================================================================

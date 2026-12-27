@@ -369,7 +369,7 @@ pub fn take_startup_error(session_id: &str) -> Option<String> {
     with_state(session_id, |s| s.startup_error.take()).flatten()
 }
 
-/// Read the startup error without removing it (for signal-then-fetch polling)
+#[cfg(test)]
 pub fn get_startup_error(session_id: &str) -> Option<String> {
     session_states().get(session_id).and_then(|s| s.startup_error.clone())
 }
@@ -764,11 +764,6 @@ pub(super) async fn pause_suspended_session(session_id: &str) -> Result<IOState,
 /// Returns the confirmed state after the operation.
 pub async fn resume_session(session_id: &str) -> Result<IOState, String> {
     transition(session_id, &mut *lock_session(session_id).await?, Transition::Resume).await
-}
-
-/// Enable or disable traffic generation for a virtual device session
-pub async fn set_session_traffic_enabled(session_id: &str, enabled: bool) -> Result<(), String> {
-    lock_session(session_id).await?.source.set_traffic_enabled(enabled)
 }
 
 /// Enable or disable signal generator for a specific bus

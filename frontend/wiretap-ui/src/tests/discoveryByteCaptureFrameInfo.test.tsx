@@ -7,7 +7,7 @@ import "../i18n";
 
 const CAPTURE = { id: "cap_bytes", kind: "bytes", name: "bytes", count: 4096, start_time_us: 0, end_time_us: 1, persistent: true };
 const invoke = vi.fn(async (cmd: string, _args?: unknown): Promise<unknown> => {
-  if (cmd === "get_capture_metadata" || cmd === "get_capture_metadata_by_id") return CAPTURE;
+  if (cmd === "get_capture_metadata") return CAPTURE;
   if (cmd === "get_capture_frame_info") return [];
   return null;
 });

@@ -1031,8 +1031,7 @@ async fn cmd_user_signal_remove(params: Value) -> Result<Value, String> {
 // ============================================================================
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub(crate) struct DeviceSignalDescriptor {
+struct DeviceSignalDescriptor {
     signal_id: u16,
     target_type: u8,
     target_index: u8,

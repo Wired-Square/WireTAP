@@ -17,8 +17,8 @@ use serde_json::Value;
 use tauri::{AppHandle, Emitter};
 use wslib_mcu_flash::detect::Detected;
 use wslib_mcu_flash::dfu::{self, DfuDeviceInfo};
-use wslib_mcu_flash::esp::{self, EspChipInfo};
-use wslib_mcu_flash::stm32_uart::{self, parse_pin, Pin, Stm32ChipInfo, Stm32UartOptions};
+use wslib_mcu_flash::esp;
+use wslib_mcu_flash::stm32_uart::{self, parse_pin, Pin, Stm32UartOptions};
 use wslib_mcu_flash::{FlashError, FlashProgress, FlashStage};
 
 pub const FLASHER_PROGRESS_EVENT: &str = "flasher-progress";
@@ -299,15 +299,6 @@ where
 // ============================================================================
 
 #[tauri::command(rename_all = "snake_case")]
-pub async fn flasher_esp_detect_chip(
-    port: String,
-    options: Option<EspFlashOptions>,
-) -> Result<EspChipInfo, String> {
-    let opts = options.unwrap_or_default();
-    blocking(move || esp::detect_chip(&port, &opts.parse()?)).await
-}
-
-#[tauri::command(rename_all = "snake_case")]
 pub async fn flasher_esp_flash(
     app: AppHandle,
     port: String,
@@ -431,15 +422,6 @@ pub fn flasher_dfu_cancel(flash_id: String) -> Result<(), String> {
 // ============================================================================
 
 #[tauri::command(rename_all = "snake_case")]
-pub async fn flasher_stm32_detect_chip(
-    port: String,
-    options: Option<Stm32FlashOptions>,
-) -> Result<Stm32ChipInfo, String> {
-    let opts = Stm32UartOptions::from(&options.unwrap_or_default());
-    blocking(move || stm32_uart::detect_chip(&port, &opts)).await
-}
-
-#[tauri::command(rename_all = "snake_case")]
 pub async fn flasher_stm32_flash(
     app: AppHandle,
     port: String,
@@ -504,6 +486,7 @@ pub async fn flasher_serial_detect(
 mod tests {
     use super::*;
     use serde_json::json;
+    use wslib_mcu_flash::{esp::EspChipInfo, stm32_uart::Stm32ChipInfo};
 
     #[test]
     fn detected_esp_serialises_as_before() {

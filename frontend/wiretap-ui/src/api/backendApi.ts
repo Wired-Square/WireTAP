@@ -67,11 +67,6 @@ export async function apiListDatabases(profileId: string): Promise<ApiDatabase[]
   return invoke<ApiDatabase[]>("api_list_databases", { profileId });
 }
 
-/** Probe backend connectivity ("Test connection"). */
-export async function apiTestConnection(profileId: string): Promise<boolean> {
-  return invoke<boolean>("api_test_connection", { profileId });
-}
-
 /**
  * Upload a local SQLite capture's frames to a backend capture database.
  * Returns the number of frames imported. Progress is emitted via the

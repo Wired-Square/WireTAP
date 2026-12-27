@@ -1879,7 +1879,7 @@ async fn start_test_pattern(p: TestPatternStartParams) -> Result<String, String>
 }
 
 fn read_test_pattern_state(test_id: &str) -> Result<crate::io_test::IOTestState, String> {
-    crate::io_test::get_io_test_state(test_id.to_string())
+    crate::io_test::get_io_test_state(test_id)
         .ok_or_else(|| format!("Test '{test_id}' not found"))
 }
 

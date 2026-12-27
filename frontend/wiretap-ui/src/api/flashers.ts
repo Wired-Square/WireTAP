@@ -8,21 +8,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   DetectedChip,
-  EspChipInfo,
   EspFlashOptions,
   DfuDeviceInfo,
-  Stm32ChipInfo,
   Stm32FlashOptions,
 } from "../apps/serial/utils/flasherTypes";
 
 export const FLASHER_PROGRESS_EVENT = "flasher-progress";
-
-export async function flasherEspDetectChip(
-  port: string,
-  options?: EspFlashOptions,
-): Promise<EspChipInfo> {
-  return invoke("flasher_esp_detect_chip", { port, options });
-}
 
 export async function flasherEspFlash(
   port: string,
@@ -88,13 +79,6 @@ export async function flasherDfuCancel(flashId: string): Promise<void> {
 // ---------------------------------------------------------------------------
 // STM32 UART (AN3155 system bootloader)
 // ---------------------------------------------------------------------------
-
-export async function flasherStm32DetectChip(
-  port: string,
-  options?: Stm32FlashOptions,
-): Promise<Stm32ChipInfo> {
-  return invoke("flasher_stm32_detect_chip", { port, options });
-}
 
 export async function flasherStm32Flash(
   port: string,

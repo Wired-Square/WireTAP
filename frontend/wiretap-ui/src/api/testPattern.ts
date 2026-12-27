@@ -46,7 +46,3 @@ export async function ioTestStart(
 export async function ioTestStop(testId: string): Promise<void> {
   return invoke("io_test_stop", { test_id: testId });
 }
-
-export async function getIOTestState(testId: string): Promise<IOTestState | null> {
-  return invoke<IOTestState | null>("get_io_test_state", { test_id: testId });
-}

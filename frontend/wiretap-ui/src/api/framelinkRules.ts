@@ -7,14 +7,12 @@
 import { wsTransport } from "../services/wsTransport";
 import type { BridgeDescriptor } from "../generated/BridgeDescriptor";
 import type { BridgeFilterDescriptor } from "../generated/BridgeFilterDescriptor";
-import type { DeviceSignalDescriptor } from "../generated/DeviceSignalDescriptor";
 import type { FrameDefDescriptor } from "../generated/FrameDefDescriptor";
 import type { FrameLinkIdKind } from "../generated/FrameLinkIdKind";
 import type { GeneratorDescriptor } from "../generated/GeneratorDescriptor";
 import type { SignalDefDescriptor } from "../generated/SignalDefDescriptor";
 import type { SignalMappingDescriptor } from "../generated/SignalMappingDescriptor";
 import type { SignalPlacement } from "../generated/SignalPlacement";
-import type { SignalReadResult } from "../generated/SignalReadResult";
 import type { SignalType } from "../generated/SignalType";
 import type { TransformerDescriptor } from "../generated/TransformerDescriptor";
 import type { FrameLinkProbeResult as ProbeResult } from "../generated/FrameLinkProbeResult";
@@ -22,14 +20,12 @@ import type { FrameLinkProbeResult as ProbeResult } from "../generated/FrameLink
 export type {
   BridgeDescriptor,
   BridgeFilterDescriptor,
-  DeviceSignalDescriptor,
   FrameDefDescriptor,
   FrameLinkIdKind,
   GeneratorDescriptor,
   ProbeResult,
   SignalDefDescriptor,
   SignalMappingDescriptor,
-  SignalReadResult,
   TransformerDescriptor,
 };
 
@@ -270,22 +266,6 @@ export function framelinkUserSignalRemove(
 // Device signal operations
 // ============================================================================
 
-export function framelinkDsigList(
-  deviceId: string,
-): Promise<DeviceSignalDescriptor[]> {
-  return wsTransport.command("framelink.dsig.list", { device_id: deviceId });
-}
-
-export function framelinkDsigRead(
-  deviceId: string,
-  signalId: number,
-): Promise<SignalReadResult> {
-  return wsTransport.command("framelink.dsig.read", {
-    device_id: deviceId,
-    signal_id: signalId,
-  });
-}
-
 export function framelinkDsigWrite(
   deviceId: string,
   signalId: number,
@@ -406,16 +386,3 @@ export function framelinkLabelSet(
     description,
   });
 }
-
-export function framelinkLabelRemove(
-  deviceId: string,
-  entityType: LabelEntityType,
-  id: number,
-): Promise<void> {
-  return wsTransport.command("framelink.label.remove", {
-    device_id: deviceId,
-    entity_type: entityType,
-    id,
-  });
-}
-

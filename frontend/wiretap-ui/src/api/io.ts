@@ -46,7 +46,6 @@ import type { SessionLogEntry } from "../generated/SessionLogEntry";
 import type { SessionPurpose } from "../generated/SessionPurpose";
 import type { SessionMode } from "../generated/SessionMode";
 import type { SessionSourceKind } from "../generated/SessionSourceKind";
-import type { SourceInfo } from "../generated/SourceInfo";
 import type { StepResult } from "../generated/StepResult";
 import type { StreamEndedInfo } from "../generated/StreamEndedInfo";
 import type { SubscriberInfo } from "../generated/SubscriberInfo";
@@ -90,7 +89,6 @@ export type {
   ScanProgressPayload,
   SessionMode,
   SessionSourceKind,
-  SourceInfo,
   StepResult,
   StreamEndedInfo,
   SubscriberInfo,
@@ -229,16 +227,6 @@ export async function openSession(
 }
 
 /**
- * Get the state of an IO session.
- * Returns null if the session doesn't exist.
- */
-export async function getIOSessionState(
-  sessionId: string
-): Promise<IOState | null> {
-  return invoke("get_reader_session_state", { session_id: sessionId });
-}
-
-/**
  * Get the capabilities of an IO session.
  * Returns null if the session doesn't exist.
  */
@@ -271,14 +259,6 @@ export async function setFraming(
 }
 
 // Legacy heartbeat functions removed - use registerSessionSubscriber/unregisterSessionSubscriber instead
-
-/**
- * Get the current joiner count for a session.
- * Returns 0 if the session doesn't exist.
- */
-export async function getReaderSessionJoinerCount(sessionId: string): Promise<number> {
-  return invoke("get_reader_session_joiner_count", { session_id: sessionId });
-}
 
 /**
  * Start a reader session.
@@ -336,17 +316,6 @@ export async function resumeSourcePolling(sessionId: string, profileId: string):
  */
 export async function resumeReaderSessionFresh(sessionId: string): Promise<IOState> {
   return invoke("resume_reader_session_fresh", { session_id: sessionId });
-}
-
-/**
- * Enable or disable traffic generation for a virtual device session.
- * When disabled, the session stays connected but no synthetic traffic is generated.
- */
-export async function setVirtualTrafficEnabled(
-  sessionId: string,
-  enabled: boolean
-): Promise<void> {
-  return invoke("set_virtual_traffic_enabled", { session_id: sessionId, enabled });
 }
 
 /**
@@ -757,19 +726,8 @@ export async function setSessionSubscriberActive(
 }
 
 // ============================================================================
-// GVRET Device Probing
+// Device Probing
 // ============================================================================
-
-/**
- * Probe a GVRET device to discover its capabilities.
- * This connects to the device, queries it, and returns device information.
- * The connection is closed after probing.
- * @param profileId The ID of the GVRET profile to probe
- * @returns Device information including bus count
- */
-export async function probeGvretDevice(profileId: string): Promise<GvretDeviceInfo> {
-  return invoke("probe_gvret_device", { profile_id: profileId });
-}
 
 /**
  * Probe any real-time device to check if it's online and healthy.
@@ -955,27 +913,6 @@ export async function buildModbusPollsFromRanges(
 // ============================================================================
 // Signal-then-fetch query API
 // ============================================================================
-
-/** Fetch stream-ended info (survives session destruction via TTL cache). */
-export async function getStreamEndedInfo(
-  sessionId: string
-): Promise<StreamEndedInfo | null> {
-  return invoke("get_stream_ended_info", { session_id: sessionId });
-}
-
-/** Fetch the last session error (from post-session cache or startup errors). */
-export async function getSessionError(
-  sessionId: string
-): Promise<string | null> {
-  return invoke("get_session_error", { session_id: sessionId });
-}
-
-/** Fetch connected sources for a session. */
-export async function getSessionSources(
-  sessionId: string
-): Promise<SourceInfo[]> {
-  return invoke("get_session_sources", { session_id: sessionId });
-}
 
 /** Fetch orphaned capture IDs from post-session cache. */
 export async function getOrphanedCaptureIds(

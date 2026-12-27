@@ -494,24 +494,6 @@ async fn list_databases(client: &GatewayClient) -> Result<Vec<ApiDatabase>, Stri
         .collect())
 }
 
-/// Health/connectivity probe for the profile editor ("Test connection").
-#[tauri::command]
-pub async fn api_test_connection(
-    app: tauri::AppHandle,
-    profile_id: String,
-) -> Result<bool, String> {
-    match resolve_by_id(&app, &profile_id)
-        .await?
-        .client
-        .health()
-        .await
-    {
-        Ok(_) | Err(ClientError::Decode(_)) => Ok(true),
-        Err(ClientError::Status { .. }) => Ok(false),
-        Err(e) => Err(Chain::new(&e).to_string()),
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Profile-editor probes — from loose parameters, so an unsaved profile works
 // ---------------------------------------------------------------------------
