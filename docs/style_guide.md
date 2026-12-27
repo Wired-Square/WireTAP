@@ -1131,7 +1131,7 @@ adjacency so related tooling is visible at a glance.
 | [../frontend/wiretap-ui/src/styles/typography.ts](../frontend/wiretap-ui/src/styles/typography.ts) | Headings, body, mono, form labels and help text, empty-state, truncation |
 | [../frontend/wiretap-ui/src/styles/spacing.ts](../frontend/wiretap-ui/src/styles/spacing.ts) | Padding, gaps, vertical spacing, margins, radius, icon sizes, flex helpers |
 | [../frontend/wiretap-ui/src/components/](../frontend/wiretap-ui/src/components/) | `Button`, `Badge`, `Card`, `Alert`, `Dialog`, `Tabs`, `Menu`, `Table`, `AppIcon` and `forms/` — the primitives, over `styles/components.css` |
-| [../frontend/wiretap-ui/src/components/icons.ts](../frontend/wiretap-ui/src/components/icons.ts) | Every glyph, and the `Glyph` type. The only file that imports `lucide-react`; add a missing icon to its exports |
+| [../frontend/wiretap-ui/src/components/icons.tsx](../frontend/wiretap-ui/src/components/icons.tsx) | Every glyph, and the `Glyph` type. A glyph `@wired-square/icons` has is drawn from it with `glyph(body)`; the rest are re-exported from `lucide-react`, which no other file imports. Names stay lucide's either way; add a missing icon here |
 | [../frontend/wiretap-ui/src/components/behaviour/](../frontend/wiretap-ui/src/components/behaviour/) | The dismiss stack, focus movement and popover placement the primitives call — plain TypeScript, no React |
 | [../frontend/wiretap-ui/src/styles/index.ts](../frontend/wiretap-ui/src/styles/index.ts) | Single barrel — import from here |
 | [../frontend/wiretap-ui/src/locales/en-AU/common.json](../frontend/wiretap-ui/src/locales/en-AU/common.json) | Buttons, generic states, errors, units |

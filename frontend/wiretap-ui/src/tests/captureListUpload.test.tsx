@@ -48,7 +48,7 @@ describe("Send to backend in the capture list", () => {
       ),
     );
 
-    const uploads = [...host.querySelectorAll("svg.lucide-cloud-upload")].map((icon) => icon.closest("button")!);
+    const uploads = [...host.querySelectorAll<HTMLButtonElement>('button[title*="backend"]')];
     expect(uploads.map((b) => [b.disabled, b.title])).toEqual([
       [false, "Send to backend"],
       [true, "Only a capture of CAN frames alone can be sent to a backend"],

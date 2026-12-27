@@ -11,6 +11,6 @@ describe("the icons module", () => {
     const importers = Object.entries(SOURCES)
       .filter(([, text]) => /["']lucide-react[/"']/.test(text))
       .map(([file]) => file);
-    expect(importers).toEqual(["../components/icons.ts"]);
+    expect(importers).toEqual(["../components/icons.tsx"]);
   });
 });

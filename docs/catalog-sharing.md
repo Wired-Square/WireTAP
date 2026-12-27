@@ -294,7 +294,8 @@ management list — but they cannot dress the same status differently.
 `UploadCloud` as an alias of `CloudUpload`, so two different names produced one picture
 — invisible to grep, invisible to the compiler, total on screen. `src/tests/catalogIcons.test.ts`
 asserts no two names resolve to one glyph and that no state wears a transfer glyph; it
-is the only check that can see through a lucide alias.
+is the only check that can see through an alias. `components/icons` makes one component per
+drawing, so the comparison holds for the `@wired-square/icons` glyphs too.
 
 Import through the vocabulary (`import * as ShareIcon from ".../catalogIcons"`), not
 from `components/icons` directly. The exports are deliberately *not* tree-shaken — the file records
