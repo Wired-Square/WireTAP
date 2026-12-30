@@ -2246,7 +2246,7 @@ mod context_tests {
     use crate::boot::Paths;
     use crate::catalog::CatalogFile;
     use crate::catalog_share::registry::SyncStatus;
-    use crate::mcp::{Host, McpContext};
+    use crate::mcp::{Host, McpContext, McpRunningConfig};
     use crate::settings::{self, AppSettings, IOProfile, SettingsSource};
 
     const CATALOG: &str = "[meta]\nname = \"Meter\"\nversion = 1\n";
@@ -2527,5 +2527,24 @@ mod context_tests {
             (&json!(sid), &json!("mcp-open-virtual"), &json!({ "type": "Running" }), &Value::Null)
         );
         assert_eq!(source_profiles, ["mcp-open-virtual"]);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_server_with_a_token_admits_only_that_token() {
+        let fixture = Fixture::new("bearer");
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let config = McpRunningConfig { port, ..McpRunningConfig::from_settings(&fixture.tools.ctx.load().unwrap()) };
+        crate::mcp::start(fixture.tools.ctx.clone(), config, "right".into()).unwrap();
+
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let mut refused = Vec::new();
+        for token in [None, Some("wrong"), Some("right")] {
+            let request = client.post(format!("http://127.0.0.1:{port}/mcp"));
+            let request = token.into_iter().fold(request, |r, t| r.bearer_auth(t));
+            refused.push(request.send().await.map(|r| r.status() == reqwest::StatusCode::UNAUTHORIZED));
+        }
+        crate::mcp::stop();
+
+        assert_eq!(refused.into_iter().collect::<Result<Vec<_>, _>>().unwrap(), [true, true, false]);
     }
 }

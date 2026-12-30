@@ -15,6 +15,7 @@ All notable changes to WireTAP will be documented in this file.
 - **Two entries for one CAN frame are reported.** A catalogue that lists the same frame twice, such as `0x0E0` and `0x000000E0`, still loads, but validation names both and DBC export refuses it until one is removed. An id over `0x1FFFFFFF` is reported too.
 - **The icons are now Wired Square's own drawings.** They come from the same set as our other products, so some outlines differ: the fan has three blades, the log-out arrow points left, and Bluetooth, USB and GitHub show a neutral picture instead of the logo. Every icon keeps its place and meaning, and saved dashboards show the same icons by name; there is nothing to do.
 - **The Catalogue Editor refuses a second entry for one CAN frame.** Saving a frame whose id is another entry's under a different spelling, such as `224` beside `0x0E0`, names the other entry instead of writing a duplicate. A standard and an extended frame with one number are still two frames. In a catalogue that already lists a frame twice, delete one entry or change its id before editing the other.
+- **The log shows MCP clients that are turned away.** When an access token is set, a request with no token or the wrong one now writes a warning naming the address it came from and whether the token was missing or wrong. If an MCP client cannot connect, look there first.
 
 ### Fixed
 

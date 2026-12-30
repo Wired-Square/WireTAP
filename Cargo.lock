@@ -9553,9 +9553,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-mcp"
-version = "0.3.0"
+version = "0.4.1"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "9f88e0a4d7deac0061628d235f4bca53d9a7efc53b4a3bb3ee9157f4d961fb38"
+checksum = "b7a2e5187cebc4466b6a9c455dc43ef02c4f9179382a3a2b45d66b2362881ca8"
 dependencies = [
  "axum",
  "ipnet",
@@ -9565,7 +9565,6 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
- "tracing",
 ]
 
 [[package]]
