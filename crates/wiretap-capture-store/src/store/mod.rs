@@ -119,8 +119,8 @@ impl Store {
     }
 
     /// See [`Database::close`].
-    pub async fn close(&self) {
-        self.db.close().await;
+    pub async fn close(&self) -> usize {
+        self.db.close().await
     }
 
     fn pool(&self) -> &SqlitePool {

@@ -130,7 +130,7 @@ async fn a_fresh_file_takes_the_chain_and_reads_version_6() {
     assert_eq!(mode, "wal");
     assert_eq!(scalar(&store, "PRAGMA cache_size").await, -10 * 1024);
     assert_eq!(scalar(&store, "PRAGMA temp_store").await, 2);
-    store.close().await;
+    assert_eq!(store.close().await, 0);
 
     let (reopened, applied) = Store::open(&path).await.unwrap();
     assert!(applied.is_empty());
@@ -373,7 +373,7 @@ async fn a_file_from_a_newer_build_is_refused_and_left_alone() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("captures.db");
     let (store, _) = Store::open(&path).await.unwrap();
-    store.close().await;
+    assert_eq!(store.close().await, 0);
     write_file(&path, "PRAGMA user_version = 7;").await;
 
     let refused = Store::open(&path).await;

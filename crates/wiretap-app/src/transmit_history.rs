@@ -49,6 +49,7 @@ pub fn initialise(data_dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(data_dir).map_err(|e| format!("Failed to create data dir: {e}"))?;
     let db = crate::blocking::wait(Database::open(data_dir.join("transmit_history.db"), &[chain()]))
         .map_err(|e| format!("Failed to open transmit history database: {}", wslib_error::Chain::new(&e)))?;
+    crate::capture_db::log_unrestricted("transmit_history", &db);
     DB.set(db).map_err(|_| "Transmit history database already initialised".to_string())
 }
 

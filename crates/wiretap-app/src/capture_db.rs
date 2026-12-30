@@ -50,6 +50,12 @@ fn failed_to(action: &str) -> impl FnOnce(CaptureError) -> String + '_ {
 
 pub use crate::blocking::wait;
 
+pub(crate) fn log_unrestricted(tag: &str, db: &wslib_db_sqlite::Database) {
+    for file in db.unrestricted() {
+        tlog!("[{tag}] WARN: {}", wslib_error::Chain::new(file));
+    }
+}
+
 impl FrameRecord for FrameMessage {
     fn protocol(&self) -> &str {
         &self.protocol
@@ -167,6 +173,7 @@ pub fn initialise(app_data_dir: &Path, clear_on_start: bool) -> Result<(), Strin
             ),
             e => failed_to("open the capture database")(e),
         })?;
+        log_unrestricted("capture_db", store.database());
         for m in applied {
             tlog!("[capture_db] Applied migration {} ({})", m.version, m.name);
         }

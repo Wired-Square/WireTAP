@@ -9452,9 +9452,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-db-sqlite"
-version = "0.3.0"
+version = "0.4.0"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "fb1b49c6a12e24ec36b7bf5835e31dd6e3208d5d4a66ffd4bfe5ae81cb0202be"
+checksum = "887ed50d56145a91303a449f6499031b9e822e3a26e0a12ce0640e12ef814f62"
 dependencies = [
  "chrono",
  "serde",
@@ -9462,7 +9462,6 @@ dependencies = [
  "sqlx",
  "thiserror 2.0.21",
  "tokio",
- "tracing",
  "wslib-file-atomic",
  "wslib-secret",
 ]
