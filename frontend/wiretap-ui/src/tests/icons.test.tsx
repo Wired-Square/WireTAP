@@ -3,9 +3,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, createRef, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { bodies } from "@wired-square/icons/bodies";
 import * as icons from "../components/icons";
-import { Check, Circle, CloudUpload, Loader2, Play, Sun, type Glyph } from "../components/icons";
+import { Check, CloudUpload, Loader2, Play, Sun, type Glyph } from "../components/icons";
 import { exportSvgElementAsSvg } from "../apps/dashboard/utils/dashboardExportImage";
 import { saveCatalog } from "../api/catalog";
 
@@ -31,13 +30,13 @@ function draw(node: ReactNode): SVGSVGElement {
 const attributes = (svg: SVGSVGElement, ...names: string[]) => names.map((name) => svg.getAttribute(name));
 
 describe("a library glyph", () => {
-  it("takes lucide's defaults", () => {
+  it("draws a 24 px stroked outline by default", () => {
     const names = [
       "viewBox", "width", "height", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "aria-hidden",
     ];
-    const ours = attributes(draw(<Check />), ...names);
-    expect(ours).toEqual(["0 0 24 24", "24", "24", "none", "currentColor", "2", "round", "round", "true"]);
-    expect(attributes(draw(<Circle />), ...names)).toEqual(ours);
+    expect(attributes(draw(<Check />), ...names)).toEqual([
+      "0 0 24 24", "24", "24", "none", "currentColor", "2", "round", "round", "true",
+    ]);
   });
 
   it("takes the props call sites pass", () => {
@@ -79,16 +78,10 @@ describe("a library glyph", () => {
 
 describe("the icons module", () => {
   it("gives each library drawing one component, whatever names share it", () => {
-    const parsed = (body: string) => {
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.innerHTML = body;
-      return svg.innerHTML;
-    };
-    const library = new Set(Object.values(bodies).map(parsed));
     const byDrawing = new Map<string, Set<Glyph>>();
     for (const Icon of Object.values(icons)) {
       const drawing = draw(<Icon />).innerHTML;
-      if (library.has(drawing)) byDrawing.set(drawing, (byDrawing.get(drawing) ?? new Set()).add(Icon));
+      byDrawing.set(drawing, (byDrawing.get(drawing) ?? new Set()).add(Icon));
     }
     expect(byDrawing.size).toBeGreaterThan(0);
     expect([...byDrawing.values()].filter((components) => components.size > 1)).toEqual([]);

@@ -290,12 +290,12 @@ management list — but they cannot dress the same status differently.
   the single deliberate exception: a security finding is a section, not an alert box.
 
 **Why a file rather than a convention.** The rule exists because it was broken: the
-"Local ahead" status and the "Push" action were the *same component*. lucide re-exports
-`UploadCloud` as an alias of `CloudUpload`, so two different names produced one picture
+"Local ahead" status and the "Push" action were the *same component*.
+`UploadCloud` is an alias of `CloudUpload`, so two different names produced one picture
 — invisible to grep, invisible to the compiler, total on screen. `src/tests/catalogIcons.test.ts`
 asserts no two names resolve to one glyph and that no state wears a transfer glyph; it
 is the only check that can see through an alias. `components/icons` makes one component per
-drawing, so the comparison holds for the `@wired-square/icons` glyphs too.
+drawing, so the comparison holds.
 
 Import through the vocabulary (`import * as ShareIcon from ".../catalogIcons"`), not
 from `components/icons` directly. The exports are deliberately *not* tree-shaken — the file records

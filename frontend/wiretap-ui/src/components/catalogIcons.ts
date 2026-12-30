@@ -6,19 +6,19 @@
 //
 // A glyph answers either *where things stand* or *what this button does*, never both.
 // That rule exists because it was broken: the "Local ahead" status and the "Push"
-// action were literally the same component — lucide re-exports `UploadCloud` as an
-// alias of `CloudUpload`, so the two names made a total on-screen collision invisible
+// action were literally the same component — `UploadCloud` is an alias of
+// `CloudUpload`, so the two names made a total on-screen collision invisible
 // to grep. On a settings row the pill said "Local ahead" while the ⋮ menu offered
 // "Push local changes…" under the same picture.
 //
 // Both tables live in this one file on purpose: the collision happened because there
 // was nowhere the two vocabularies were visible at once. The section rules below say
 // which family owns which axis. `src/tests/catalogIcons.test.ts` asserts no two names
-// resolve to one glyph — the only check that can see through a lucide alias.
+// resolve to one glyph — the only check that can see through an alias.
 //
 // `Alert`, `Success` and `Busy` are entirely generic and carry most of the traffic
 // here; they are the entries to promote first if this ever becomes an app-wide
-// vocabulary. Note `apps/dashboard/widgets/lucideByName.ts` is a separate, data-keyed
+// vocabulary. Note `apps/dashboard/widgets/iconByName.ts` is a separate, data-keyed
 // registry — not a competing home for these.
 
 import {

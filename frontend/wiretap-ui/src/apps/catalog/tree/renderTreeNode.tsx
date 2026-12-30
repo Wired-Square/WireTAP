@@ -30,7 +30,7 @@ export type CreateRenderTreeNodeArgs = {
 };
 
 /**
- * Lucide icon per node type. Protocol frames reuse the badge icons
+ * Icon per node type. Protocol frames reuse the badge icons
  * (Network/Server/Cable) with matching tones so rows read consistently across
  * CAN/Modbus/Serial. Copy (Link2) and mirror (Layers) indicators are separate.
  */
