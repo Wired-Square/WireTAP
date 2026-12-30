@@ -1,6 +1,6 @@
-// ui/src/apps/dashboard/widgets/lucideByName.ts
+// ui/src/apps/dashboard/widgets/iconByName.ts
 //
-// Allow-listed lucide icons addressable by (kebab-case) name, for the icon-state
+// Allow-listed icons addressable by (kebab-case) name, for the icon-state
 // widget. Curated to common indicator/telltale glyphs so the bundle stays lean
 // and author-supplied names are bounded. Unknown names fall back to `circle`.
 
@@ -83,7 +83,7 @@ const ICONS: Record<string, Glyph> = {
   "door-closed": DoorClosed,
 };
 
-/** Resolve a lucide icon by kebab-case name; falls back to `circle`. */
-export function lucideByName(name: string | undefined): Glyph {
+/** Resolve an icon by kebab-case name; falls back to `circle`. */
+export function iconByName(name: string | undefined): Glyph {
   return (name && ICONS[name]) || Circle;
 }

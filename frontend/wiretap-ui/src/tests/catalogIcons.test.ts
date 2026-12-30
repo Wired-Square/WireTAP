@@ -4,7 +4,7 @@ import * as ShareIcon from "../components/catalogIcons";
 import { SYNC_STATUS_DRESS } from "../components/catalogIcons";
 
 // The collision this vocabulary exists to prevent was invisible to every other check:
-// lucide re-exports `UploadCloud` as an alias of `CloudUpload`, so the status glyph and
+// `UploadCloud` is an alias of `CloudUpload`, so the status glyph and
 // the action glyph were the *same component* under two names. Grep could not see it,
 // TypeScript could not see it, and on screen it was total. Comparing the resolved
 // components is the only thing that catches it.

@@ -79,7 +79,7 @@ WireTAP-Server repository.
 
 - **Frontend**: React 19, TypeScript, Vite, Zustand
 - **Backend**: Tauri 2 (Rust)
-- **UI**: Dockview panels, Lucide icons
+- **UI**: Dockview panels, `@wired-square/icons`
 
 ## Development
 

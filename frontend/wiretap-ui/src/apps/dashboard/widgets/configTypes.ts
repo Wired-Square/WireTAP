@@ -4,12 +4,12 @@
 // reads its own optional key off `panel.widgetConfig`. Keeping these out of the
 // flat `DashboardPanel` interface avoids bloating the shared shape as widgets grow.
 
-/** Icon-state widget — maps a signal value to a lucide icon + colour + brightness. */
+/** Icon-state widget — maps a signal value to an icon + colour + brightness. */
 export interface IconStateConfig {
   primarySignalIndex?: number;
   states: Array<{
     value: number;
-    /** lucide icon name (resolved via the allow-list in lucideByName.ts) */
+    /** Icon name (resolved via the allow-list in iconByName.ts) */
     icon: string;
     colour: string;
     /** 0..1 — drives opacity + glow */
@@ -24,7 +24,7 @@ export interface RotaryConfig {
   /** Sweep start/end in degrees (default ±450 for a full steering wheel). */
   startAngle?: number;
   endAngle?: number;
-  /** Optional lucide glyph to rotate; defaults to a drawn steering wheel. */
+  /** Optional glyph to rotate; defaults to a drawn steering wheel. */
   icon?: string;
   showReadout?: boolean;
   primarySignalIndex?: number;

@@ -7,7 +7,7 @@ import { useSettings } from "../../../../../hooks/useSettings";
 import { useSignalValues } from "../../../widgets/useSignalValues";
 import { useSvgExportRef } from "../../../widgets/useExportRef";
 import WidgetEmpty from "../../../widgets/WidgetEmpty";
-import { lucideByName } from "../../../widgets/lucideByName";
+import { iconByName } from "../../../widgets/iconByName";
 import type { IconStateConfig } from "../../../widgets/configTypes";
 import PanelTooltip from "../PanelTooltip";
 
@@ -51,7 +51,7 @@ export default function IconStatePanel({ panel, svgRef: svgRefProp }: Props) {
   const brightness = state?.brightness ?? 1;
   const opacity = 0.25 + 0.75 * Math.max(0, Math.min(1, brightness));
   const glow = brightness > 0.5 ? `drop-shadow(0 0 6px ${colour})` : "none";
-  const Icon = lucideByName(iconName);
+  const Icon = iconByName(iconName);
 
   return (
     <PanelTooltip
