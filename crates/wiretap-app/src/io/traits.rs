@@ -615,7 +615,8 @@ mod tests {
 
     #[test]
     fn an_rs232_framelink_port_is_serial() {
-        for iface_type in [3, 4] {
+        use wslib_framelink_protocol::types::{IFACE_RS232, IFACE_RS485};
+        for iface_type in [IFACE_RS485, IFACE_RS232] {
             let p = profile("io_fl", "framelink", serde_json::json!({ "interface_type": iface_type }));
             assert_eq!(profile_traits(&p).bus_protocol, Protocol::Serial, "{iface_type}");
         }

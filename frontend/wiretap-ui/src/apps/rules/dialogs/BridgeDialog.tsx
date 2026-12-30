@@ -1,5 +1,6 @@
 // Copyright 2026 Wired Square Pty Ltd
 
+import { IFACE_CAN } from "../../../generated/framelinkNames";
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2, HelpCircle } from "../../../components/icons";
@@ -62,7 +63,7 @@ export default function BridgeDialog({
 
   const interfaceType = interfaces.find(
     (i) => i.index === sourceInterface,
-  )?.iface_type ?? 1;
+  )?.iface_type ?? IFACE_CAN;
 
   const isDeny = defaultAction === 'pass';
   const filtersLabel = t(isDeny

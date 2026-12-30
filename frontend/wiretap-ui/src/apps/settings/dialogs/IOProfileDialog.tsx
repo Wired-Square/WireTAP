@@ -5,6 +5,7 @@
 // renders; this dialog adds the identity (name, preferred decoder), the keyring
 // handling, and the FrameLink signal panel, which is a Settings-only affair.
 
+import { IFACE_CANFD } from "../../../generated/framelinkNames";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, RefreshCw } from "../../../components/icons";
@@ -217,7 +218,7 @@ export default function IOProfileDialog({
               const bitrateText = bitrateSig
                 ? (bitrateSig.formatted_value || String(bitrateSig.value))
                 : null;
-              const isCanFd = iface.iface_type === 2;
+              const isCanFd = iface.iface_type === IFACE_CANFD;
               const grouped = ifaceSignals.reduce<Record<string, SignalDescriptor[]>>((acc, sig) => {
                 const g = sig.group || t("ioProfileDialog.framelink.groupOther");
                 (acc[g] ??= []).push(sig);

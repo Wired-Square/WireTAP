@@ -29,11 +29,12 @@ export interface OtaStartParams {
 
 /**
  * Discriminated union mirroring wslib_framelink::OtaEvent plus the shim's
- * own `Cancelled`, `Complete`, and `Error` terminators. `Unknown` carries
+ * own `NoHashVerdict` and its `Cancelled`, `Complete`, and `Error` terminators. `Unknown` carries
  * a stage this build does not know, as the library serialises it.
  */
 export type OtaEvent =
   | { type: "SessionOpened" }
+  | { type: "DefaultChunkSize"; message: string }
   | {
       type: "UploadProgress";
       bytes_sent: number;
@@ -41,6 +42,7 @@ export type OtaEvent =
       percent: number;
       image_hash: string | null;
     }
+  | { type: "NoHashVerdict" }
   | { type: "Activating" }
   | { type: "Activated"; hash: string }
   | { type: "Resetting" }

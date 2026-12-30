@@ -7418,6 +7418,7 @@ dependencies = [
  "signal-hook-registry",
  "socket2 0.6.4",
  "tokio-macros",
+ "tracing",
  "windows-sys 0.61.2",
 ]
 
@@ -9363,6 +9364,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "wslib-ble"
+version = "0.1.0"
+source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
+checksum = "e513b3164679bcaef97a42152a9b079ca4119744499fba554a383ecc4c42ac53"
+dependencies = [
+ "tokio",
+ "zbus",
+]
+
+[[package]]
 name = "wslib-can"
 version = "0.2.0"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
@@ -9484,9 +9495,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-framelink"
-version = "0.7.1"
+version = "0.9.0"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "83738a587fe3ebaed1e0480e5a71110d9d3d41a30b77f4882dea8aa5f202ff82"
+checksum = "715e9cdaf7fdb8a84f6f4ae4f90c7d57615e9933173122b31ca2f1449b7b02ea"
 dependencies = [
  "btleplug",
  "futures-util",
@@ -9494,8 +9505,8 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
- "tracing",
  "uuid",
+ "wslib-ble",
  "wslib-can-bus",
  "wslib-file-atomic",
  "wslib-framelink-board",
@@ -9507,9 +9518,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-framelink-board"
-version = "0.3.4"
+version = "0.4.1"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "093c4d2b7b8a081a11c68cc048549a2ab7f940e2175e8b119835655627e0b982"
+checksum = "5b0d69b945b87348eba058fff406c282d2c516a5729f5800b377810593f86d99"
 dependencies = [
  "flate2",
  "serde",
@@ -9520,9 +9531,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-framelink-protocol"
-version = "0.2.1"
+version = "0.3.0"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "50c459351981b21d34f612362712b023676965d6909ed91464a0078e6cbc5bd6"
+checksum = "91a3ee6430967622b6c4ed05e6d70fd23464e33e088814b3148a4e66e44edbbe"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -9569,10 +9580,11 @@ dependencies = [
 
 [[package]]
 name = "wslib-mcu-flash"
-version = "0.4.0"
+version = "0.6.0"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "afa7fb07124627eae22bdcbf8935c3bc6639780ec1bad16800d91197098368da"
+checksum = "2615e098a32ece978d9a28650a082294abf3e5299d21cbf47dc3890934795a0e"
 dependencies = [
+ "dfu-core",
  "dfu-nusb",
  "espflash",
  "ihex",
@@ -9585,9 +9597,9 @@ dependencies = [
 
 [[package]]
 name = "wslib-mcumgr"
-version = "0.2.0"
+version = "0.3.0"
 source = "sparse+https://forge.wiredsquare.com/api/packages/wired-square/cargo/"
-checksum = "ac844deacd6ff525677e0d8863af2cb2b4e9bbf7d62adad6e69b8e57bbf6094f"
+checksum = "5650f4fe6413321ddc89fd331685919c915f886a34d2da2df3932d64e9e33eb0"
 dependencies = [
  "btleplug",
  "ciborium",
@@ -9596,7 +9608,6 @@ dependencies = [
  "sha2 0.10.9",
  "thiserror 2.0.21",
  "tokio",
- "tracing",
  "uuid",
  "wslib-checksum",
 ]
@@ -9845,6 +9856,7 @@ dependencies = [
  "rustix 1.1.4",
  "serde",
  "serde_repr",
+ "tokio",
  "tracing",
  "uds_windows",
  "uuid",

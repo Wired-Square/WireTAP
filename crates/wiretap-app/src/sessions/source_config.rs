@@ -14,6 +14,7 @@ use crate::io::profile::{ConnValue, VirtualInterface};
 use crate::io::traits::supported_protocols_for_kind;
 
 use crate::io::probe::get_cached_probe;
+use wslib_framelink_protocol::types::IFACE_CAN;
 
 /// Session-level serial settings, as the picker sends them for one source.
 /// Adopt a session's serial overrides, then settle the two fields the broker
@@ -302,7 +303,7 @@ fn create_default_bus_mapping(profile: &IOProfile, bus_override: Option<u8>) -> 
             if let Some(interfaces) = profile.connection.get("interfaces").and_then(|v| v.as_list()) {
                 return interfaces.iter().filter_map(|iface| {
                     let iface_index = iface.get("index").and_then(ConnValue::as_u64).unwrap_or(0) as u8;
-                    let iface_type = iface.get("iface_type").and_then(ConnValue::as_u64).unwrap_or(1) as u8;
+                    let iface_type = iface.get("iface_type").and_then(ConnValue::as_u64).unwrap_or(IFACE_CAN.into()) as u8;
                     framelink_bus_mapping(iface_index, iface_type)
                 }).enumerate().map(|(idx, mapping)| {
                     BusMapping { output_bus: bus_override.unwrap_or(0) + idx as u8, ..mapping }
@@ -310,7 +311,7 @@ fn create_default_bus_mapping(profile: &IOProfile, bus_override: Option<u8>) -> 
             }
             // Legacy single-interface fallback
             let iface_index = profile.conn_i64("interface_index").unwrap_or_default() as u8;
-            let iface_type = profile.conn_i64("interface_type").unwrap_or(1) as u8;
+            let iface_type = profile.conn_i64("interface_type").unwrap_or(IFACE_CAN.into()) as u8;
             return framelink_bus_mapping(iface_index, iface_type)
                 .map(|mapping| BusMapping { output_bus, ..mapping })
                 .into_iter()
@@ -474,6 +475,7 @@ mod bus_mapping_tests {
     use super::*;
     use serde_json::json;
     use crate::sessions::profile;
+    use wslib_framelink_protocol::types::{IFACE_CANFD, IFACE_LIN, IFACE_RS485};
 
     fn gvret(connection: serde_json::Value) -> IOProfile {
         profile("gvret_tcp", connection)
@@ -550,9 +552,9 @@ mod bus_mapping_tests {
     fn framelink_types_each_interface_by_iface_type() {
         let mappings = profile_bus_mappings(&profile("framelink", json!({
             "interfaces": [
-                { "index": 0, "iface_type": 1 },
-                { "index": 1, "iface_type": 2 },
-                { "index": 2, "iface_type": 3 },
+                { "index": 0, "iface_type": IFACE_CAN },
+                { "index": 1, "iface_type": IFACE_CANFD },
+                { "index": 2, "iface_type": IFACE_RS485 },
             ]
         })));
 
@@ -569,15 +571,15 @@ mod bus_mapping_tests {
     fn a_saved_framelink_lin_interface_is_left_out_not_taken_for_can() {
         let mappings = profile_bus_mappings(&profile("framelink", json!({
             "interfaces": [
-                { "index": 0, "iface_type": 1 },
-                { "index": 1, "iface_type": 5 },
-                { "index": 2, "iface_type": 3 },
+                { "index": 0, "iface_type": IFACE_CAN },
+                { "index": 1, "iface_type": IFACE_LIN },
+                { "index": 2, "iface_type": IFACE_RS485 },
             ]
         })));
         let buses: Vec<_> = mappings.iter().map(|m| (m.interface_id.as_str(), m.output_bus)).collect();
         assert_eq!(buses, [("can0", 0), ("serial2", 1)]);
 
-        let single = profile("framelink", json!({ "interface_index": 0, "interface_type": 5 }));
+        let single = profile("framelink", json!({ "interface_index": 0, "interface_type": IFACE_LIN }));
         assert!(profile_bus_mappings(&single).is_empty());
     }
 
@@ -674,7 +676,7 @@ mod bus_mapping_tests {
         // [Can, CanFd] while that individual interface carries Serial. The
         // per-bus answer is the finer one and has to win.
         let mut mappings = profile_bus_mappings(&profile("framelink", json!({
-            "interfaces": [{ "index": 2, "iface_type": 3 }]
+            "interfaces": [{ "index": 2, "iface_type": IFACE_RS485 }]
         })));
 
         io::traits::normalise_bus_traits(&mut mappings, "framelink");
@@ -707,7 +709,7 @@ mod bus_mapping_tests {
         // resolve_source_config used to hand FrameLink a lone bus-0 default
         // because parse_interfaces_from_profile returns None for it.
         let mappings = profile_bus_mappings(&profile("framelink", json!({
-            "interfaces": [{ "index": 0, "iface_type": 1 }, { "index": 1, "iface_type": 3 }]
+            "interfaces": [{ "index": 0, "iface_type": IFACE_CAN }, { "index": 1, "iface_type": IFACE_RS485 }]
         })));
         assert_eq!(mappings.len(), 2);
     }
@@ -815,9 +817,9 @@ mod bus_mapping_tests {
         let config = resolve(
             profile("framelink", json!({
                 "interfaces": [
-                    { "index": 0, "iface_type": 1 },
-                    { "index": 1, "iface_type": 2 },
-                    { "index": 2, "iface_type": 3 },
+                    { "index": 0, "iface_type": IFACE_CAN },
+                    { "index": 1, "iface_type": IFACE_CANFD },
+                    { "index": 2, "iface_type": IFACE_RS485 },
                 ]
             })),
             json!([]),

@@ -495,7 +495,11 @@ async fn fetch_capabilities(
     })?
     .map_err(|e| {
         tlog!("[framelink:{}] Capabilities request failed: {}", key, Chain::new(&e));
-        IoError::protocol(key, format!("capabilities request failed: {}", Chain::new(&e)))
+        let failed = IoError::protocol(key, format!("capabilities request failed: {}", Chain::new(&e)));
+        match e {
+            wslib_framelink::Error::PeerVersion(v) => explain_probe(Ok(Probe::Answered(v)), key, failed),
+            _ => failed,
+        }
     })?;
 
     let caps = decode_capabilities(&frame.payload).map_err(|e| {
@@ -578,7 +582,9 @@ pub(crate) async fn get_connection(
         None => match wslib_framelink::registry::target_for(
             &wslib_framelink::DeviceId::from(device_id),
             wslib_framelink::Transport::Tcp,
-        ) {
+        )
+        .map_err(|e| format!("Failed to look up '{device_id}': {}", Chain::new(&e)))?
+        {
             wslib_framelink::registry::ConnectTarget::Direct(addr) => addr,
             _ => discover_address(device_id, timeout_sec).await?,
         },
@@ -836,6 +842,29 @@ mod tests {
 
         drop(lease);
         POOL.lock().await.remove("sweep.revived");
+    }
+
+    #[tokio::test]
+    async fn a_device_on_another_version_is_told_apart_and_sent_to_its_firmware() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let other = PROTOCOL_VERSION - 1;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let _ = socket.read(&mut [0u8; 256]).await;
+            let mut reply = wslib_framelink_protocol::frame::build_frame(MSG_CAPABILITIES_REQ, 0, 0, &[]);
+            let header = reply.iter().position(|b| b >> 4 == PROTOCOL_VERSION).unwrap();
+            reply[header] = other << 4;
+            socket.write_all(&reply).await.unwrap();
+            let _ = socket.read(&mut [0u8; 256]).await;
+        });
+        let session = Arc::new(FrameLinkSession::connect(addr).await.unwrap());
+        let refused = fetch_capabilities(&session, "dev", 5.0).await.err().unwrap();
+        assert!(
+            matches!(&refused, IoError::Protocol { details, .. } if details.contains(&format!("speaks FrameLink protocol v{other}"))),
+            "{refused}"
+        );
     }
 
     #[test]

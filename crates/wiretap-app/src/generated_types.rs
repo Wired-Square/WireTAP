@@ -297,11 +297,22 @@ fn can_fd_lengths() -> String {
     format!("{HEADER}\nexport const CAN_FD_DLC_VALUES = {:?} as const;\n", wslib_can::FD_DLC_LEN)
 }
 
-/// FrameLink's interface and signal value-type names, by their wire codes.
+/// FrameLink's interface and signal value-type names by their wire codes, and the
+/// interface codes the frontend dispatches on.
 fn framelink_names() -> String {
-    use wslib_framelink_protocol::{frame_def::VALUE_TYPE_NAMES, types::INTERFACE_NAMES};
+    use wslib_framelink_protocol::{frame_def::VALUE_TYPE_NAMES, types::*};
+    let codes: String = [
+        ("IFACE_HOST", IFACE_HOST),
+        ("IFACE_CAN", IFACE_CAN),
+        ("IFACE_CANFD", IFACE_CANFD),
+        ("IFACE_RS485", IFACE_RS485),
+        ("IFACE_RS232", IFACE_RS232),
+    ]
+    .iter()
+    .map(|(name, code)| format!("export const {name} = {code};\n"))
+    .collect();
     format!(
-        "{HEADER}\n{}\n{}",
+        "{HEADER}\n{codes}\n{}\n{}",
         names_by_code("INTERFACE_TYPE_NAMES", INTERFACE_NAMES),
         names_by_code("VALUE_TYPE_NAMES", VALUE_TYPE_NAMES)
     )

@@ -9,7 +9,7 @@ const probeResult = {
   device_id: "FL-0042",
   board_name: "FrameLink Mini",
   board_revision: null,
-  interfaces: [{ index: 0, iface_type: 1, name: "can0", type_name: "CAN", extra: "dropped" }],
+  interfaces: [{ index: 0, iface_type: 2, name: "can0", type_name: "CAN", extra: "dropped" }],
 };
 vi.mock("../api/framelink", () => ({
   framelinkProbeDevice: vi.fn(async () => probeResult),
@@ -27,7 +27,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const platform = { isWindows: false, isLinux: false, isMacos: true };
 const probedFields = {
-  interfaces: [{ index: 0, iface_type: 1, name: "can0", type_name: "CAN" }],
+  interfaces: [{ index: 0, iface_type: 2, name: "can0", type_name: "CAN" }],
   device_id: "FL-0042",
   board_name: "FrameLink Mini",
 };

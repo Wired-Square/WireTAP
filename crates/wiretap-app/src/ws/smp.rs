@@ -144,11 +144,15 @@ async fn list_images(params: serde_json::Value) -> Result<serde_json::Value, Str
         .map_err(|e| format!("invalid list_images params: {e}"))?;
     let id = resolve_device_id(&p.device_id, p.transport.into()).await?;
     let discovery = discovery_handle().await?;
-    let session = discovery
+    let opened = discovery
         .open_smp_on(&id, p.transport.into())
         .await
         .map_err(|e| format!("open_smp: {}", Chain::new(&e)))?;
-    let images = session
+    if let Some(e) = &opened.params_unread {
+        tlog!("[smp] WARN: keeping the default chunk size: {}", Chain::new(e));
+    }
+    let images = opened
+        .session
         .list_images()
         .await
         .map_err(|e| format!("list_images: {}", Chain::new(&e)))?;
@@ -195,7 +199,12 @@ async fn ota_start(params: serde_json::Value) -> Result<serde_json::Value, Strin
 async fn pump(mut stream: OtaStream) -> serde_json::Value {
     let ended = loop {
         match stream.next().await {
-            Some(Ok(ev)) => send_ota_event(&serialise_event(&ev)),
+            Some(Ok(ev)) => {
+                send_ota_event(&serialise_event(&ev));
+                if matches!(&ev, OtaEvent::UploadProgress(p) if p.no_hash_verdict) {
+                    send_ota_event(&serde_json::json!({ "type": "NoHashVerdict" }));
+                }
+            }
             Some(Err(e)) => break serde_json::json!({ "type": "Error", "message": Chain::new(&e).to_string() }),
             None => break serde_json::json!({ "type": "Complete" }),
         }
@@ -222,6 +231,10 @@ async fn ota_cancel() -> Result<serde_json::Value, String> {
 fn serialise_event(ev: &OtaEvent) -> serde_json::Value {
     match ev {
         OtaEvent::SessionOpened => serde_json::json!({ "type": "SessionOpened" }),
+        OtaEvent::DefaultChunkSize { cause } => serde_json::json!({
+            "type": "DefaultChunkSize",
+            "message": Chain::new(cause).to_string(),
+        }),
         OtaEvent::UploadProgress(p) => serde_json::json!({
             "type": "UploadProgress",
             "bytes_sent": p.bytes_sent,

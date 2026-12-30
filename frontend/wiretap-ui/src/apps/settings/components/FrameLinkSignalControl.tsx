@@ -1,6 +1,7 @@
 // Per-signal control for FrameLink interface configuration. The input type is
 // chosen from the signal's identity tuple (quantity/aspect) and interface type.
 
+import { IFACE_RS232, IFACE_RS485 } from "../../../generated/framelinkNames";
 import { useState, useCallback } from "react";
 import { Loader2 } from "../../../components/icons";
 import { iconXs } from "../../../styles/spacing";
@@ -15,8 +16,6 @@ import {
   ASPECT_PARITY,
   ASPECT_STOP_BITS,
   ASPECT_DATA_BITS,
-  IFACE_RS485,
-  IFACE_RS232,
 } from "../../../api/framelinkAxes";
 import { CAN_BITRATES } from "../../../components/io/canBitrates";
 
