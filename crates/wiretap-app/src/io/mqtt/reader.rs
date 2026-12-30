@@ -21,6 +21,7 @@ use std::sync::{
     Arc,
 };
 use tokio::time::Duration;
+use wslib_can::dlc_to_len;
 
 use crate::io::lifecycle::{SourceLifecycle, SourceLifecycleGuard};
 use crate::io::{emit_device_connected, emit_session_error, emit_stream_ended, now_us, signal_frames_ready, FrameMessage, IOCapabilities, IOSource, IOState, Protocol, SignalThrottle, StreamEndReason};
@@ -89,6 +90,13 @@ struct MqttCanFrame {
 impl MqttCanFrame {
     fn is_extended(&self) -> bool {
         self.extended.unwrap_or(self.id > 0x7FF)
+    }
+
+    /// Publishers send `dlc` as a length code or as a byte count, so the data decides.
+    fn byte_count(&self) -> u16 {
+        let is_request = self.data.is_empty() && !self.fd;
+        let length = if is_request { dlc_to_len(self.dlc, false) } else { self.data.len() };
+        length as u16
     }
 }
 
@@ -318,11 +326,7 @@ fn spawn_mqtt_stream(
                                     timestamp_us: now_us(),
                                     frame_id: mqtt_frame.id,
                                     bus: mqtt_frame.bus,
-                                    dlc: if mqtt_frame.dlc > 0 {
-                                        mqtt_frame.dlc.into()
-                                    } else {
-                                        mqtt_frame.data.len() as u16
-                                    },
+                                    dlc: mqtt_frame.byte_count(),
                                     bytes: mqtt_frame.data,
                                     is_extended,
                                     is_fd: mqtt_frame.fd,
@@ -404,5 +408,18 @@ mod tests {
         ]
         .map(extended);
         assert_eq!(read, [false, true, true, true, false, true, false].map(Some));
+    }
+
+    #[test]
+    fn a_frames_length_is_its_data_and_dlc_only_speaks_when_there_is_none() {
+        let length = |fd: bool, dlc: u8, data: usize| {
+            let json = serde_json::json!({ "id": 291, "fd": fd, "dlc": dlc, "data": vec![0; data] });
+            serde_json::from_value::<MqttCanFrame>(json).unwrap().byte_count()
+        };
+        assert_eq!([length(true, 15, 64), length(true, 9, 12)], [64, 12], "a length code");
+        assert_eq!([length(true, 64, 64), length(true, 12, 12)], [64, 12], "a byte count");
+        assert_eq!([length(false, 8, 8), length(false, 0, 3)], [8, 3], "classic, stated or not");
+        assert_eq!([length(false, 8, 2), length(true, 15, 8)], [2, 8], "a dlc the data contradicts");
+        assert_eq!([length(false, 4, 0), length(false, 15, 0)], [4, 8], "a remote request's");
     }
 }
