@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use once_cell::sync::Lazy;
 use wslib_mcp::CancellationToken;
-use wslib_mcp::http::{self, ConnectionObserver, HttpConfig};
+use wslib_mcp::http::{self, BearerAuth, ConnectionObserver, HttpConfig, Refusal};
 use wslib_mcp::server::ToolServer;
 
 use tools::WireTapTools;
@@ -172,7 +172,7 @@ pub fn start(
     let router = Arc::new(WireTapTools::router(config));
     let identity = WireTapTools::identity();
     let http_config = HttpConfig {
-        bearer_token: (!token.is_empty()).then(|| token.clone()),
+        auth: BearerAuth::Token(token.clone()),
         allowed_origins: http::loopback_origins(port),
         observer: Some(Arc::new(SessionLogObserver)),
         ..HttpConfig::default()
@@ -208,7 +208,8 @@ pub fn stop() {
     }
 }
 
-/// Logs the client the transport first sees and the one it judges gone.
+/// Clients coming and going reach the session log. Refusals go to the app log,
+/// where a client retrying a wrong token cannot crowd out session events.
 struct SessionLogObserver;
 
 impl ConnectionObserver for SessionLogObserver {
@@ -220,5 +221,9 @@ impl ConnectionObserver for SessionLogObserver {
     fn disconnected(&self, session_id: &str) {
         let client = session_id.to_string();
         session_log::append(Subject { app_name: Some("mcp"), ..Subject::default() }, SessionLogEvent::McpDisconnected { client });
+    }
+
+    fn refused(&self, peer: SocketAddr, reason: Refusal) {
+        tlog!("[mcp] WARN: refused a request from {peer}: {reason:?}");
     }
 }
