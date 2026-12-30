@@ -119,8 +119,8 @@ struct SessionTunnels {
     /// The stamp of the last request per (bus, masked id, device, function). An
     /// unanswered request is superseded by the next rather than queued.
     requests: Mutex<HashMap<(u8, u32, u8, u8), u64>>,
-    /// The ISO-TP tunnels carrying UDS. Apart from `declared`: no ISO-TP frame
-    /// may reach the Modbus RTU reassembler.
+    /// The ISO-TP tunnels. Apart from `declared`: no ISO-TP frame may reach the
+    /// Modbus RTU reassembler.
     uds: UdsTunnels,
 }
 
@@ -324,7 +324,11 @@ impl MirrorVerdicts {
 /// `f` as the mirror tracker knows it, or `None` off CAN: only a CAN frame can be a
 /// mirror, and another protocol's id can equal a CAN one.
 fn mirror_key(f: &FrameMessage) -> Option<FrameKey> {
-    matches!(f.protocol.as_str(), "can" | "canfd").then(|| FrameKey::new(f.frame_id, f.is_extended))
+    is_can(f).then(|| FrameKey::new(f.frame_id, f.is_extended))
+}
+
+fn is_can(f: &FrameMessage) -> bool {
+    matches!(f.protocol.as_str(), "can" | "canfd")
 }
 
 /// Run a frame batch through the session's mirror tracker and collect the
@@ -413,7 +417,7 @@ fn feed_rtu(
             .into_iter()
             .collect();
     }
-    let Some(declared) = tunnels.declared.get(&masked_id) else {
+    let Some(declared) = tunnels.declared.get(&masked_id).filter(|_| is_can(frame)) else {
         return Vec::new();
     };
     let Ok(mut active) = tunnels.active.lock() else {
@@ -1586,6 +1590,23 @@ allow_broadcast = true
     }
 
     #[test]
+    fn only_can_frames_feed_a_can_tunnel_of_their_id() {
+        let reply = rtu(&[0x01, 0x04, 0x04, 0x01, 0xF4, 0x00, 0x00]);
+        let poll = framed("modbus", 0x1E0, vec![0, 1]);
+        let fd = |t, bytes: &[u8]| FrameMessage { protocol: "canfd".into(), ..can(0x1E0, t, bytes.to_vec()) };
+        let frames = [
+            can(0x1E0, 1, reply[..8].to_vec()),
+            poll,
+            can(0x1E0, 2, reply[8..].to_vec()),
+            fd(3, &reply[..8]),
+            fd(4, &reply[8..]),
+        ];
+        let batch = decoded_through("rtu-poll", &tunnel_catalogue_toml(""), &frames);
+        let finished: Vec<_> = batch.iter().filter(|e| e.get("tunnel").is_some()).map(|e| e["t"].as_u64()).collect();
+        assert_eq!(finished, [Some(2), Some(4)]);
+    }
+
+    #[test]
     fn a_uds_tunnels_part_message_is_not_unmatched() {
         let mut frames = uds_conversation();
         frames.extend([
@@ -1597,6 +1618,32 @@ allow_broadcast = true
         let unmatched: Vec<_> = routed(&batch).into_iter().filter(|(_, kind)| kind.is_some()).collect();
         assert_eq!(unmatched, [(1, Some("unmatched")), (2, Some("unmatched")), (3, Some("unmatched"))]);
         assert_eq!(uds_messages(&batch).len(), 3);
+    }
+
+    #[test]
+    fn a_raw_isotp_tunnels_frames_are_not_unmatched() {
+        let catalogue = r#"
+[meta]
+name = "raw"
+[frame.can.0x6F0]
+length = 8
+[frame.can.0x6F0.tunnel]
+protocol = "iso_tp"
+peer = "0x6F8"
+functional = "0x6FF"
+"#;
+        assert_eq!(wslib_wiretap_catalogue::validate::validate(catalogue), []);
+        let single = vec![2, 1, 2];
+        let frames = [
+            can(0x6F0, 1, single.clone()),
+            can(0x6F8, 2, single.clone()),
+            can(0x6FF, 3, single.clone()),
+            FrameMessage { is_rtr: true, dlc: 8, ..can(0x6F8, 4, vec![]) },
+            FrameMessage { is_extended: true, ..can(0x6F8, 5, single.clone()) },
+            can(0x123, 6, single),
+        ];
+        let expected = [(4, Some("unmatched")), (5, Some("unmatched")), (6, Some("unmatched"))];
+        assert_eq!(routed(&decoded_through("raw-isotp", catalogue, &frames)), expected);
     }
 
     #[test]

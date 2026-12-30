@@ -11,7 +11,7 @@ mod shared;
 use std::collections::HashMap;
 
 use wslib_framelink_protocol::dsig;
-use wslib_framelink_protocol::frame_def::{CAN_FLAG_EXTENDED, CAN_FLAG_FD, CAN_FLAG_RTR};
+use wslib_framelink_protocol::frame_def::{CAN_FLAG_BRS, CAN_FLAG_EXTENDED, CAN_FLAG_FD, CAN_FLAG_RTR};
 use wslib_framelink_protocol::stream::{build_frame_tx, FrameMetadata, StreamFrame};
 use wslib_framelink_protocol::types::{
     FLAG_ACK_REQ, IFACE_CANFD, MSG_DSIG_READ,
@@ -20,7 +20,9 @@ use wslib_framelink_protocol::types::{
 use serde::Serialize;
 
 use super::bus_mapping::BusMapping;
+use super::can_task::can_frame;
 use super::{now_us, FrameMessage};
+use wslib_can::dlc_to_len;
 use wslib_error::Chain;
 use crate::io::CanTransmitFrame;
 
@@ -145,12 +147,16 @@ pub fn convert_stream_frame(
 
 /// Encode a CAN transmit frame into FrameLink FRAME_TX payload.
 pub fn encode_framelink_can_tx(frame: &CanTransmitFrame) -> Vec<u8> {
-    let meta = FrameMetadata::Can {
-        can_id: frame.frame_id,
-        dlc: frame.data.len() as u8,
-        flags: if frame.is_extended { CAN_FLAG_EXTENDED } else { 0 },
-    };
-    build_frame_tx(frame.bus, &meta, &frame.data)
+    let mut can = can_frame(frame);
+    if can.fd {
+        can.data.resize(dlc_to_len(can.dlc(), true), 0);
+    }
+    let flags = (u8::from(can.extended) * CAN_FLAG_EXTENDED)
+        | (u8::from(can.fd) * CAN_FLAG_FD)
+        | (u8::from(can.brs) * CAN_FLAG_BRS)
+        | (u8::from(can.rtr) * CAN_FLAG_RTR);
+    let meta = FrameMetadata::Can { can_id: can.arb_id, dlc: can.dlc(), flags };
+    build_frame_tx(can.bus, &meta, &can.data)
 }
 
 /// Encode raw bytes into FrameLink FRAME_TX payload for RS-485 transmit.
@@ -342,6 +348,7 @@ fn default_signal_meta(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use wslib_framelink_protocol::stream::parse_frame_tx;
     use wslib_framelink_protocol::types;
 
     fn received_can(flags: u8, dlc: u8, data: Vec<u8>) -> FrameMessage {
@@ -367,6 +374,28 @@ mod tests {
     #[test]
     fn the_fd_flag_bit_marks_a_frame_fd() {
         assert!(received_can(CAN_FLAG_FD, 12, vec![0; 12]).is_fd);
+    }
+
+    #[test]
+    fn a_sent_frame_keeps_its_can_flags_and_fills_the_length_its_code_states() {
+        let sent = |is_fd, is_brs, is_rtr, len: usize| {
+            let frame = CanTransmitFrame {
+                frame_id: 0x123,
+                data: vec![0; len],
+                bus: 0,
+                is_extended: true,
+                is_fd,
+                is_brs,
+                is_rtr,
+            };
+            let tx = parse_frame_tx(&encode_framelink_can_tx(&frame)).unwrap();
+            let FrameMetadata::Can { dlc, flags, .. } = tx.metadata else { panic!("not CAN: {tx:?}") };
+            (flags & !CAN_FLAG_EXTENDED, dlc, tx.data.len())
+        };
+        assert_eq!(
+            [sent(false, false, false, 8), sent(false, false, true, 4), sent(true, false, false, 9), sent(true, true, false, 64)],
+            [(0, 8, 8), (CAN_FLAG_RTR, 4, 0), (CAN_FLAG_FD, 9, 12), (CAN_FLAG_FD | CAN_FLAG_BRS, 15, 64)]
+        );
     }
 
     /// `src/api/framelinkAxes.ts` hand-mirrors identity-tuple codes so the

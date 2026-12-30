@@ -1,8 +1,8 @@
 // Copyright 2026 Wired Square Pty Ltd
 
-//! The ISO-TP tunnels a session's catalogue declares to carry UDS: their frames
-//! read as `uds_traffic` reads a capture, and each message decoded through the
-//! catalogue's `[frame.uds.<key>]` frames.
+//! The ISO-TP tunnels a session's catalogue declares. Those carrying UDS have
+//! their frames read as `uds_traffic` reads a capture, and each message decoded
+//! through the catalogue's `[frame.uds.<key>]` frames.
 
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
@@ -15,14 +15,15 @@ use wiretap_analysis::diagnostics::{
 };
 use wslib_isotp::TimedFrame;
 use wslib_uds::Observed;
-use wslib_wiretap_catalogue::{Catalogue, IsoTpChannel, UdsSide};
+use wslib_wiretap_catalogue::{Catalogue, IsoTpChannel, IsoTpTunnelPayload, UdsSide};
 
 use crate::io::FrameMessage;
 
 #[derive(Default)]
 pub(crate) struct UdsTunnels {
     channels: Vec<Arc<IsoTpChannel>>,
-    /// The channels sending on each `(id, extended)`, request and peer ids alike.
+    /// The UDS channels sending on each `(id, extended)`, request and peer ids
+    /// alike; none on the ids of a tunnel with another payload.
     by_id: HashMap<(u32, bool), Vec<usize>>,
     /// One per bus and channel: the same ids on two buses are two conversations.
     readers: Mutex<HashMap<(u8, usize), ConversationReader>>,
@@ -43,6 +44,11 @@ impl UdsTunnels {
                 by_id.entry((id, c.extended)).or_default().push(i);
             }
         }
+        for c in catalog.isotp_channels().iter().filter(|c| c.carries != IsoTpTunnelPayload::Uds) {
+            for id in [c.request_id, c.peer_id].into_iter().chain(c.functional_id) {
+                by_id.entry((id, c.extended)).or_default();
+            }
+        }
         Self {
             channels,
             by_id,
@@ -51,7 +57,7 @@ impl UdsTunnels {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.channels.is_empty()
+        self.by_id.is_empty()
     }
 
     pub fn carries(&self, frame: &FrameMessage) -> bool {
