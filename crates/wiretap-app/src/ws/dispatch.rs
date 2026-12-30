@@ -324,7 +324,11 @@ impl MirrorVerdicts {
 /// `f` as the mirror tracker knows it, or `None` off CAN: only a CAN frame can be a
 /// mirror, and another protocol's id can equal a CAN one.
 fn mirror_key(f: &FrameMessage) -> Option<FrameKey> {
-    matches!(f.protocol.as_str(), "can" | "canfd").then(|| FrameKey::new(f.frame_id, f.is_extended))
+    is_can(f).then(|| FrameKey::new(f.frame_id, f.is_extended))
+}
+
+fn is_can(f: &FrameMessage) -> bool {
+    matches!(f.protocol.as_str(), "can" | "canfd")
 }
 
 /// Run a frame batch through the session's mirror tracker and collect the
@@ -413,7 +417,7 @@ fn feed_rtu(
             .into_iter()
             .collect();
     }
-    let Some(declared) = tunnels.declared.get(&masked_id) else {
+    let Some(declared) = tunnels.declared.get(&masked_id).filter(|_| is_can(frame)) else {
         return Vec::new();
     };
     let Ok(mut active) = tunnels.active.lock() else {
@@ -1583,6 +1587,23 @@ allow_broadcast = true
 
         let masked = tunnel_catalogue_toml("[meta.can]\nframe_id_mask = 0xFF0");
         assert_eq!(routed(&decoded_through("rtu-parts-masked", &masked, &exchange(0x1E5))), expected);
+    }
+
+    #[test]
+    fn only_can_frames_feed_a_can_tunnel_of_their_id() {
+        let reply = rtu(&[0x01, 0x04, 0x04, 0x01, 0xF4, 0x00, 0x00]);
+        let poll = framed("modbus", 0x1E0, vec![0, 1]);
+        let fd = |t, bytes: &[u8]| FrameMessage { protocol: "canfd".into(), ..can(0x1E0, t, bytes.to_vec()) };
+        let frames = [
+            can(0x1E0, 1, reply[..8].to_vec()),
+            poll,
+            can(0x1E0, 2, reply[8..].to_vec()),
+            fd(3, &reply[..8]),
+            fd(4, &reply[8..]),
+        ];
+        let batch = decoded_through("rtu-poll", &tunnel_catalogue_toml(""), &frames);
+        let finished: Vec<_> = batch.iter().filter(|e| e.get("tunnel").is_some()).map(|e| e["t"].as_u64()).collect();
+        assert_eq!(finished, [Some(2), Some(4)]);
     }
 
     #[test]
