@@ -18,4 +18,9 @@ offset?: number | null, unit?: string | null,
 /**
  * Not written when false.
  */
-signed?: boolean | null, byteOrder?: Endianness | "" | null, min?: number | null, max?: number | null, format?: string | null, confidence?: Confidence | "" | null, enum?: { [key in string]: string }, notes?: string | Array<string> | null, display?: DisplayHint | null, };
+signed?: boolean | null, byteOrder?: Endianness | "" | null, min?: number | null, max?: number | null, 
+/**
+ * Whether a command may write it. Not written when false, which means the
+ * same as absent.
+ */
+writable?: boolean | null, format?: string | null, confidence?: Confidence | "" | null, enum?: { [key in string]: string }, notes?: string | Array<string> | null, display?: DisplayHint | null, };

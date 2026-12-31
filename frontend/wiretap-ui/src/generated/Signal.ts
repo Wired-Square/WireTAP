@@ -2,6 +2,7 @@
 import type { Confidence } from "./Confidence";
 import type { DisplayHint } from "./DisplayHint";
 import type { Endianness } from "./Endianness";
+import type { LimitKey } from "./LimitKey";
 import type { SignalFormat } from "./SignalFormat";
 
 /**
@@ -42,4 +43,14 @@ modbusRegister?: number | null,
 /**
  * Modbus-specific: how many registers (or coils) this signal spans.
  */
-modbusRegisterCount?: number | null, };
+modbusRegisterCount?: number | null, 
+/**
+ * The author's claim that a command may write it, used for Modbus alone.
+ * Absent is "not said", and refuses a write as `false` does.
+ */
+writable?: boolean | null, 
+/**
+ * The `min` or `max` the file gives that is no number, so is not served;
+ * `min` where both are.
+ */
+unreadableLimit?: LimitKey | null, };

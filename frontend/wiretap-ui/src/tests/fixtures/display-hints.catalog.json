@@ -187,6 +187,8 @@
             "orientation": "horizontal",
             "widget": "level-bar"
           },
+          "max": 100.0,
+          "min": 0.0,
           "modbusRegister": 13019,
           "modbusRegisterCount": 1,
           "name": "SoC",
