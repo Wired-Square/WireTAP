@@ -51,6 +51,7 @@ export function signalFieldsFor(signal: Signal): SignalFields {
     byteOrder: signal.endianness,
     min: signal.min,
     max: signal.max,
+    writable: signal.writable,
     format: signal.format,
     confidence: signal.confidence,
     enum: signal.enum ?? undefined,

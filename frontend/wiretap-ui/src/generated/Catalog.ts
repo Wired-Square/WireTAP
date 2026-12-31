@@ -1,5 +1,6 @@
 // Generated from the Rust serde types by `npm run gen:types`. Do not edit.
 import type { CanConfig } from "./CanConfig";
+import type { Device } from "./Device";
 import type { EffectiveDefaults } from "./EffectiveDefaults";
 import type { Frame } from "./Frame";
 import type { Meta } from "./Meta";
@@ -27,6 +28,10 @@ frames: Array<Frame>,
  * Network nodes/peers from the `[node]` table, in key order.
  */
 nodes?: Array<NodeDef>, 
+/**
+ * The product the file describes and how to drive it, from `[device]`.
+ */
+device?: Device | null, 
 /**
  * The served copy of [`Catalogue::derived_defaults`], for consumers.
  */

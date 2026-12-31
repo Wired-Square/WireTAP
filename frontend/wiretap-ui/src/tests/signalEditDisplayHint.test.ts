@@ -9,7 +9,7 @@ import { upsertSignalToml } from "../apps/catalog/editorOps";
 import { signalFieldsFor } from "../apps/catalog/hooks/handlers/useSignalHandlers";
 import { catalogToTree } from "../apps/catalog/tree/catalogToTree";
 import type { TomlNode } from "../apps/catalog/types";
-import type { Catalog } from "../types/catalogModel";
+import type { Catalog, Signal } from "../types/catalogModel";
 
 const catalog = JSON.parse(
   readFileSync(resolve(__dirname, "fixtures/display-hints.catalog.json"), "utf-8"),
@@ -45,5 +45,11 @@ describe("editing a signal", () => {
         },
       },
     ]);
+  });
+
+  it("keeps its range and its writable mark", () => {
+    const signal: Signal = { name: "Power", startBit: 0, bitLength: 16, min: 50, max: 10000, writable: true };
+
+    expect(signalFieldsFor(signal)).toMatchObject({ min: 50, max: 10000, writable: true });
   });
 });
