@@ -1687,6 +1687,7 @@
           "factor": 0.1,
           "unit": "kWh",
           "signed": false,
+          "wordOrder": "little",
           "confidence": "high"
         }
       ]

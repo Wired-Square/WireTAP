@@ -49,6 +49,7 @@ export function signalFieldsFor(signal: Signal): SignalFields {
     unit: signal.unit,
     signed: signal.signed,
     byteOrder: signal.endianness,
+    wordOrder: signal.wordOrder,
     min: signal.min,
     max: signal.max,
     writable: signal.writable,

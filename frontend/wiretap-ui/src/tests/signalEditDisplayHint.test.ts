@@ -47,6 +47,12 @@ describe("editing a signal", () => {
     ]);
   });
 
+  it("keeps its word order, whatever the protocol", () => {
+    const signal: Signal = { name: "Energy", startBit: 0, bitLength: 32, wordOrder: "little" };
+
+    expect(signalFieldsFor(signal)).toMatchObject({ wordOrder: "little" });
+  });
+
   it("keeps its range and its writable mark", () => {
     const signal: Signal = { name: "Power", startBit: 0, bitLength: 16, min: 50, max: 10000, writable: true };
 
