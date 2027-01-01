@@ -115,6 +115,7 @@ fn render() -> BTreeMap<PathBuf, String> {
     r.visit::<wiretap_analysis::dashboard::SignalValueFormat>();
     r.visit::<crate::io::modbus_tcp::scanner::ModbusScanState>();
     r.visit::<crate::ws::dispatch::AttachToPanelMsg<'static>>();
+    r.visit::<crate::catalog_follow::CatalogChanged>();
     r.visit::<crate::settings::DirectoryValidation>();
     r.visit::<crate::io::profiles::DeviceWriteError>();
     r.visit::<crate::io::traits::ProfileTraitsTable>();

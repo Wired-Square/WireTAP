@@ -3,9 +3,6 @@
 import type { CaptureMetadata } from "../api/capture";
 
 export const WINDOW_EVENTS = {
-  // Catalog events
-  CATALOG_SAVED: 'catalog:saved',
-
   // Settings events
   SETTINGS_CHANGED: 'settings:changed',
 
@@ -13,11 +10,6 @@ export const WINDOW_EVENTS = {
   CAPTURE_CHANGED: 'capture:changed',
   CAPTURE_METADATA_UPDATED: 'capture:metadata-updated',
 } as const;
-
-export interface CatalogSavedPayload {
-  catalogPath: string;
-  timestamp: number;
-}
 
 export interface CaptureChangedPayload {
   /** Null if capture was cleared */

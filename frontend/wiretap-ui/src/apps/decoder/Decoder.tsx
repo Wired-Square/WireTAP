@@ -23,7 +23,7 @@ import { buildCatalogPath } from "../../utils/catalogUtils";
 import { useSessionCatalog } from "../../hooks/useSessionCatalog";
 import { tlog } from "../../api/settings";
 import { useCatalogList } from "../../hooks/useCatalogList";
-import { UI_UPDATE_INTERVAL_MS, COPY_FEEDBACK_TIMEOUT_MS, REALTIME_CLOCK_INTERVAL_MS } from "../../constants";
+import { UI_UPDATE_INTERVAL_MS, REALTIME_CLOCK_INTERVAL_MS } from "../../constants";
 import type { StreamEndedInfo, PlaybackPosition } from '../../api/io';
 import { setFraming } from '../../api/io';
 import AppLayout from "../../components/AppLayout";
@@ -35,12 +35,13 @@ import { getCaptureMetadata, type CaptureMetadata } from "../../api/capture";
 import SpeedPickerDialog from "../../dialogs/SpeedPickerDialog";
 import CatalogPickerDialog from "../../dialogs/catalog-picker";
 import FlashNotification from "../../components/FlashNotification";
+import CatalogErrorNotice from "../../components/CatalogErrorNotice";
 import EventDialog from "../../dialogs/EventDialog";
 import SaveSelectionSetDialog from "../../dialogs/SaveSelectionSetDialog";
 import FilterDialog from "./dialogs/FilterDialog";
 import DecoderConflictDialog, { type DecoderConflictOption } from "../../dialogs/DecoderConflictDialog";
 import { useSelectionSets } from "../../hooks/useSelectionSets";
-import { WINDOW_EVENTS, type CatalogSavedPayload, type CaptureChangedPayload } from "../../events/registry";
+import { WINDOW_EVENTS, type CaptureChangedPayload } from "../../events/registry";
 import { useDialogManager } from "../../hooks/useDialogManager";
 import { useDecoderHandlers } from "./hooks/useDecoderHandlers";
 import { useModbusPolling } from "../../hooks/useModbusPolling";
@@ -491,7 +492,7 @@ function DecoderInner() {
 
   // Catalogue load/attach (mirror session path + load once per selection,
   // binding Rust decode when a session exists). Auto-detaches on unsubscribe.
-  useSessionCatalog({
+  const catalogError = useSessionCatalog({
     label: "Decoder",
     sessionId,
     catalogPath,
@@ -499,6 +500,7 @@ function DecoderInner() {
     loadCatalog,
     loadCatalogForSession,
     setCatalogPath,
+    onReload: () => setCatalogNotification(i18n.t("decoder:catalogUpdated")),
   });
 
   // Auto-set session decoder from source profiles' preferred_catalog when a new session
@@ -763,41 +765,6 @@ function DecoderInner() {
     };
   }, []);
 
-  // Listen for catalog-saved events for inter-window communication
-  useEffect(() => {
-    const setupListener = async () => {
-      const unlisten = await listen<CatalogSavedPayload>(
-        WINDOW_EVENTS.CATALOG_SAVED,
-        async (event) => {
-          const { catalogPath: savedPath } = event.payload;
-
-          // The list refreshes via useCatalogList (catalog:list-changed). Here we
-          // only reload the model when this decoder is using the saved catalog.
-          // Only reload if this decoder is using that catalog. The path is
-          // unchanged, so re-parse explicitly (re-attaching when bound to a session).
-          if (catalogPath && savedPath === catalogPath) {
-            setCatalogNotification(i18n.t('decoder:catalogUpdated'));
-            try {
-              const sid = session.sessionId;
-              await (sid ? loadCatalogForSession(sid, savedPath) : loadCatalog(savedPath));
-            } catch (error) {
-              console.error('Failed to reload catalog:', error);
-            }
-            setTimeout(() => setCatalogNotification(null), COPY_FEEDBACK_TIMEOUT_MS);
-          }
-        }
-      );
-
-      return unlisten;
-    };
-
-    const unlistenPromise = setupListener();
-
-    return () => {
-      unlistenPromise.then((unlisten) => unlisten());
-    };
-  }, [catalogPath, loadCatalog, loadCatalogForSession, session.sessionId, decoderDir]);
-
   // React to the serial catalogue config changing while streaming.
   const prevSerialConfigRef = useRef(serialConfig);
   useEffect(() => {
@@ -973,6 +940,7 @@ function DecoderInner() {
             onToggleAsciiGutter={toggleAsciiGutter}
             frameIdFilter={frameIdFilter}
           />
+          <CatalogErrorNotice error={catalogError} />
         </>
       }
     >

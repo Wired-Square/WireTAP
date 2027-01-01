@@ -27,7 +27,7 @@ import { useSettingsStore } from "../../settings/stores/settingsStore";
 import { datetimeLocalToMicros } from "../../../utils/timeFormat";
 import { byteToHex } from "../../../utils/byteUtils";
 import { formatFrameId } from "../../../utils/frameIds";
-import type { Catalog, Frame } from "../../../types/catalogModel";
+import type { Catalog, Frame, Signal } from "../../../types/catalogModel";
 import { framesById } from "../../../utils/catalogFrames";
 
 export type { DatabaseActivity };
@@ -130,6 +130,12 @@ export interface SelectedSignal {
   byteIndex: number; // Derived: Math.floor(startBit / 8)
 }
 
+export function signalSelection(frameId: number, signal: Signal | undefined): SelectedSignal | null {
+  if (signal?.name == null || signal.startBit == null || signal.bitLength == null) return null;
+  const { name, startBit, bitLength } = signal;
+  return { frameId, signalName: name, startBit, bitLength, byteIndex: Math.floor(startBit / 8) };
+}
+
 /**
  * The form as a spec: bounds read at the form's edge in its timezone, the limit
  * on the types that take one. Throws for a bound that is not a time or an empty
@@ -230,6 +236,8 @@ interface QueryState {
 
   setCatalogPath: (path: string | null) => void;
   setCatalog: (catalog: Catalog | null) => void;
+  /** The same file again after a change: the picked signal stays if it is still there. */
+  reloadCatalog: (catalog: Catalog) => void;
   setSelectedSignal: (signal: SelectedSignal | null) => void;
 
   refreshActivity: (profileId: string) => Promise<void>;
@@ -354,6 +362,14 @@ export const useQueryStore = create<QueryState>((set, get) => ({
       selectedSignal: null,
       ...(frame && { queryParams: { ...queryParams, frameId: lowestId, isExtended: frame.isExtended ?? false } }),
     });
+  },
+
+  reloadCatalog: (catalog) => {
+    const picked = get().selectedSignal;
+    get().setCatalog(catalog);
+    if (!picked) return;
+    const signals = framesById(catalog).get(picked.frameId)?.signals;
+    get().setSelectedSignal(signalSelection(picked.frameId, signals?.find((s) => s.name === picked.signalName)));
   },
 
   setSelectedSignal: (signal: SelectedSignal | null) => {

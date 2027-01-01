@@ -95,6 +95,11 @@ export async function catalogParseId(id: string): Promise<number | null> {
   return await wsTransport.command<number | null>("catalog.parseId", { id });
 }
 
+/** Why the catalogue file will not load; null when it does, or no longer exists. */
+export async function catalogFileError(path: string): Promise<string | null> {
+  return await wsTransport.command<string | null>("catalog.fileError", { path });
+}
+
 /** Validate catalogue TOML, returning field-path + message findings. */
 export async function validateCatalogWs(content: string): Promise<ValidationResult> {
   return await wsTransport.command<ValidationResult>("catalog.validate", { content });

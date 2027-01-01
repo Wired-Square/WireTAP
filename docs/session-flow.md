@@ -1280,6 +1280,7 @@ Global (channel 0):
 | `TestPatternState`  | 0x0D | Test Pattern run state (counters, sweep rows, peer) — payload is the whole `IOTestState` |
 | `OpenAppsChanged`   | 0x17 | Open-app roster changed; clients re-fetch `list_open_apps` (see [§ The open-app registry](#the-open-app-registry--subscribers--the-cross-window-roster)) |
 | `CatalogListChanged`| 0x18 | Decoder-catalogue list changed (mutation, decoder-dir change, or filesystem watcher); clients re-fetch `list_catalogs` from the warm backend cache (see [§ Catalogue list cache](#catalogue-list-cache)) |
+| `CatalogChanged`    | 0x26 | JSON `CatalogChanged` `{ path, error }`: a catalogue file's contents changed, and why they will not load (`null` when they do); each app on that file reloads it (see [§ A saved file reaches every app using it](#a-saved-file-reaches-every-app-using-it)) |
 | `SessionLogAppended`| 0x1E | One `SessionLogEntry` (JSON) appended to the session log ring; clients catch up with `get_session_log(after_id)` (see [§ Session log](#session-log)) |
 
 Control frames: `Subscribe` / `Unsubscribe` / `SubscribeAck` / `SubscribeNack`,
@@ -1303,6 +1304,8 @@ re-decodes every frame. Two surfaces, both over this WebSocket:
     a session, **returning the resolved `Catalog`** so the caller builds its UI
     model from that one parse; the optional `path` is recorded as the session's
     authoritative decoder path (see below). `catalog.detach` `{ session_id }` — unbind
+  - `catalog.fileError` `{ path }` — why that file will not load; `null` when it does,
+    or is gone
 - **`DecodedSignals` push** (0x14): while a catalogue is attached, every
   `FrameData` batch — live via `send_new_frames`, capture playback via
   `send_frames`, both through `frame_batch_messages` — is decoded via
@@ -1711,8 +1714,8 @@ the duplicate-display-name warning) once per consumer.
 The cache is kept fresh by `refresh_catalog_cache`, called when a catalogue
 mutation command runs (`save`/`duplicate`/`rename`/`delete_catalog`), when
 `decoder_dir` changes in `save_settings`, and — on desktop — by a `notify`
-filesystem watcher on the decoder dir (debounced ~250 ms) that catches `.toml`
-files added or edited outside the app. iOS has no watcher: it warms once and
+filesystem watcher on the decoder dir (once it has been quiet for 250 ms) that catches
+`.toml` files added or edited outside the app. iOS has no watcher: it warms once and
 refreshes only via the explicit mutation/settings paths.
 
 Each rebuild signals every WS client with a global `CatalogListChanged` (0x18)
@@ -1724,6 +1727,26 @@ Query, Catalog Editor) treats the push as a re-sync trigger and reconciles via
 the `useOpenAppsSync` pattern, keeping Rust the single source of truth. (The
 modal pickers — `SaveFramesDialog`, `IoSourcePickerDialog` — still read
 imperatively on open; they get the warm-cache benefit but not live updates.)
+
+### A saved file reaches every app using it
+
+[catalog_follow.rs](../crates/wiretap-app/src/catalog_follow.rs) remembers each catalogue
+file's contents. It reads them again after `save_catalog`, which may write outside the
+decoder directory, and for every file `refresh_catalog_cache` lists. Only different
+contents count, so the save and the watcher firing for one save, a touch, or a sync-status
+refresh tell nobody twice. The first listing of a file is its baseline.
+
+On a change that parses, each session attached to that path gets a new decoder first, with
+or without a window on it, then every window gets `CatalogChanged` (0x26). Contents that
+do not parse change no session; the message carries the library's reason. A deleted or
+renamed file is not a change, and its sessions keep what they had.
+
+In the frontend [`useCatalogReload`](../frontend/wiretap-ui/src/hooks/useCatalogReload.ts)
+is the one consumer: `useSessionCatalog` (Decoder, Dashboard) and Query call it with how
+they load a file. A reload re-attaches through `catalog.attach`, which sends that app its
+own backlog, and a `DecodedBacklog` replaces the Decoder's rows, so a renamed signal does not
+linger. It asks `catalog.fileError` on mount and on reconnect, as a push may have been
+missed. Nothing on this path refreshes the list or writes a file: that would loop.
 
 ### Dispatch path
 

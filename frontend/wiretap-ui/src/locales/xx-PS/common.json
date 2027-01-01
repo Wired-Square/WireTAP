@@ -32,6 +32,9 @@
     "copied": "⟦Copied!⟧",
     "loadingLayout": "⟦Loading layout…⟧"
   },
+  "catalogueFile": {
+    "error": "⟦The catalogue file has an error, so the change was not loaded⟧"
+  },
   "errors": {
     "generic": "⟦Something went wrong⟧",
     "loadFailed": "⟦Failed to load⟧",

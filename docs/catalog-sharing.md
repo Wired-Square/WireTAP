@@ -1041,8 +1041,8 @@ must keep working with the field empty.
 ## Not built yet
 
 - **The editor does not notice a file changing underneath it.** Nothing routes a
-  decoder-directory change to the Catalog editor's buffer — the watcher and
-  `CatalogListChanged` reach the picker only. A publish version bump works around it by
+  decoder-directory change to the Catalog editor's buffer — `CatalogListChanged` reaches
+  the pickers, and `CatalogChanged` the apps decoding with the file. A publish version bump works around it by
   calling `adoptOnDiskChange` directly, and `pull_catalog` applying an update has the
   same gap today. The general fix is a watcher-driven reconcile against the buffer, with
   a decision about what a *dirty* buffer should be offered; it should be designed for

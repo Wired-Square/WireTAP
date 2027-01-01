@@ -1,6 +1,7 @@
 // Copyright 2026 Wired Square Pty Ltd
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use once_cell::sync::Lazy;
@@ -58,6 +59,11 @@ struct Attached {
 }
 
 impl Attached {
+    fn new(path: Option<String>, catalogue: Arc<Catalogue>) -> Self {
+        let decoder = Arc::new(Mutex::new(Decoder::new(catalogue.clone())));
+        Self { path, catalogue, decoder }
+    }
+
     /// Never taken with `DECODING` held.
     fn decoder(&self) -> MutexGuard<'_, Decoder> {
         self.decoder.lock().unwrap_or_else(PoisonError::into_inner)
@@ -93,10 +99,21 @@ pub fn set_serial_rtu_options(session_id: &str, options: RtuSettings) {
 /// the source file path when known — the authoritative decoder path for the session.
 /// A new decoder replaces the last, so a decode in progress ends by the old catalogue.
 pub fn attach_catalog(session_id: &str, path: Option<String>, catalog: Catalogue) {
-    let catalogue = Arc::new(catalog);
-    let decoder = Arc::new(Mutex::new(Decoder::new(catalogue.clone())));
+    let attached = Attached::new(path, Arc::new(catalog));
     if let Ok(mut m) = DECODING.write() {
-        m.entry(session_id.to_string()).or_default().attached = Some(Attached { path, catalogue, decoder });
+        m.entry(session_id.to_string()).or_default().attached = Some(attached);
+    }
+}
+
+/// Give each session attached to the file at `path` a decoder on what it now holds,
+/// bar one that already decodes by it.
+pub(crate) fn replace_catalog(path: &Path, catalogue: &Arc<Catalogue>) {
+    let Ok(mut m) = DECODING.write() else { return };
+    for attached in m.values_mut().filter_map(|session| session.attached.as_mut()) {
+        let follows = attached.path.as_deref().is_some_and(|p| Path::new(p) == path);
+        if follows && attached.catalogue != *catalogue {
+            *attached = Attached::new(attached.path.take(), catalogue.clone());
+        }
     }
 }
 
@@ -694,6 +711,11 @@ pub fn send_open_apps_changed(roster: &[crate::io::AppInstanceInfo]) {
 /// trigger and reconciles via `list_catalogs`. Mirrors `send_open_apps_changed`.
 pub fn send_catalog_list_changed(catalogs: &[crate::catalog::CatalogFile]) {
     send_json_to_all(MsgType::CatalogListChanged, catalogs);
+}
+
+/// Tell every window that a catalogue file's contents changed, and whether they parse.
+pub fn send_catalog_changed(changed: &crate::catalog_follow::CatalogChanged) {
+    send_json_to_all(MsgType::CatalogChanged, changed);
 }
 
 /// Signal all connected WS clients that the capture list changed.

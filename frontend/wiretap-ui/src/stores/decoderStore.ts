@@ -574,6 +574,9 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
   // mux case persists, plus header fields, source address and mux selectors.
   applyDecodedBatch: (entries, backlog = false) => {
     if (backlog) {
+      // A merge would keep a signal the catalogue no longer has.
+      _decoded.clear();
+      _decodedPerSource.clear();
       _tunnelTransactions = [];
       _udsMessages = [];
       _udsFrames = new Map();
