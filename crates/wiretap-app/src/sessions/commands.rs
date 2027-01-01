@@ -1,15 +1,14 @@
 use crate::{
-    capture_store,
     io::{
         self,
-        create_session, destroy_session, get_session_capabilities,
+        destroy_session, get_session_capabilities,
         list_sessions, pause_session,
         reconfigure_session, reinitialize_session_if_safe, resume_session,
         resume_session_fresh, seek_session, seek_session_by_frame, set_subscriber_active, start_session, stop_session,
         stop_and_switch_to_capture, suspend_session, switch_to_capture_replay, transmit_frame, unregister_subscriber,
         evict_session_subscriber, leave_session_to_capture, add_source_to_session, remove_source_from_session, update_source_bus_mappings, set_source_polling, get_session_next_output_bus,
         update_session_direction, update_session_speed, update_session_time_range, ActiveSessionInfo, IOCapabilities, IOState,
-        ReinitializeResult, CaptureSource, step_frame, StepResult,
+        ReinitializeResult, step_frame, StepResult,
         BusMapping, Protocol, TemporalMode,
         probe::DeviceProbeResult,
         ModbusRangeSpec, PollGroup,
@@ -33,7 +32,6 @@ use super::source_config::{
     MultiSourceInput,
 };
 use super::tracking::{
-    claim_session_profile,
     hold_profile_while, profiles_in_use,
     unregister_session_profile,
 };
@@ -155,22 +153,23 @@ pub async fn resume_reader_session(session_id: String) -> Result<IOState, String
 /// the source's temporal mode. Realtime → stop-and-switch all listeners (falling
 /// back to a plain suspend if no capture exists); recorded → suspend (preserves
 /// position) then switch to capture replay. Owns the decision that used to live in
-/// the frontend `stopWatch`.
+/// the frontend `stopWatch`. A stream that has already ended moves the same way.
 #[tauri::command(rename_all = "snake_case")]
-pub async fn session_stop_to_capture(session_id: String) -> Result<(), String> {
+pub async fn session_stop_to_capture(session_id: String, speed: Option<f64>) -> Result<(), String> {
+    let speed = speed.unwrap_or(1.0);
     let is_realtime = get_session_capabilities(&session_id)
         .await
         .map(|c| c.traits.temporal_mode == TemporalMode::Realtime)
         .unwrap_or(false);
 
     if is_realtime {
-        if let Err(e) = stop_and_switch_to_capture(&session_id, 1.0).await {
+        if let Err(e) = stop_and_switch_to_capture(&session_id, speed).await {
             tlog!("[session_stop_to_capture] stop-and-switch failed ({}); suspending", e);
             suspend_session(&session_id).await?;
         }
     } else {
         suspend_session(&session_id).await?;
-        if let Err(e) = switch_to_capture_replay(&session_id, 1.0).await {
+        if let Err(e) = switch_to_capture_replay(&session_id, speed).await {
             tlog!("[session_stop_to_capture] switch-to-capture-replay failed: {}", e);
         }
     }
@@ -291,31 +290,6 @@ pub async fn update_reader_direction(session_id: String, reverse: bool) -> Resul
 #[tauri::command(rename_all = "snake_case")]
 pub async fn destroy_reader_session(session_id: String, reset: bool) -> Result<(), String> {
     destroy_session(&session_id, reset).await
-}
-
-/// Transition an existing session to use a capture for replay.
-/// This is used when a streaming source (GVRET, the WireTAP backend) ends and
-/// the user wants to replay the captured frames.
-#[tauri::command(rename_all = "snake_case")]
-pub async fn transition_to_capture_source(
-    session_id: String,
-    capture_id: String,
-    speed: Option<f64>,
-) -> Result<IOCapabilities, String> {
-    // Stop and destroy current session
-    let _ = stop_session(&session_id).await;
-    let _ = destroy_session(&session_id, false).await;
-
-    if !capture_store::has_any_data() {
-        return Err("No data in capture for replay".to_string());
-    }
-
-    claim_session_profile(&session_id, &capture_id).await;
-
-    let reader = CaptureSource::new(session_id.clone(), capture_id, speed.unwrap_or(1.0));
-
-    let result = create_session(session_id, Box::new(reader), None, None, None, vec![]).await;
-    Ok(result.capabilities)
 }
 
 /// Switch a session to capture replay mode without destroying it.

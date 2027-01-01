@@ -1078,6 +1078,12 @@ position) then switches to capture replay. It emits a scoped `session-lifecycle`
 every subscribed app transitions together (`onSwitchedToCapture`); the frontend just
 calls the one command.
 
+A stream that ends by itself with reason `complete` (a Modbus device that went away, a
+recording played to its end) goes the same way: the Decoder calls the command with its
+playback speed. Every app keeps the session. A device is released but stays the session's
+origin, so it can be resumed to live. A second Decoder's call finds the session on its
+capture and puts it back at the start of the same one.
+
 ### Reopen — a new source under the same id
 
 `open_session` with `sources` on a live session's id (**Reopen Session**, a Modbus

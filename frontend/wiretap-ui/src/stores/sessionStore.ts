@@ -21,7 +21,6 @@ import {
   updateReaderTimeRange,
   seekReaderSession,
   seekReaderSessionByFrame,
-  transitionToCaptureSource,
   sessionTransmitFrame,
   unregisterSessionSubscriber,
   reinitializeSessionIfSafe,
@@ -333,8 +332,6 @@ export interface SessionStore {
   seekSession: (sessionId: string, timestampUs: number) => Promise<void>;
   /** Seek to frame index (preferred for capture playback) */
   seekSessionByFrame: (sessionId: string, frameIndex: number) => Promise<void>;
-  /** Switch to capture replay mode */
-  switchToCapture: (sessionId: string, speed?: number, captureId?: string) => Promise<void>;
 
   // ---- Actions: Capture Metadata ----
   /** Rename a capture and update all sessions that reference it */
@@ -1044,21 +1041,6 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
         },
       };
     });
-  },
-
-  switchToCapture: async (sessionId, speed, captureId) => {
-    const capabilities = await transitionToCaptureSource(sessionId, captureId ?? '', speed);
-    set((s) => ({
-      sessions: {
-        ...s.sessions,
-        [sessionId]: {
-          ...s.sessions[sessionId],
-          capabilities,
-          ioState: "stopped",
-          buffer: { available: false, id: null, type: null, count: 0, owningSessionId: null, startTimeUs: null, endTimeUs: null, name: null, persistent: false },
-        },
-      },
-    }));
   },
 
   // ---- Capture Metadata ----

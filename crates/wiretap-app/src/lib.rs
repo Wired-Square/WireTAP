@@ -171,7 +171,6 @@ pub fn run() {
             sessions::seek_reader_session_by_frame,
             sessions::update_reader_direction,
             sessions::destroy_reader_session,
-            sessions::transition_to_capture_source,
             sessions::switch_session_to_capture_replay,
             sessions::resume_session_to_live,
             sessions::step_capture_frame,
