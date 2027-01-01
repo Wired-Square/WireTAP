@@ -242,6 +242,7 @@ function openFlowPanel(frameId: number, title: string) {
  */
 function navigateToCatalogFrame({ protocol, key }: Frame) {
   const store = useCatalogEditorStore.getState();
+  store.closeFind();
   const { nodes, expandedIds } = store.tree;
 
   function findFrameNode(nodeList: TomlNode[]): TomlNode | null {

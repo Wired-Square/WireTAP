@@ -11,7 +11,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}), e
 const { default: i18n } = await import("../i18n");
 const { FALLBACK_LANGUAGE, PSEUDO_LANGUAGE } = await import("../locales");
 const { default: TransmitQueueView } = await import("../apps/transmit/views/TransmitQueueView");
-const { default: ResizableSidebar } = await import("../components/ResizableSidebar");
+const { default: AppSideBar } = await import("../components/AppSideBar");
 const { useTransmitStore } = await import("../stores/transmitStore");
 const { QUERY_TYPES, queryTypeLabel } = await import("../apps/query/stores/queryStore");
 const { describeEvent, kindLabel, KIND_BADGE } = await import("../apps/session-manager/stores/sessionLogStore");
@@ -72,7 +72,7 @@ describe("Transmit, Query, Session Manager and Settings labels", () => {
   });
 
   it("translates the sidebar's collapse toggle", () => {
-    render(<ResizableSidebar collapsible>{null}</ResizableSidebar>);
+    render(<AppSideBar items={[]} activeItem="" onSelect={() => {}} onToggleCollapsed={() => {}} />);
     expect(document.querySelector('[title="⟦Collapse sidebar⟧"]')).not.toBeNull();
   });
 

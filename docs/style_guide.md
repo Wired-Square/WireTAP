@@ -648,10 +648,10 @@ import { dataViewContainer, bgDataView } from "../../styles";
 
 Every panel renders its top bar through
 [AppTopBar.tsx](../frontend/wiretap-ui/src/components/AppTopBar.tsx). It enforces a single,
-flexible row containing five logical slots, in order:
+flexible row containing six logical slots, in order:
 
 ```
-[icon] | [identity picker] [secondary pickers] [ID format] [custom children] | [actions]
+[icon] | [navigation] [identity picker] [secondary pickers] [ID format] [custom children] | [actions]
        FlexSeparator (between icon and the rest)
                                               FlexSeparator (only if actions)
 ```
@@ -659,6 +659,9 @@ flexible row containing five logical slots, in order:
 - **Icon** — `app` names the panel; its icon and hue come from the
   registry (see *App hues*). There is no title: the identity picker
   conveys the context.
+- **Navigation** — `navigation` takes the menu button that opens the app's
+  own sidebar when the panel is too narrow to show it (the Catalogue Editor,
+  under 720 px of its *panel*, not the window). Absent otherwise.
 - **Identity picker** — see *Identity pickers* below. Session-bound apps
   pass an `ioSession` prop (renders `IOSessionControls`); apps bound to
   a single device kind pass their picker as `children` (e.g. Rules with

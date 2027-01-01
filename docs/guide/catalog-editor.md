@@ -64,7 +64,7 @@ When a catalogue speaks UDS, the Metadata view shows its UDS defaults (byte orde
 
 ### Nodes
 
-Nodes name the devices on the bus. A CAN frame can name its transmitting node; a Modbus register belongs to a slave node, which holds its device address; a UDS frame or ISO-TP tunnel names its ECU.
+Nodes name the devices on the bus. A CAN frame can name its transmitting node; a Modbus register belongs to a slave node, which holds its device address; a UDS frame or ISO-TP tunnel names its ECU. A node's page lists the CAN frames it sends and the UDS frames that name it, or a slave's registers.
 
 ### Frames
 
@@ -121,7 +121,7 @@ Open the catalogue picker from the toolbar button showing the catalogue's name.
 1. Click **New** in the picker
 2. Choose the protocol type and enter the name, version and defaults
 3. Click **Create Catalog**
-4. Add frames with **Add new frame** in the tree
+4. Add frames with **Add** > **Frame** in the sidebar
 5. Add signals to each frame
 6. Save the catalogue
 
@@ -146,25 +146,28 @@ Click **Repository** in the picker to browse catalogues shared in a Git reposito
 
 ## Tree Navigation
 
-The left panel shows a hierarchical tree:
+The sidebar shows a hierarchical tree, with a row for each protocol that has frames:
 
 ```
-meta
-frame
-├── can
-│   ├── 0x100
-│   │   ├── RPM
-│   │   ├── Coolant_Temp
-│   │   └── Throttle_Position
-│   └── 0x200
-│       └── Gear
-└── serial
-    └── sensor_data
-node
+About this file
+Frames (CAN)
+├── 0x100
+│   ├── RPM
+│   ├── Coolant_Temp
+│   └── Throttle_Position
+└── 0x200
+    └── Gear
+Frames (Serial)
+└── sensor_data
+Nodes
 └── ECU
 ```
 
-Click any node to view it in the right panel. **Tree**, **Frames** and **Nodes** switch the tree's view, and the protocol buttons show only one protocol's frames.
+Click any row to view it in the right panel. The protocol buttons show only one protocol's frames, and **Add** adds a frame or a node. In a narrow panel the sidebar is behind the menu button in the toolbar.
+
+### Search
+
+The search box leaves only the rows that match, and **Enter** and **Shift+Enter** step through them. Search by a name or transmitter, a CAN or serial ID, a register, a Modbus device address or the bytes of a UDS request. Numbers match in hex or decimal, whichever the editor displays: `13050`, `0x32FA` and `32FA` find the same register, and the frame that reads it.
 
 ## Frame Editor
 

@@ -1,14 +1,10 @@
 // ui/src/components/ResizableSidebar.tsx
 
 import { useState, useRef, useCallback, useEffect, type ReactNode } from "react";
-import { PanelLeftClose, PanelLeft } from "./icons";
-import { useTranslation } from "react-i18next";
-import { iconMd } from "../styles/spacing";
 import {
   bgPrimary,
   borderDefault,
 } from "../styles";
-import { IconButton } from "./Button";
 
 type Props = {
   children: ReactNode;
@@ -17,10 +13,7 @@ type Props = {
   maxWidth?: number;
   position?: "left" | "right";
   className?: string;
-  collapsible?: boolean;
-  /** Content to show when sidebar is collapsed (e.g., icon-only buttons) */
-  collapsedContent?: ReactNode;
-  /** Left-aligned content for the header row, beside the collapse toggle. */
+  /** A row pinned above the content. */
   header?: ReactNode;
 };
 
@@ -31,14 +24,10 @@ export default function ResizableSidebar({
   maxWidth = 500,
   position = "left",
   className = "",
-  collapsible = false,
-  collapsedContent,
   header,
 }: Props) {
   const [width, setWidth] = useState(defaultWidth);
   const [isResizing, setIsResizing] = useState(false);
-  const { t } = useTranslation();
-  const [isCollapsed, setIsCollapsed] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
@@ -94,64 +83,29 @@ export default function ResizableSidebar({
   }, [isResizing, handleMouseMove, handleMouseUp]);
 
   const borderClass = position === "left" ? "border-r" : "border-l";
-  const collapsedWidth = 56; // Match AppSideBar collapsed width (w-14 = 56px)
-
-  const handleToggleCollapse = useCallback(() => {
-    setIsCollapsed((prev) => !prev);
-  }, []);
 
   return (
     <aside
       ref={sidebarRef}
-      style={{ width: isCollapsed ? collapsedWidth : width }}
+      style={{ width }}
       className={`relative flex flex-col ${bgPrimary} ${borderClass} ${borderDefault} ${isResizing ? "" : "transition-[width] duration-200"} ${className}`}
     >
-      {/* Header with collapse toggle - matches AppSideBar pattern */}
-      {collapsible && (
-        <div className={`flex items-center gap-2 p-2 border-b ${borderDefault} ${isCollapsed ? "justify-center" : header ? "justify-between" : "justify-end"}`}>
-          {!isCollapsed && header}
-          <IconButton
-            onClick={handleToggleCollapse}
-            size="sm"
-            title={isCollapsed ? t("sidebar.expand") : t("sidebar.collapse")}
-          >
-            {isCollapsed ? (
-              <PanelLeft className={iconMd} />
-            ) : (
-              <PanelLeftClose className={iconMd} />
-            )}
-          </IconButton>
-        </div>
-      )}
+      {header && <div className={`flex items-center gap-2 p-2 border-b ${borderDefault}`}>{header}</div>}
 
-      {/* Content area */}
-      {isCollapsed ? (
-        // Collapsed content (e.g., icon-only buttons)
-        collapsedContent && (
-          <div className="flex flex-col items-center p-2 gap-2">
-            {collapsedContent}
-          </div>
-        )
-      ) : (
-        <>
-          <div className="flex-1 flex flex-col overflow-hidden">
-            {children}
-          </div>
+      <div className="flex-1 flex flex-col overflow-hidden">{children}</div>
 
-          {/* Resize handle */}
-          <div
-            onMouseDown={handleMouseDown}
-            className={`
-              absolute top-0 bottom-0 w-1.5 z-10
-              cursor-col-resize
-              transition-colors duration-150
-              hover:bg-accent-primary/60
-              ${isResizing ? "bg-accent-primary/60" : "bg-transparent"}
-              ${position === "left" ? "right-0 translate-x-1/2" : "left-0 -translate-x-1/2"}
-            `}
-          />
-        </>
-      )}
+      {/* Resize handle */}
+      <div
+        onMouseDown={handleMouseDown}
+        className={`
+          absolute top-0 bottom-0 w-1.5 z-10
+          cursor-col-resize
+          transition-colors duration-150
+          hover:bg-accent-primary/60
+          ${isResizing ? "bg-accent-primary/60" : "bg-transparent"}
+          ${position === "left" ? "right-0 translate-x-1/2" : "left-0 -translate-x-1/2"}
+        `}
+      />
     </aside>
   );
 }

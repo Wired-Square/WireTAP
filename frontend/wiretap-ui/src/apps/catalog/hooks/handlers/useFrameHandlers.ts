@@ -93,10 +93,11 @@ export function useFrameHandlers({
     clearValidation();
   };
 
-  const handleAddFrame = (protocol: Protocol = "can", seed?: { transmitter?: string; nodeAddress?: number }) => {
+  const handleAddFrame = (protocol: Protocol = "can", seed?: { transmitter?: string; nodeAddress?: number; node?: string }) => {
     const fields = createDefaultFrameFields(protocol);
     if (seed?.transmitter) fields.base.transmitter = seed.transmitter;
     if (seed?.nodeAddress !== undefined && fields.config.protocol === "modbus") fields.config.node_address = seed.nodeAddress;
+    if (seed?.node && fields.config.protocol === "uds") fields.config.node = seed.node;
     openFrameEditor(fields, null);
   };
 

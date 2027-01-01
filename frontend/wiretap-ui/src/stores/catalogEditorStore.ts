@@ -18,7 +18,8 @@ export interface UdsEntryTarget {
 import type { Catalog, Endianness, FrameChecksum } from '../types/catalogModel';
 import type { MetaFields, SerialChecksumFields } from '../types/catalogEdit';
 import type { FramingMode } from '../generated/FramingMode';
-import type { CatalogViewMode } from '../apps/catalog/tree/frameGroups';
+import { expandableIds, frameSections, nodeKey, treeRows } from '../apps/catalog/tree/treeUtils';
+import { narrowTree, searchTree } from '../apps/catalog/tree/searchTree';
 import { openCatalog } from '../api/catalog';
 import type { CatalogDiff } from '../api/catalog';
 
@@ -58,6 +59,18 @@ export interface PendingCatalogUpdate {
   source: string;
 }
 
+/** The sidebar search. */
+export interface TreeFind {
+  query: string;
+  /** The paths that match, in stepping order. */
+  matches: string[][];
+  currentIndex: number; // Current match index (-1 = none)
+  /** The rows left by the search; `null` without one. */
+  narrowed: TomlNode[] | null;
+  /** What is expanded in `narrowed`, apart from `tree.expandedIds` so that clearing the search brings that back. */
+  expandedIds: Set<string>;
+}
+
 export interface CatalogEditorState {
   // File state
   file: {
@@ -91,18 +104,12 @@ export interface CatalogEditorState {
 
   // UI state
   ui: {
-    viewMode: CatalogViewMode;
     /** Active protocol filter from the badges (null = all protocols). */
     selectedProtocol: Protocol | null;
     availablePeers: string[];
     /** Declared slave nodes (name + address) for the Modbus Slave picker. */
     availableSlaves: SlaveOption[];
-    find: {
-      isOpen: boolean;
-      query: string;
-      matches: string[][]; // Array of paths that match
-      currentIndex: number; // Current match index (-1 = none)
-    };
+    find: TreeFind;
     textFind: {
       isOpen: boolean;
       query: string;
@@ -255,7 +262,6 @@ export interface CatalogEditorState {
   expandAll: () => void;
 
   // Actions - UI
-  setViewMode: (mode: CatalogViewMode) => void;
   setSelectedProtocol: (protocol: Protocol | null) => void;
   setAvailablePeers: (peers: string[]) => void;
   setAvailableSlaves: (slaves: SlaveOption[]) => void;
@@ -265,8 +271,8 @@ export interface CatalogEditorState {
 
   // Actions - Find (UI mode)
   closeFind: () => void;
+  /** Search the tree and select the first match. */
   setFindQuery: (query: string) => void;
-  setFindMatches: (matches: string[][]) => void;
   findNext: () => void;
   findPrevious: () => void;
 
@@ -404,6 +410,52 @@ const initialDialogPayload = {
   udsEntryTarget: null,
 };
 
+const noFind: TreeFind = { query: '', matches: [], currentIndex: -1, narrowed: null, expandedIds: new Set<string>() };
+
+function findIn(nodes: TomlNode[], protocol: Protocol | null, query: string): TreeFind {
+  if (!query.trim()) return { ...noFind, query };
+  const rows = treeRows(nodes, protocol);
+  const matches = searchTree(rows, query);
+  const narrowed = narrowTree(rows, matches);
+  return { query, matches, currentIndex: matches.length > 0 ? 0 : -1, narrowed, expandedIds: expandableIds(narrowed) };
+}
+
+/** The same search over a changed tree or filter, staying on the match it was on. */
+function findAgain(find: TreeFind, nodes: TomlNode[], protocol: Protocol | null): TreeFind {
+  const next = findIn(nodes, protocol, find.query);
+  const current = find.matches[find.currentIndex]?.join('.');
+  const index = next.matches.findIndex((path) => path.join('.') === current);
+  return index < 0 ? next : { ...next, currentIndex: index };
+}
+
+function stepFind({ tree, ui }: CatalogEditorState, step: 1 | -1): Partial<CatalogEditorState> {
+  const { matches, currentIndex, expandedIds } = ui.find;
+  if (matches.length === 0) return {};
+  const index = (currentIndex + step + matches.length) % matches.length;
+  const path = matches[index];
+  const ancestors = path.slice(1).map((_, i) => path.slice(0, i + 1).join('.'));
+  return {
+    tree: { ...tree, selectedPath: path },
+    ui: { ...ui, find: { ...ui.find, currentIndex: index, expandedIds: new Set([...expandedIds, ...ancestors]) } },
+  };
+}
+
+function withExpanded(
+  { tree, ui }: CatalogEditorState,
+  update: (ids: Set<string>, nodes: TomlNode[]) => Set<string>,
+): Partial<CatalogEditorState> {
+  const { find } = ui;
+  return find.narrowed
+    ? { ui: { ...ui, find: { ...find, expandedIds: update(find.expandedIds, find.narrowed) } } }
+    : { tree: { ...tree, expandedIds: update(tree.expandedIds, tree.nodes) } };
+}
+
+/** A file opens with its frames listed when they are all of one protocol. */
+function expandedOnOpen(nodes: TomlNode[]): Set<string> {
+  const sections = frameSections(nodes);
+  return new Set(sections.length === 1 ? sections.map(nodeKey) : []);
+}
+
 export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
   // Initial state
   file: { path: null, name: null, decoderDir: '' },
@@ -418,16 +470,10 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
   },
 
   ui: {
-    viewMode: 'tree',
     selectedProtocol: null,
     availablePeers: [],
     availableSlaves: [],
-    find: {
-      isOpen: false,
-      query: '',
-      matches: [],
-      currentIndex: -1,
-    },
+    find: noFind,
     textFind: {
       isOpen: false,
       query: '',
@@ -474,10 +520,10 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
       },
       ui: {
         ...get().ui,
-        viewMode: 'tree',
         selectedProtocol: null,
         availablePeers: [],
-    availableSlaves: [],
+        availableSlaves: [],
+        find: noFind,
         dialogs: { ...initialDialogs },
         dialogPayload: { ...initialDialogPayload },
       },
@@ -581,53 +627,36 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
   clearValidation: () => set({ validation: { errors: [], isValid: null } }),
 
   // Tree actions
-  setTreeData: (data) =>
-    set((state) => ({
-      tree: {
-        ...state.tree,
-        nodes: data.nodes,
-        catalog: data.catalog,
-      },
-    })),
+  setTreeData: ({ nodes, catalog }) =>
+    set(({ tree, ui }) => {
+      const opening = !tree.catalog && tree.expandedIds.size === 0;
+      return {
+        tree: { ...tree, nodes, catalog, expandedIds: opening ? expandedOnOpen(nodes) : tree.expandedIds },
+        ui: { ...ui, find: findAgain(ui.find, nodes, ui.selectedProtocol) },
+      };
+    }),
 
   setSelectedPath: (path) =>
     set((state) => ({ tree: { ...state.tree, selectedPath: path } })),
 
-  toggleExpanded: (id) => {
-    const { tree } = get();
-    const next = new Set(tree.expandedIds);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    set({ tree: { ...tree, expandedIds: next } });
-  },
+  toggleExpanded: (id) =>
+    set((state) =>
+      withExpanded(state, (ids) => {
+        const next = new Set(ids);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      }),
+    ),
 
-  resetExpanded: () =>
-    set((state) => ({
-      tree: { ...state.tree, expandedIds: new Set<string>() },
-    })),
+  resetExpanded: () => set((state) => withExpanded(state, () => new Set<string>())),
 
-  expandAll: () => {
-    const { tree } = get();
-    const ids = new Set<string>();
-    const walk = (nodes: TomlNode[]) => {
-      for (const node of nodes) {
-        const hasChildren = !!node.children && node.children.length > 0 && node.type !== "meta";
-        if (hasChildren) {
-          ids.add(node.path.join("."));
-          walk(node.children!);
-        }
-      }
-    };
-    walk(tree.nodes);
-    set({ tree: { ...tree, expandedIds: ids } });
-  },
+  expandAll: () => set((state) => withExpanded(state, (_, nodes) => expandableIds(nodes))),
 
   // UI actions
-  setViewMode: (mode) =>
-    set((state) => ({ ui: { ...state.ui, viewMode: mode } })),
-
   setSelectedProtocol: (protocol) =>
-    set((state) => ({ ui: { ...state.ui, selectedProtocol: protocol } })),
+    set(({ tree, ui }) => ({
+      ui: { ...ui, selectedProtocol: protocol, find: findAgain(ui.find, tree.nodes, protocol) },
+    })),
 
   setAvailablePeers: (peers) =>
     set((state) => ({ ui: { ...state.ui, availablePeers: peers } })),
@@ -640,49 +669,17 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
     set((state) => ({ ui: { ...state.ui, treeScrollTop: scrollTop } })),
 
   // Find actions
-  closeFind: () =>
-    set((state) => ({
-      ui: {
-        ...state.ui,
-        find: { isOpen: false, query: '', matches: [], currentIndex: -1 },
-      },
-    })),
+  closeFind: () => set((state) => ({ ui: { ...state.ui, find: noFind } })),
 
   setFindQuery: (query) =>
-    set((state) => ({
-      ui: {
-        ...state.ui,
-        find: { ...state.ui.find, query, currentIndex: -1 },
-      },
-    })),
+    set(({ tree, ui }) => {
+      const find = findIn(tree.nodes, ui.selectedProtocol, query);
+      return { ui: { ...ui, find }, tree: { ...tree, selectedPath: find.matches[0] ?? tree.selectedPath } };
+    }),
 
-  setFindMatches: (matches) =>
-    set((state) => ({
-      ui: {
-        ...state.ui,
-        find: { ...state.ui.find, matches, currentIndex: matches.length > 0 ? 0 : -1 },
-      },
-    })),
+  findNext: () => set((state) => stepFind(state, 1)),
 
-  findNext: () => {
-    const { ui } = get();
-    const { matches, currentIndex } = ui.find;
-    if (matches.length === 0) return;
-    const nextIndex = (currentIndex + 1) % matches.length;
-    set({
-      ui: { ...ui, find: { ...ui.find, currentIndex: nextIndex } },
-    });
-  },
-
-  findPrevious: () => {
-    const { ui } = get();
-    const { matches, currentIndex } = ui.find;
-    if (matches.length === 0) return;
-    const prevIndex = currentIndex <= 0 ? matches.length - 1 : currentIndex - 1;
-    set({
-      ui: { ...ui, find: { ...ui.find, currentIndex: prevIndex } },
-    });
-  },
+  findPrevious: () => set((state) => stepFind(state, -1)),
 
   // Text Find actions (text mode)
   openTextFind: () =>

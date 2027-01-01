@@ -1,6 +1,7 @@
 // ui/src/apps/catalog/layout/CatalogToolbar.tsx
 
 import { Check, ChevronDown, Download, Glasses, RotateCcw, Save, Settings, X } from "../../../components/icons";
+import type { ReactNode } from "react";
 import * as ShareIcon from "../../../components/catalogIcons";
 import { useTranslation } from "react-i18next";
 import { iconMd, iconSm } from "../../../styles/spacing";
@@ -12,6 +13,8 @@ import OverflowMenu from "../../../components/OverflowMenu";
 import { Button, IconButton } from "../../../components/Button";
 
 export type CatalogToolbarProps = {
+  /** Opens the sidebar in a narrow panel. */
+  navigation?: ReactNode;
   editMode: EditMode;
   catalogPath: string | null;
   hasUnsavedChanges: boolean;
@@ -42,6 +45,7 @@ export type CatalogToolbarProps = {
 };
 
 export default function CatalogToolbar({
+  navigation,
   editMode,
   catalogPath,
   hasUnsavedChanges,
@@ -68,6 +72,7 @@ export default function CatalogToolbar({
   return (
     <AppTopBar
       app="catalog-editor"
+      navigation={navigation}
       frameIdFormat
       actions={
         <>

@@ -61,11 +61,11 @@ describe("Catalogue labels", () => {
     expect(text).toContain("⟦OK⟧");
   });
 
-  it("names a root table and its type in the selection header", () => {
+  it("names a section and its type in the selection header", () => {
     const text = render(
-      <SelectionHeader selectedNode={{ key: "frame", type: "section", path: ["frame"] }} onEdit={noop} onDelete={noop} />,
+      <SelectionHeader selectedNode={{ key: "can", type: "section", path: ["frame", "can"] }} onEdit={noop} onDelete={noop} />,
     );
-    expect(text).toContain("⟦frame⟧");
+    expect(text).toContain("⟦Frames (CAN)⟧");
     expect(text).toContain("⟦Table⟧");
     expect(document.querySelector('[title="⟦Edit frame⟧"]')).not.toBeNull();
   });

@@ -56,6 +56,10 @@ export interface AppTopBarProps {
   /** The app, whose icon and hue come from the registry */
   app: PanelId;
 
+  // === Navigation (optional) ===
+  /** The button that opens the app's own sidebar when the panel is too narrow to show it */
+  navigation?: ReactNode;
+
   // === IO Session Section (optional) ===
   /** If provided, renders IOSessionControls with these props */
   ioSession?: IOSessionSectionProps;
@@ -88,13 +92,14 @@ export interface AppTopBarProps {
  * Renders sections in this order:
  * 1. Icon
  * 2. FlexSeparator
- * 3. FrameIdFormatToggle (if `frameIdFormat` enabled)
- * 4. IOSessionControls (if `ioSession` provided)
- * 5. ChevronRight + FramePickerButton (if `framePicker` provided)
- * 6. ChevronRight + CatalogButton (if `catalog` provided)
- * 7. Children (custom content)
- * 8. FlexSeparator
- * 9. Actions
+ * 3. Navigation (if `navigation` provided)
+ * 4. FrameIdFormatToggle (if `frameIdFormat` enabled)
+ * 5. IOSessionControls (if `ioSession` provided)
+ * 6. ChevronRight + FramePickerButton (if `framePicker` provided)
+ * 7. ChevronRight + CatalogButton (if `catalog` provided)
+ * 8. Children (custom content)
+ * 9. FlexSeparator
+ * 10. Actions
  *
  * @example
  * ```tsx
@@ -119,6 +124,7 @@ export interface AppTopBarProps {
  */
 export default function AppTopBar({
   app,
+  navigation,
   ioSession,
   framePicker,
   catalog,
@@ -135,6 +141,8 @@ export default function AppTopBar({
         <AppIcon app={app} className={iconLg} />
 
         <FlexSeparator />
+
+        {navigation}
 
         {/* Frame ID format toggle — sits between the app icon and the session controls */}
         {frameIdFormat && <FrameIdFormatToggle />}
