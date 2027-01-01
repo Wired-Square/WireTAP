@@ -13,6 +13,7 @@ pub async fn open_catalog(path: String) -> Result<String, String> {
 #[tauri::command]
 pub async fn save_catalog(app: AppHandle, path: String, content: String) -> Result<(), String> {
     write_file_atomically(Path::new(&path), content.as_bytes())?;
+    crate::blocking::in_place(|| crate::catalog_follow::saved(Path::new(&path)));
     refresh_catalog_cache(&app);
     Ok(())
 }
@@ -72,6 +73,8 @@ pub async fn dispatch_catalog_command(
         }
         // A frame key → its numeric id, null for a name.
         "catalog.parseId" => Ok(serde_json::json!(wslib_wiretap_catalogue::parse::parse_id(&req("id")?))),
+        // Why the catalogue file at `path` will not load; null when it does, or is gone.
+        "catalog.fileError" => Ok(serde_json::json!(crate::catalog_follow::file_error(Path::new(&req("path")?)))),
         // TOML → field-path + message validation findings.
         "catalog.validate" => {
             let errors = wslib_wiretap_catalogue::validate::validate(&content()?);
@@ -390,6 +393,7 @@ pub fn refresh_catalog_cache(app: &AppHandle) -> Vec<CatalogFile> {
     let Some((dir, catalogs)) = crate::blocking::in_place(|| {
         let dir = resolve_decoder_dir(app)?;
         let catalogs = scan_catalogs(&dir, &sync_index(app));
+        crate::catalog_follow::rescanned(catalogs.iter().map(|c| Path::new(&c.path)));
         Some((dir, catalogs))
     }) else {
         return Vec::new();
@@ -487,8 +491,8 @@ fn restart_watcher(app: &AppHandle) -> Result<(), String> {
     std::thread::spawn(move || {
         // Exits when the watcher (the sole sender) is dropped on the next restart.
         while rx.recv().is_ok() {
-            std::thread::sleep(Duration::from_millis(250));
-            while rx.try_recv().is_ok() {}
+            // Until the file goes quiet, so a slow writer's half-written one is not read.
+            while rx.recv_timeout(Duration::from_millis(250)).is_ok() {}
             refresh_catalog_cache(&app_for_thread);
         }
     });

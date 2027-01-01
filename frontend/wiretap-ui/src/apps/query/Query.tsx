@@ -25,6 +25,7 @@ import { useQueryHandlers } from "./hooks/useQueryHandlers";
 import type { FrameMessage } from "../../types/frame";
 import type { PlaybackPosition } from "../../api/io";
 import { useCatalogList } from "../../hooks/useCatalogList";
+import { useCatalogReload } from "../../hooks/useCatalogReload";
 
 import { addCaptureEvent, type EventDraft } from "../../api/captureEvents";
 import { parseCatalogAtPath } from "../../api/catalog";
@@ -38,6 +39,7 @@ import ResultsPanel from "./views/ResultsPanel";
 import StatsPanel from "./views/StatsPanel";
 import IoSourcePickerDialog from "../../dialogs/IoSourcePickerDialog";
 import ErrorDialog from "../../dialogs/ErrorDialog";
+import CatalogErrorNotice from "../../components/CatalogErrorNotice";
 import CatalogPickerDialog from "../../dialogs/catalog-picker";
 import EventDialog from "../../dialogs/EventDialog";
 
@@ -116,6 +118,9 @@ function QueryInner() {
       });
   }, [catalogPath, setCatalog]);
 
+  const catalogError = useCatalogReload(catalogPath, async (path) =>
+    useQueryStore.getState().reloadCatalog(await parseCatalogAtPath(path)),
+  );
 
   // The Query app works against a database, which means a WireTAP backend.
   const backendProfiles = useMemo(
@@ -360,24 +365,27 @@ function QueryInner() {
   return (
     <AppLayout
       topBar={
-        <QueryTopBar
-          ioProfiles={backendProfiles}
-          ioProfile={ioProfile}
-          defaultReadProfileId={settings?.default_read_profile}
-          catalogs={catalogs}
-          catalogPath={catalogPath}
-          onOpenCatalogPicker={() => dialogs.catalogPicker.open()}
-          onOpenIoSessionPicker={() => dialogs.ioSessionPicker.open()}
-          uniqueFrameCount={watchUniqueFrameCount}
-          totalFrameCount={watchFrameCount}
-          isStreaming={isStreaming || hasSource}
-          isPaused={isPaused}
-          isStopped={isStopped}
-          onPlay={session.start}
-          onLeave={handleLeave}
-          onStop={isStreaming ? stopWatch : undefined}
-          onDestroy={handleDestroy}
-        />
+        <>
+          <QueryTopBar
+            ioProfiles={backendProfiles}
+            ioProfile={ioProfile}
+            defaultReadProfileId={settings?.default_read_profile}
+            catalogs={catalogs}
+            catalogPath={catalogPath}
+            onOpenCatalogPicker={() => dialogs.catalogPicker.open()}
+            onOpenIoSessionPicker={() => dialogs.ioSessionPicker.open()}
+            uniqueFrameCount={watchUniqueFrameCount}
+            totalFrameCount={watchFrameCount}
+            isStreaming={isStreaming || hasSource}
+            isPaused={isPaused}
+            isStopped={isStopped}
+            onPlay={session.start}
+            onLeave={handleLeave}
+            onStop={isStreaming ? stopWatch : undefined}
+            onDestroy={handleDestroy}
+          />
+          <CatalogErrorNotice error={catalogError} />
+        </>
       }
     >
       {/* Tab view: Query Builder / Queue / Results */}

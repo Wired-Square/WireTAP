@@ -14,6 +14,7 @@ mod capture_inventory;
 mod capture_store;
 mod captures;
 mod catalog;
+mod catalog_follow;
 mod catalog_share;
 mod apiclient;
 mod gateway_admin;
@@ -25,6 +26,7 @@ mod checksums;
 mod credentials;
 mod dbquery;
 mod decode_views;
+pub mod decoder;
 mod query;
 mod device_scan;
 #[cfg(not(target_os = "ios"))]

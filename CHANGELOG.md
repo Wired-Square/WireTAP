@@ -23,6 +23,7 @@ All notable changes to WireTAP will be documented in this file.
 - **DBC export refuses a signal with swapped words.** A DBC cannot describe a CAN signal over 16 bits whose `word_order` is `little`, so the export now names the signal instead of writing it wrongly. Re-export any DBC you made from a catalogue with such a signal.
 - **FrameLink devices need protocol 5 firmware.** WireTAP now speaks version 5 of the FrameLink protocol only, so a device on older firmware refuses its requests. Update the device from its Firmware tab, which works with either version, or stay on WireTAP 0.17 until you can. Saved FrameLink devices are converted when settings load and need no re-probe; an older WireTAP will show the converted interfaces as the wrong type.
 - **The firmware log says when an update could not be fully checked.** It now notes a device that took an image without confirming it matches its hash, and one whose buffer sizes could not be read, where the upload may be slower.
+- **A Modbus session says when its catalogue has moved on.** Changing which registers a catalogue reads, or how often, does not disturb a session already running on it. The Decoder and the Dashboard now say that the session still reads the old registers, with a **Reopen Session** button; the Decoder used to reconnect by itself. Changing the catalogue back clears the notice, and a session opened on a register range is not affected.
 
 ### Fixed
 
@@ -70,6 +71,7 @@ All notable changes to WireTAP will be documented in this file.
 - **A FrameLink LIN port is no longer listed as a CAN bus.** WireTAP cannot read LIN yet, so the port is left out of the session's buses and noted in the log, and the ports after it are numbered without it. A saved FrameLink with nothing but LIN ports refuses to start.
 - **Turning playback round after a pause starts from the paused position.** On a capture played at unlimited speed, a pause and a change of direction made while the next part of the capture was still being read could first send up to 1000 more frames the old way. Playback now turns from the last frame shown.
 - **A Test Pattern run no longer counts frames as lost while the capture database is busy.** On a device session, replies waited behind the capture's own writes, so a run beside a large import could report drops, and fail, on a healthy link. Replies are now counted as they arrive. Repeat a failed run that overlapped an import before suspecting the wiring.
+- **A saved catalogue reaches every app using it.** Only the Decoder picked up a change, and only one saved in the Catalogue Editor. The Decoder, Dashboard and Query, and sessions opened by an agent, now follow the file however it changes: a save, a repository update, an agent or another editor. Your frame selection and panels are kept. If the file has an error, the last good version stays in use and the reason is shown until it is fixed.
 
 ## [0.17.0] - 2026-12-20
 

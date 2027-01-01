@@ -253,6 +253,7 @@ export function decodeDecodedBacklog(payload: DataView): { subscriber: string; d
 
 export type { AdhocSignalsMsg } from "../generated/AdhocSignalsMsg";
 export type { AttachToPanelMsg } from "../generated/AttachToPanelMsg";
+export type { CatalogChanged } from "../generated/CatalogChanged";
 export type { ModbusScanStateMsg } from "../generated/ModbusScanStateMsg";
 
 // ============================================================================

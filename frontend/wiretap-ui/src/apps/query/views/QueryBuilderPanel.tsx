@@ -14,7 +14,7 @@ import {
   queryTypeLabel,
   CONTEXT_PRESETS,
   type QueryType,
-  type SelectedSignal,
+  signalSelection,
   buildQuerySpec,
   takesLimit,
 } from "../stores/queryStore";
@@ -235,22 +235,8 @@ export default function QueryBuilderPanel({
   // Handle catalog signal selection
   const handleCatalogSignalChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const signalName = e.target.value;
-      if (!signalName) {
-        setSelectedSignal(null);
-        return;
-      }
-      const signal = currentFrameSignals.find((s) => s.name === signalName);
-      if (signal && signal.startBit != null && signal.bitLength != null) {
-        const newSignal: SelectedSignal = {
-          frameId: queryParams.frameId,
-          signalName: signal.name ?? signalName,
-          startBit: signal.startBit,
-          bitLength: signal.bitLength,
-          byteIndex: Math.floor(signal.startBit / 8),
-        };
-        setSelectedSignal(newSignal);
-      }
+      const signal = currentFrameSignals.find((s) => s.name === e.target.value);
+      setSelectedSignal(signalSelection(queryParams.frameId, signal));
     },
     [currentFrameSignals, queryParams.frameId, setSelectedSignal]
   );

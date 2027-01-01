@@ -1,21 +1,13 @@
 // Copyright 2026 Wired Square Pty Ltd
 
-//! Turn a reassembled tunnel message into the shapes the Decoder already renders:
-//! its signals, decoded by `wslib_wiretap_catalogue`, and a **transaction** record for
-//! the Decoder's Modbus tab carrying the raw bytes and how many frames they took.
+//! A Modbus RTU message as the **transaction** record the Decoder's Modbus tab renders,
+//! carrying the raw bytes and how many frames they took.
 
 use serde::Serialize;
-use wslib_wiretap_catalogue::decode::Decoded;
-use wslib_wiretap_catalogue::{decode_rtu_message, exception_label, function_label};
-use wslib_modbus::{Direction, DirectionBasis, ModbusRtuMessage, Payload};
-use wslib_wiretap_catalogue::{Catalogue, TunnelProtocol};
+use wslib_modbus::{Direction, DirectionBasis, Payload};
+use wslib_wiretap_catalogue::{exception_label, function_label, Catalogue, TunnelProtocol};
 
-/// One decoded tunnel message: the signals to merge into the frame's entry, and
-/// the transaction record for the Modbus tab.
-pub struct TunnelDecode<'a> {
-    pub signals: Vec<Decoded>,
-    pub transaction: DecodedTunnelMessage<'a>,
-}
+use crate::decoder::RtuMessage;
 
 /// One Modbus RTU message, from a tunnel or an RTU-framed serial port. A
 /// tunnelled message rides the frame that completed it.
@@ -90,9 +82,9 @@ pub enum TunnelDirectionBasis {
 }
 
 /// Render one reassembled message for the WS payload.
-pub fn decode_message<'a>(msg: &'a ModbusRtuMessage, catalog: &'a Catalogue) -> TunnelDecode<'a> {
-    let d = decode_rtu_message(catalog, msg);
-    let transaction = DecodedTunnelMessage {
+pub fn render<'a>(rtu: &'a RtuMessage, catalog: &Catalogue) -> DecodedTunnelMessage<'a> {
+    let msg = &rtu.message;
+    DecodedTunnelMessage {
         coils: msg.coils(),
         crc_valid: msg.crc_valid,
         data: msg.data_block(),
@@ -108,11 +100,11 @@ pub fn decode_message<'a>(msg: &'a ModbusRtuMessage, catalog: &'a Catalogue) -> 
         },
         exception: msg.exception,
         exception_label: msg.exception.map(exception_label),
-        frame: d.frame.map(|f| f.key.as_str()),
+        frame: rtu.frame.as_deref(),
         frames: msg.frame_count,
         function: msg.function,
         function_label: catalogue_function_label(catalog, msg.function),
-        latency_us: None,
+        latency_us: rtu.latency_us,
         payload: match msg.payload {
             Payload::Registers(_) => TunnelPayload::Registers,
             Payload::Coils(_) => TunnelPayload::Coils,
@@ -124,10 +116,6 @@ pub fn decode_message<'a>(msg: &'a ModbusRtuMessage, catalog: &'a Catalogue) -> 
         raw: &msg.raw,
         register: msg.start_register,
         values: msg.registers(),
-    };
-    TunnelDecode {
-        signals: [d.header, d.values].concat(),
-        transaction,
     }
 }
 
@@ -142,7 +130,7 @@ fn catalogue_function_label(catalog: &Catalogue, function: u8) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wslib_modbus::ModbusRtuStream;
+    use wslib_modbus::{ModbusRtuMessage, ModbusRtuStream};
 
     const CATALOG: &str = r#"
 [meta]
@@ -206,7 +194,8 @@ unit = "A"
     }
 
     fn transaction(msg: &ModbusRtuMessage, catalog: &Catalogue) -> serde_json::Value {
-        serde_json::to_value(decode_message(msg, catalog).transaction).unwrap()
+        let (rtu, _) = crate::decoder::decode_rtu(catalog, msg.clone(), None);
+        serde_json::to_value(render(&rtu, catalog)).unwrap()
     }
 
     fn coils(transaction: &serde_json::Value) -> Vec<bool> {

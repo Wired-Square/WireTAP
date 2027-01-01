@@ -8,10 +8,18 @@ use serde::Serialize;
 pub use wiretap_analysis::decoded::DecodedSignalValue;
 use wslib_checksum::ChecksumValidationResult;
 use wslib_wiretap_catalogue::decode::{HeaderFieldValue, MuxSelector};
-use wslib_wiretap_catalogue::MirrorVerdict;
+use wslib_wiretap_catalogue::{Catalogue, MirrorVerdict};
 
-use super::tunnel_signals::DecodedTunnelMessage;
+use super::tunnel_signals::{self, DecodedTunnelMessage};
 use super::uds_tunnel::DecodedUdsMessage;
+use crate::decoder::{DecodedFrame, SignalValue};
+use crate::io::FrameMessage;
+
+impl From<SignalValue> for DecodedSignalValue {
+    fn from(s: SignalValue) -> Self {
+        Self { mirror_mismatch: s.mirror_mismatch, ..s.decoded.into() }
+    }
+}
 
 #[derive(Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -129,6 +137,37 @@ pub struct DecodedFrameMsg<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub uds: Option<Vec<DecodedUdsMessage>>,
+}
+
+impl<'a> DecodedFrameMsg<'a> {
+    /// Moves out of `decoded` what the message owns, and borrows the rest.
+    pub(crate) fn new(catalog: &Catalogue, f: &'a FrameMessage, decoded: &'a mut DecodedFrame) -> Self {
+        fn taken<T, U: From<T>>(from: &mut Vec<T>) -> Vec<U> {
+            std::mem::take(from).into_iter().map(U::from).collect()
+        }
+        Self {
+            bus: f.bus,
+            bytes: &f.bytes,
+            checksum: decoded.checksum.take().map(ChecksumVerdict::from),
+            dlc: f.dlc,
+            frame_id: f.frame_id,
+            header_fields: taken(&mut decoded.header_fields),
+            is_brs: f.is_brs,
+            is_esi: f.is_esi,
+            is_extended: f.is_extended,
+            is_fd: f.is_fd,
+            masked_frame_id: decoded.masked_frame_id,
+            mirror: decoded.mirror.as_deref().map(DecodedMirrorVerdict::from),
+            protocol: &f.protocol,
+            selectors: taken(&mut decoded.selectors),
+            signals: taken(&mut decoded.signals),
+            source_address: decoded.source_address,
+            t: f.timestamp_us,
+            tunnel: (!decoded.rtu.is_empty())
+                .then(|| decoded.rtu.iter().map(|m| tunnel_signals::render(m, catalog)).collect()),
+            uds: (!decoded.uds.is_empty()).then(|| taken(&mut decoded.uds)),
+        }
+    }
 }
 
 #[derive(Serialize, Clone, Copy)]

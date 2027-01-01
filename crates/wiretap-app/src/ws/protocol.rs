@@ -142,6 +142,9 @@ wire_enum! {
         // A session's framing of its byte capture as JSON (`FramingStateMsg`, `null` once
         // framing is off), on the byte cadence while it moves.
         FramingState     = 0x25,
+        // Global: a catalogue file's contents changed, as JSON (`CatalogChanged`), sent once
+        // the sessions attached to it decode by them. Each app on the file reloads it.
+        CatalogChanged   = 0x26,
         // Reverse RPC: server (Rust/MCP) → frontend request, frontend → server reply.
         BridgeRequest    = 0x30,
         BridgeResponse   = 0x31,

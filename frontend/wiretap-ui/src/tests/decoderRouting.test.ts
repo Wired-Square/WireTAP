@@ -162,6 +162,13 @@ describe("decoderStore.applyDecodedBatch", () => {
     expect(getTunnelTransactions()).toEqual([]);
   });
 
+  it("drops a renamed signal when an attach's backlog replaces what was decoded", () => {
+    const named = (name: string) => decoded({ signals: [{ ...decoded().signals[0], name }] });
+    apply([named("Volts")]);
+    useDecoderStore.getState().applyDecodedBatch([named("Amps")], true);
+    expect(getDecodedFrames().peek(0x100)?.signals.map((s) => s.name)).toEqual(["Amps"]);
+  });
+
   it("leaves no Modbus rows behind a swap to a catalogue with no tunnel", () => {
     apply([decoded({ tunnel: [tunnelMessage] })]);
     useDecoderStore.getState().applyCatalog({ meta: { name: "plain", version: 1 }, frames: [], protocol: "can" } as unknown as Catalog, [], "plain.toml");

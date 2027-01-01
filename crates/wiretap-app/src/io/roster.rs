@@ -448,6 +448,8 @@ pub struct ActiveSessionInfo {
     /// what it last asked for.
     #[serde(default)]
     pub paused_source_profile_ids: Vec<String>,
+    /// Running on Modbus reads its catalogue has since changed; reopening takes the new ones.
+    pub reads_outdated: bool,
     /// Buses in trouble (Rust-authoritative); a bus not listed is active or unknown.
     pub bus_statuses: Vec<BusStatus>,
     /// Whether the picker offers the session to join
@@ -487,6 +489,16 @@ impl SessionSnapshot {
         }
     }
 
+    /// Whether it runs on other Modbus reads than the catalogue at `path` asks for now.
+    fn reads_outdated(&self, path: &str) -> bool {
+        let mut opened = self.broker_configs.iter().flatten().filter_map(|c| c.modbus_polls.as_deref()).peekable();
+        if opened.peek().is_none() || !matches!(self.state, IOState::Running) {
+            return false;
+        }
+        let now = crate::catalog_follow::polls(std::path::Path::new(path));
+        opened.any(|polls| super::polls_outdated(polls, &now))
+    }
+
     /// A combinable live session, a capture replay or a recorded playback, while not failed.
     fn joinable(&self) -> bool {
         let caps = &self.capabilities;
@@ -524,6 +536,8 @@ fn describe_session(session_id: &str, session: SessionSnapshot) -> ActiveSession
 
     let is_streaming = matches!(session.state, IOState::Running);
     let joinable = session.joinable();
+    let catalog_path = crate::ws::dispatch::attached_catalog_path(session_id);
+    let reads_outdated = catalog_path.as_deref().is_some_and(|path| session.reads_outdated(path));
 
     // Build individual subscriber details (derived from the open-app registry)
     let subscribers = subscribers_for_session(session_id);
@@ -545,7 +559,8 @@ fn describe_session(session_id: &str, session: SessionSnapshot) -> ActiveSession
         capture_frame_count,
         capture_unique_frame_count,
         is_streaming,
-        catalog_path: crate::ws::dispatch::attached_catalog_path(session_id),
+        catalog_path,
+        reads_outdated,
         paused_source_profile_ids: session.paused_source_profile_ids,
         bus_statuses: session.bus_statuses,
         joinable,
@@ -603,6 +618,33 @@ mod tests {
             paused_source_profile_ids: vec![],
             bus_statuses: vec![],
         }
+    }
+
+    #[test]
+    fn a_running_modbus_session_reads_old_registers_until_its_catalogue_changes_back() {
+        let reads = |register: u16| format!("[meta]\nname = \"m\"\n\n[frame.modbus.r]\nregister_number = {register}\nlength = 1\n");
+        let path = std::env::temp_dir().join(format!("wiretap-roster-reads-{}.toml", std::process::id()));
+        let save = |register| {
+            std::fs::write(&path, reads(register)).unwrap();
+            crate::catalog_follow::saved(&path);
+        };
+        let on = |state, modbus_polls| {
+            let config = SourceConfig { modbus_polls, ..Default::default() };
+            SessionSnapshot { broker_configs: Some(vec![config]), ..snapshot("realtime", state, IOCapabilities::realtime_can()) }
+        };
+        let opened = super::super::build_polls_from_catalog(&reads(10)).unwrap();
+        let running = on(IOState::Running, Some(opened.clone()));
+        let outdated = |session: &SessionSnapshot| session.reads_outdated(path.to_str().unwrap());
+
+        save(10);
+        assert!(!outdated(&running));
+        save(20);
+        assert!(outdated(&running));
+        assert!(!outdated(&on(IOState::Stopped, Some(opened))));
+        assert!(!outdated(&on(IOState::Running, None)));
+        save(10);
+        assert!(!outdated(&running));
+        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]

@@ -2,9 +2,6 @@
 
 import { create } from '@wired-square/store/react';
 import { tlog } from '../api/settings';
-import { emit } from '@tauri-apps/api/event';
-import { WINDOW_EVENTS } from '../events/registry';
-import type { CatalogSavedPayload } from '../events/registry';
 import type { EditMode, TomlNode, ValidationError, HeaderFieldFormat, SlaveOption } from '../apps/catalog/types';
 import type { Protocol } from '../types/catalogModel';
 import type { UdsTableName } from '../types/catalogEdit';
@@ -564,24 +561,11 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
       status: { ...state.status, isSaving: true, lastError: undefined },
     })),
 
-  saveSuccess: (toml) => {
+  saveSuccess: (toml) =>
     set((state) => ({
       content: { ...state.content, toml, lastSavedToml: toml, diff: null },
       status: { ...state.status, isSaving: false, banner: null },
-    }));
-
-    // Emit catalog-saved event for inter-window communication
-    const catalogPath = useCatalogEditorStore.getState().file.path;
-    if (catalogPath) {
-      const payload: CatalogSavedPayload = {
-        catalogPath,
-        timestamp: Date.now(),
-      };
-      emit(WINDOW_EVENTS.CATALOG_SAVED, payload).catch((err) =>
-        tlog.info(`[catalogEditorStore] Failed to emit catalog-saved event: ${err}`)
-      );
-    }
-  },
+    })),
 
   adoptOnDiskChange: async (filename) => {
     const { file, hasUnsavedChanges, saveSuccess } = get();

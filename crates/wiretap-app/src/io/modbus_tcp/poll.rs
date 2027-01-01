@@ -489,6 +489,7 @@ mod tests {
             frame_id: 13007,
             device_address: 3,
             emit_mode: emit,
+            from_catalogue: false,
         }
     }
 
@@ -653,6 +654,7 @@ bit_length = 20
             frame_id: 42,
             device_address: 1,
             emit_mode: PollEmitMode::Block,
+            from_catalogue: false,
         }
     }
 

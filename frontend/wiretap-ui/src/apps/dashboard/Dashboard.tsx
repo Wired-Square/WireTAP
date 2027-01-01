@@ -23,6 +23,8 @@ import AppLayout from "../../components/AppLayout";
 import DashboardTopBar from "./views/DashboardTopBar";
 import DashboardGrid from "./views/DashboardGrid";
 import CodeView from "../../components/CodeView";
+import CatalogErrorNotice from "../../components/CatalogErrorNotice";
+import OldReadsNotice from "../../components/OldReadsNotice";
 import CatalogPickerDialog from "../../dialogs/catalog-picker";
 import IoSourcePickerDialog from "../../dialogs/IoSourcePickerDialog";
 import SignalPickerDialog from "./dialogs/SignalPickerDialog";
@@ -232,6 +234,7 @@ function DashboardInner() {
     stopWatch,
     handleDestroy,
     selectProfile,
+    watchSource,
   } = manager;
 
   const { sessionId, state: readerState } = session;
@@ -269,7 +272,7 @@ function DashboardInner() {
 
   // Catalogue load/attach (mirror session path + load once per selection,
   // binding Rust decode when a session exists). Auto-detaches on unsubscribe.
-  useSessionCatalog({
+  const catalogError = useSessionCatalog({
     label: "Dashboard",
     sessionId,
     catalogPath,
@@ -413,37 +416,46 @@ function DashboardInner() {
   return (
     <AppLayout
       topBar={
-        <DashboardTopBar
-          ioProfile={ioProfile}
-          ioProfiles={allIOProfiles}
-          multiBusProfiles={sessionId ? multiBusProfiles : []}
-          defaultReadProfileId={settings?.default_read_profile}
-          sessionId={sessionId}
-          ioState={readerState}
-          isStreaming={isStreaming}
-          isPaused={isPaused}
-          isStopped={isStopped}
-          onPlay={resumeWithNewCapture}
-          onLeave={handleLeave}
-          onStop={isStreaming ? stopWatch : undefined}
-          onDestroy={handleDestroy}
-          onOpenIoSessionPicker={() => dialogs.ioSessionPicker.open()}
-          catalogs={catalogs}
-          catalogPath={catalogPath}
-          onOpenCatalogPicker={() => dialogs.catalogPicker.open()}
-          watchFrameCount={watchFrameCount}
-          watchUniqueFrameCount={watchUniqueFrameCount}
-          savedLayouts={savedLayouts}
-          onSaveLayout={saveCurrentLayout}
-          onLoadLayout={loadLayout}
-          onDeleteLayout={deleteSavedLayout}
-          catalogFilename={catalogFilenameFromPath(catalogPath)}
-          rawViewMode={rawViewMode}
-          onToggleRawView={handleToggleRawView}
-          onOpenInstruments={handleOpenInstruments}
-          onOpenCandidates={() => dialogs.candidateSignals.open()}
-          onOpenHypothesisExplorer={() => dialogs.hypothesisExplorer.open()}
-        />
+        <>
+          <DashboardTopBar
+            ioProfile={ioProfile}
+            ioProfiles={allIOProfiles}
+            multiBusProfiles={sessionId ? multiBusProfiles : []}
+            defaultReadProfileId={settings?.default_read_profile}
+            sessionId={sessionId}
+            ioState={readerState}
+            isStreaming={isStreaming}
+            isPaused={isPaused}
+            isStopped={isStopped}
+            onPlay={resumeWithNewCapture}
+            onLeave={handleLeave}
+            onStop={isStreaming ? stopWatch : undefined}
+            onDestroy={handleDestroy}
+            onOpenIoSessionPicker={() => dialogs.ioSessionPicker.open()}
+            catalogs={catalogs}
+            catalogPath={catalogPath}
+            onOpenCatalogPicker={() => dialogs.catalogPicker.open()}
+            watchFrameCount={watchFrameCount}
+            watchUniqueFrameCount={watchUniqueFrameCount}
+            savedLayouts={savedLayouts}
+            onSaveLayout={saveCurrentLayout}
+            onLoadLayout={loadLayout}
+            onDeleteLayout={deleteSavedLayout}
+            catalogFilename={catalogFilenameFromPath(catalogPath)}
+            rawViewMode={rawViewMode}
+            onToggleRawView={handleToggleRawView}
+            onOpenInstruments={handleOpenInstruments}
+            onOpenCandidates={() => dialogs.candidateSignals.open()}
+            onOpenHypothesisExplorer={() => dialogs.hypothesisExplorer.open()}
+          />
+          <CatalogErrorNotice error={catalogError} />
+          <OldReadsNotice
+            sessionId={sessionId}
+            catalogPath={catalogPath}
+            profileIds={multiBusProfiles.length > 0 ? multiBusProfiles : sourceProfileId ? [sourceProfileId] : []}
+            watchSource={watchSource}
+          />
+        </>
       }
     >
       {rawViewMode ? (

@@ -80,7 +80,7 @@ pub enum PollEmitMode {
 }
 
 /// A single poll group - one register read operation on a timer
-#[derive(Clone, Debug, serde::Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, Deserialize)]
 pub struct PollGroup {
     /// Register type (determines Modbus function code)
     pub register_type: RegisterType,
@@ -100,6 +100,9 @@ pub struct PollGroup {
     /// already persisted without this field — keep their existing shape.
     #[serde(default)]
     pub emit_mode: PollEmitMode,
+    /// Built from a catalogue rather than a register range, so an edit can outdate it.
+    #[serde(default)]
+    pub from_catalogue: bool,
 }
 
 fn default_device_address() -> u8 {
@@ -116,6 +119,7 @@ impl PollGroup {
             frame_id,
             device_address: item.device_address,
             emit_mode,
+            from_catalogue: false,
         }
     }
 

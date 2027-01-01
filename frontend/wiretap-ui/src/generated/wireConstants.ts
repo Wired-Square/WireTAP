@@ -44,6 +44,7 @@ export const MsgType = {
   QueryQueue: 0x23,
   DecodedBacklogMore: 0x24,
   FramingState: 0x25,
+  CatalogChanged: 0x26,
   BridgeRequest: 0x30,
   BridgeResponse: 0x31,
   Heartbeat: 0xfe,

@@ -2,7 +2,7 @@
 // assistive tech, gone on its own after `duration`. Renders the `.toast`
 // classes in styles/components.css.
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { X } from "./icons";
 import { IconButton } from "./Button";
 import { Alert } from "./Alert";
@@ -16,12 +16,14 @@ export interface FlashNotificationProps {
 }
 
 export default function FlashNotification({ message, type = "info", duration = 2000, onDismiss }: FlashNotificationProps) {
+  const latestOnDismiss = useRef(onDismiss);
+  latestOnDismiss.current = onDismiss;
+
   useEffect(() => {
-    if (duration > 0 && onDismiss) {
-      const timer = setTimeout(onDismiss, duration);
-      return () => clearTimeout(timer);
-    }
-  }, [duration, onDismiss]);
+    if (duration <= 0) return;
+    const timer = setTimeout(() => latestOnDismiss.current?.(), duration);
+    return () => clearTimeout(timer);
+  }, [duration]);
 
   return (
     <div role={type === "error" ? "alert" : "status"} className="toast">

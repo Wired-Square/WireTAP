@@ -57,7 +57,7 @@ pub use recorded::{BackendApiConfig, BackendApiSource, BackendApiSourceOptions};
 pub use bus_mapping::BusMapping;
 pub use gvret::{probe_gvret_tcp, GvretDeviceInfo};
 pub use modbus_tcp::{
-    build_polls_from_catalog, build_polls_from_ranges, modbus_endpoint,
+    build_polls_from_catalog, build_polls_from_ranges, modbus_endpoint, polls_outdated,
     ModbusRange, ModbusRangeSpec,
     PollGroup, RegisterType,
     ModbusScanConfig, ScanCompletePayload, UnitIdScanConfig,
@@ -133,6 +133,20 @@ pub struct FrameMessage {
     #[serde(skip_serializing_if = "Option::is_none", default)]
     #[cfg_attr(test, ts(optional))]
     pub crc_valid: Option<bool>,
+}
+
+impl<'a> From<&'a FrameMessage> for crate::decoder::RawFrame<'a> {
+    fn from(f: &'a FrameMessage) -> Self {
+        Self {
+            protocol: &f.protocol,
+            bus: f.bus,
+            frame_id: f.frame_id,
+            is_extended: f.is_extended,
+            is_rtr: f.is_rtr,
+            timestamp_us: f.timestamp_us,
+            bytes: &f.bytes,
+        }
+    }
 }
 
 /// Playback position - stored and signalled via playback-position events during capture streaming

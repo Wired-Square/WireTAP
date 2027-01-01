@@ -81,6 +81,10 @@ catalog_path: string | null,
  */
 paused_source_profile_ids: Array<string>, 
 /**
+ * Running on Modbus reads its catalogue has since changed; reopening takes the new ones.
+ */
+reads_outdated: boolean, 
+/**
  * Buses in trouble (Rust-authoritative); a bus not listed is active or unknown.
  */
 bus_statuses: Array<BusStatus>, 
