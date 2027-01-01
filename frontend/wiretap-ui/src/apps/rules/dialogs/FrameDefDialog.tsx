@@ -1,5 +1,7 @@
 // Copyright 2026 Wired Square Pty Ltd
 
+import { isCanInterface } from "../../../api/framelinkAxes";
+import { IFACE_CAN, IFACE_HOST } from "../../../generated/framelinkNames";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import Dialog, { DialogBody, DialogFooter } from "../../../components/Dialog";
@@ -44,13 +46,16 @@ export default function FrameDefDialog({
       setDescription("");
     }
   }, [isOpen]);
+  const frameInterfaces = interfaces.filter((i) => i.iface_type !== IFACE_HOST);
   const [interfaceType, setInterfaceType] = useState(
-    interfaces[0]?.iface_type ?? 1,
+    frameInterfaces[0]?.iface_type ?? IFACE_CAN,
   );
   const [canId, setCanId] = useState("0");
   const [dlc, setDlc] = useState(8);
   const [extended, setExtended] = useState(false);
   const [payloadLength, setPayloadLength] = useState(64);
+
+  const isCan = isCanInterface(interfaceType);
 
   const handleSubmit = () => {
     if (usedIds.has(frameDefId)) {
@@ -58,7 +63,6 @@ export default function FrameDefDialog({
       return;
     }
     setValidationError(null);
-    const isCan = interfaceType === 1 || interfaceType === 2;
     if (isCan) {
       const canIdNum = parseInt(canId, 16);
       if (isNaN(canIdNum)) return;
@@ -76,8 +80,6 @@ export default function FrameDefDialog({
     });
     onClose();
   };
-
-  const isCan = interfaceType === 1 || interfaceType === 2;
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} size="xl" title={t("frameDefDialog.title")}>
@@ -124,7 +126,7 @@ export default function FrameDefDialog({
               value={interfaceType}
               onChange={(e) => setInterfaceType(parseInt(e.target.value))}
             >
-              {interfaces.map((iface) => (
+              {frameInterfaces.map((iface) => (
                 <option key={iface.index} value={iface.iface_type}>
                   {iface.name}
                 </option>

@@ -76,9 +76,9 @@ futures = "0.3"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 # The FrameLink protocol, board definitions and session: BLE scanning, mDNS
 # discovery, the WiFi-prov GATT service and SMP firmware upgrade.
-wslib-framelink-protocol = { version = "0.2.1", registry = "wired-square", features = ["ts"] }
-wslib-framelink-board = { version = "0.3.4", registry = "wired-square" }
-wslib-framelink = { version = "0.7.1", registry = "wired-square", features = ["discovery", "ble", "wifi-prov", "smp"] }
+wslib-framelink-protocol = { version = "0.3", registry = "wired-square", features = ["ts"] }
+wslib-framelink-board = { version = "0.4.1", registry = "wired-square" }
+wslib-framelink = { version = "0.9", registry = "wired-square", features = ["discovery", "ble", "wifi-prov", "smp"] }
 # The catalogue: parse, validate, decode, encode and DBC for CAN, Serial and Modbus.
 wslib-wiretap-catalogue = { version = "0.9", registry = "wired-square" }
 wslib-checksum = { version = "0.1.1", registry = "wired-square" }
@@ -109,7 +109,7 @@ wslib-uds = { version = "0.1.2", registry = "wired-square" }
 keepawake = "0.6"
 # Firmware flashers for the Serial app's flash tabs: ESP32 serial bootloader,
 # STM32 USB DFU and STM32 UART. Owns its own nusb 0.1 beside gs_usb's 0.2.
-wslib-mcu-flash = { version = "0.4", registry = "wired-square", features = ["ports", "espflash", "dfu", "stm32-uart", "serde"] }
+wslib-mcu-flash = { version = "0.6", registry = "wired-square", features = ["ports", "espflash", "dfu", "stm32-uart", "serde"] }
 # Filesystem watcher for the decoder directory — keeps the backend-owned
 # catalogue cache fresh when .toml files are added/edited outside the app.
 notify = "6"

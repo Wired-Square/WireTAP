@@ -43,6 +43,8 @@ function renderEvent(ev: OtaEvent, t: TFunction): string {
       bytesSent: ev.bytes_sent,
       totalBytes: ev.total_bytes,
     });
+    case "DefaultChunkSize": return t("firmware.ota.defaultChunkSize", { message: ev.message });
+    case "NoHashVerdict":   return t("firmware.ota.noHashVerdict");
     case "Activating":      return t("firmware.ota.activating");
     case "Activated":       return t("firmware.ota.activated", { hash: ev.hash.slice(0, HASH_PREFIX_CHARS) });
     case "Resetting":       return t("firmware.ota.resetting");

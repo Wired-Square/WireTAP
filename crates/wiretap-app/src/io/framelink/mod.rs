@@ -432,8 +432,6 @@ mod tests {
             ("ASPECT_PARITY", types::ASPECT_PARITY),
             ("ASPECT_STOP_BITS", types::ASPECT_STOP_BITS),
             ("ASPECT_DATA_BITS", types::ASPECT_DATA_BITS),
-            ("IFACE_RS485", types::IFACE_RS485),
-            ("IFACE_RS232", types::IFACE_RS232),
         ] {
             assert_eq!(
                 mirrored(name),

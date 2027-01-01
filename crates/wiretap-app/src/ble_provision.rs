@@ -185,10 +185,11 @@ pub async fn ble_wifi_disconnect(device_id: String) -> Result<(), String> {
 #[tauri::command]
 pub async fn ble_read_device_state(device_id: String) -> Result<DeviceWifiState, String> {
     let (_d, session) = session_for(&device_id).await?;
-    let s = session
-        .status()
-        .await
-        .map_err(|e| format!("Failed to read device state: {}", Chain::new(&e)))?;
+    let read = session.status().await;
+    for field in &read.unread {
+        tlog!("[ble_provision] WARN: {}", Chain::new(field));
+    }
+    let s = read.status;
     Ok(DeviceWifiState {
         ssid: s.ssid,
         security: s.security.map(|sec| sec.byte()),

@@ -4,6 +4,7 @@
 // Three source types: Activity (frame RX toggle), Palette (signal→colour),
 // Threshold (signal above/below → colour).
 
+import { IFACE_CAN } from "../../../generated/framelinkNames";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import Dialog, { DialogBody, DialogFooter } from "../../../components/Dialog";
@@ -155,7 +156,7 @@ export default function IndicatorConfigDialog({
       };
 
       if (source === "activity") {
-        const interfaceType = interfaces.find((i) => i.index === activityInterface)?.iface_type ?? 1;
+        const interfaceType = interfaces.find((i) => i.index === activityInterface)?.iface_type ?? IFACE_CAN;
         // Override the led's interface for trigger building
         (params.led as Record<string, unknown>).interface_index = activityInterface;
         (params.led as Record<string, unknown>).interface_type = interfaceType;

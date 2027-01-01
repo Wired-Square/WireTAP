@@ -6,7 +6,8 @@ import { invoke } from "@tauri-apps/api/core";
 
 export interface ProbeInterface {
   index: number;
-  iface_type: number; // 1=CAN, 2=CANFD, 3=RS-485
+  /** `IFACE_*` in `generated/framelinkNames`. */
+  iface_type: number;
   name: string;
   /** Human-readable interface type name from the protocol library. */
   type_name: string;
@@ -49,7 +50,7 @@ export interface SignalDescriptor {
   persistable: boolean;
   value: number;
   formatted_value: string;
-  /** Interface type: 1=CAN, 2=CANFD, 3=RS-485, 4=RS-232 */
+  /** `IFACE_*` in `generated/framelinkNames`. */
   iface_type: number;
 }
 

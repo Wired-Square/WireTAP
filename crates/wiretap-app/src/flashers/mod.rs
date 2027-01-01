@@ -19,7 +19,7 @@ use wslib_mcu_flash::detect::Detected;
 use wslib_mcu_flash::dfu::{self, DfuDeviceInfo};
 use wslib_mcu_flash::esp;
 use wslib_mcu_flash::stm32_uart::{self, parse_pin, Pin, Stm32UartOptions};
-use wslib_mcu_flash::{FlashError, FlashProgress, FlashStage};
+use wslib_mcu_flash::{FlashError, FlashProgress, FlashStage, Progress};
 
 pub const FLASHER_PROGRESS_EVENT: &str = "flasher-progress";
 
@@ -240,8 +240,9 @@ impl TauriSink {
 }
 
 impl FlashProgress for TauriSink {
-    fn on_progress(&mut self, message: &str) {
-        self.emit(Some(message));
+    fn on_progress(&mut self, progress: Progress) {
+        let cause = progress.cause().map(|c| format!(": {}", Chain::new(c))).unwrap_or_default();
+        self.emit(Some(&format!("{progress}{cause}")));
     }
 
     fn on_stage(&mut self, stage: FlashStage, message: &str) {

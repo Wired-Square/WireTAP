@@ -215,6 +215,8 @@
       "empty": "No activity yet.",
       "sessionOpened": "✓ session opened",
       "uploadProgress": "… upload {{percent}}% ({{bytesSent}}/{{totalBytes}} B)",
+      "defaultChunkSize": "! device buffer sizes not read, so the upload may be slower: {{message}}",
+      "noHashVerdict": "! the device took the image without confirming that it matches its hash",
       "activating": "→ activating",
       "activated": "✓ activated hash={{hash}}…",
       "resetting": "→ resetting",

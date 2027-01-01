@@ -8,31 +8,36 @@
     },
     {
       "interface_type": 1,
+      "ts": "Host",
+      "rust": "Host"
+    },
+    {
+      "interface_type": 2,
       "ts": "CAN",
       "rust": "CAN"
     },
     {
-      "interface_type": 2,
+      "interface_type": 3,
       "ts": "CAN FD",
       "rust": "CAN FD"
     },
     {
-      "interface_type": 3,
+      "interface_type": 4,
       "ts": "RS-485",
       "rust": "RS-485"
     },
     {
-      "interface_type": 4,
+      "interface_type": 5,
       "ts": "RS-232",
       "rust": "RS-232"
     },
     {
-      "interface_type": 5,
+      "interface_type": 6,
       "ts": "LIN",
       "rust": "LIN"
     },
     {
-      "interface_type": 6,
+      "interface_type": 7,
       "ts": null,
       "rust": "Unknown"
     }

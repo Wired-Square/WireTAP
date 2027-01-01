@@ -364,7 +364,7 @@ fn parse_frame_def_info(v: &Value) -> Result<FrameDefInfo, String> {
     let frame_def_id = v["frame_def_id"].as_u64().ok_or("Missing frame_def_id")? as u16;
     let interface_type = v["interface_type"].as_u64().ok_or("Missing interface_type")? as u8;
 
-    let header = if interface_type == IFACE_RS485 {
+    let header = if matches!(interface_type, IFACE_RS485 | IFACE_RS232 | IFACE_LIN) {
         let framing_mode = v["framing_mode"].as_u64().unwrap_or(0) as u8;
         frame_def::FrameHeader::Rs485 { framing_mode }
     } else {
@@ -826,7 +826,7 @@ async fn cmd_gen_add(params: Value) -> Result<Value, String> {
     let conn = shared::get_connection(&device_id, timeout).await?;
     let g = &params["generator"];
     let info = parse_generator_info(g)?;
-    let payload = generator::build_gen_add(&info);
+    let payload = generator::build_gen_add(&info).str_err()?;
     conn.session.request(MSG_GEN_ADD, FLAG_ACK_REQ, &payload).await.str_err()?;
     Ok(Value::Null)
 }
@@ -1516,7 +1516,7 @@ mod tests {
     #[test]
     fn a_frame_def_with_a_mistyped_signal_is_refused() {
         let def = serde_json::json!({
-            "frame_def_id": 1, "interface_type": 1, "can_id": 0x100, "dlc": 8,
+            "frame_def_id": 1, "interface_type": frame_def::IFACE_TYPE_CAN, "can_id": 0x100, "dlc": 8,
             "signals": [{ "signal_id": 2, "start_bit": 0, "bit_length": 8, "value_type": 2 }],
         });
         assert_eq!(parse_frame_def_info(&def).unwrap_err(), "Signal 0x0002: Float requires exactly 32 bits");
@@ -1525,7 +1525,7 @@ mod tests {
     #[test]
     fn a_signal_sent_without_a_quantity_is_raw() {
         let def = serde_json::json!({
-            "frame_def_id": 1, "interface_type": 1, "can_id": 0x100, "dlc": 8,
+            "frame_def_id": 1, "interface_type": frame_def::IFACE_TYPE_CAN, "can_id": 0x100, "dlc": 8,
             "signals": [{ "signal_id": 2, "start_bit": 0, "bit_length": 8 }],
         });
         assert_eq!(parse_frame_def_info(&def).unwrap().signals[0].quantity, QTY_RAW);
@@ -1557,7 +1557,7 @@ mod tests {
     #[test]
     fn a_new_definition_reaches_the_board_with_its_names_and_quantities() {
         let def = serde_json::json!({
-            "frame_def_id": 7, "interface_type": 1, "can_id": 0x100, "dlc": 8,
+            "frame_def_id": 7, "interface_type": frame_def::IFACE_TYPE_CAN, "can_id": 0x100, "dlc": 8,
             "signals": [
                 { "signal_id": 1, "start_bit": 0, "bit_length": 32, "quantity": QTY_DATARATE, "name": "Bitrate" },
                 { "signal_id": 2, "start_bit": 32, "bit_length": 8 },
@@ -1574,7 +1574,7 @@ mod tests {
 
     fn can_def(id: u16, signals: serde_json::Value) -> serde_json::Value {
         serde_json::json!({
-            "frame_def_id": id, "interface_type": 1, "can_id": 0x100 + u32::from(id), "dlc": 8,
+            "frame_def_id": id, "interface_type": frame_def::IFACE_TYPE_CAN, "can_id": 0x100 + u32::from(id), "dlc": 8,
             "signals": signals,
         })
     }
@@ -1634,14 +1634,16 @@ mod tests {
         let resent = parse_frame_def_info(&serde_json::to_value(frame_def_to_descriptor(&can, None, None)).unwrap()).unwrap();
         assert!(matches!(resent.header, frame_def::FrameHeader::Can { flags: f, .. } if f == flags));
 
-        let serial = FrameDefInfo {
-            frame_def_id: 2,
-            interface_type: IFACE_RS485,
-            header: frame_def::FrameHeader::Rs485 { framing_mode: CHUNK_FRAMING },
-            signals: vec![],
-        };
-        let resent = parse_frame_def_info(&serde_json::to_value(frame_def_to_descriptor(&serial, None, None)).unwrap()).unwrap();
-        assert!(matches!(resent.header, frame_def::FrameHeader::Rs485 { framing_mode } if framing_mode == CHUNK_FRAMING));
+        for interface_type in [IFACE_RS485, IFACE_RS232, IFACE_LIN] {
+            let serial = FrameDefInfo {
+                frame_def_id: 2,
+                interface_type,
+                header: frame_def::FrameHeader::Rs485 { framing_mode: CHUNK_FRAMING },
+                signals: vec![],
+            };
+            let resent = parse_frame_def_info(&serde_json::to_value(frame_def_to_descriptor(&serial, None, None)).unwrap()).unwrap();
+            assert!(matches!(resent.header, frame_def::FrameHeader::Rs485 { framing_mode } if framing_mode == CHUNK_FRAMING));
+        }
     }
 
     #[test]

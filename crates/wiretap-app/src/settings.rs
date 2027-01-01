@@ -592,6 +592,7 @@ fn migrate(settings: &mut AppSettings, documents: Option<&Path>) -> bool {
     }
     merge_framelink_interfaces(settings);
     canonicalise_kinds(&mut settings.io_profiles);
+    renumber_framelink_interfaces(&mut settings.io_profiles);
     settings.io_profiles.iter_mut().for_each(crate::io::profile::list_legacy_virtual_buses);
     clamp_settings(settings);
 
@@ -745,6 +746,29 @@ fn merge_framelink_interfaces(settings: &mut AppSettings) {
         }
     }
     settings.default_write_profiles = writes;
+}
+
+/// FrameLink protocol 5 renumbered the interface types. A saved `type_name` says
+/// which one an entry is; an entry without one holds protocol 4's number.
+fn renumber_framelink_interfaces(profiles: &mut [IOProfile]) {
+    use crate::io::profile::ConnValue;
+    use wslib_framelink_protocol::types::INTERFACE_NAMES;
+    const PROTOCOL_4_NAMES: [&str; 5] = ["CAN", "CAN FD", "RS-485", "RS-232", "LIN"];
+
+    for profile in profiles.iter_mut().filter(|p| p.kind == "framelink") {
+        let Some(ConnValue::List(interfaces)) = profile.connection.get_mut("interfaces") else { continue };
+        for interface in interfaces {
+            let ConnValue::Map(interface) = interface else { continue };
+            let name = interface.get("type_name").and_then(ConnValue::as_str).or_else(|| {
+                let saved = interface.get("iface_type").and_then(ConnValue::as_u64).unwrap_or(1) as usize;
+                PROTOCOL_4_NAMES.get(saved.checked_sub(1)?).copied()
+            });
+            if let Some(&(code, name)) = name.and_then(|name| INTERFACE_NAMES.iter().find(|(_, n)| *n == name)) {
+                interface.insert("iface_type".into(), ConnValue::Int(code.into()));
+                interface.insert("type_name".into(), name.into());
+            }
+        }
+    }
 }
 
 /// Direct PostgreSQL profiles no longer open anything — a database-backed
@@ -1555,6 +1579,26 @@ mod tests {
         assert_eq!(settings.io_profiles.len(), 1);
         assert_eq!(settings.default_read_profile.as_deref(), Some("p1"));
         assert_eq!(settings.default_write_profiles, ["p1", "other"]);
+    }
+
+    #[test]
+    fn saved_framelink_interfaces_take_protocol_5_numbers_once() {
+        let mut device = legacy_framelink("p1", 1);
+        device.connection = serde_json::from_value(serde_json::json!({ "interfaces": [
+            { "index": 0, "iface_type": 1, "type_name": "CAN" },
+            { "index": 1, "iface_type": 2 },
+            { "index": 2, "iface_type": 4, "type_name": "RS-485" },
+            { "index": 3, "iface_type": 9 },
+        ] }))
+        .unwrap();
+        let mut settings = AppSettings { io_profiles: vec![device, legacy_framelink("p2", 1)], ..AppSettings::default() };
+        migrate(&mut settings, None);
+        let codes = |p: &IOProfile| -> Vec<u64> {
+            p.connection["interfaces"].as_list().unwrap().iter().map(|i| i.get("iface_type").unwrap().as_u64().unwrap()).collect()
+        };
+        assert_eq!(codes(&settings.io_profiles[0]), [2, 3, 4, 9]);
+        assert_eq!(codes(&settings.io_profiles[1]), [2]);
+        assert!(!migrate(&mut settings, None));
     }
 
     fn virtual_device(id: &str, connection: serde_json::Value) -> IOProfile {

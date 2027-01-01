@@ -581,15 +581,15 @@
         "interfaces": [
           {
             "index": 0,
-            "iface_type": 1
-          },
-          {
-            "index": 1,
             "iface_type": 2
           },
           {
-            "index": 2,
+            "index": 1,
             "iface_type": 3
+          },
+          {
+            "index": 2,
+            "iface_type": 4
           }
         ]
       },
@@ -620,7 +620,7 @@
         "interfaces": [
           {
             "index": 0,
-            "iface_type": 4
+            "iface_type": 5
           }
         ]
       },
@@ -647,7 +647,7 @@
       "kind": "framelink",
       "connection": {
         "interface_index": 0,
-        "interface_type": 2
+        "interface_type": 3
       },
       "traits": {
         "temporalMode": "realtime",
@@ -673,7 +673,7 @@
       "kind": "framelink",
       "connection": {
         "interface_index": 0,
-        "interface_type": 3
+        "interface_type": 4
       },
       "traits": {
         "temporalMode": "realtime",
@@ -698,7 +698,7 @@
       "kind": "framelink",
       "connection": {
         "interface_index": 0,
-        "interface_type": 4
+        "interface_type": 5
       },
       "traits": {
         "temporalMode": "realtime",
