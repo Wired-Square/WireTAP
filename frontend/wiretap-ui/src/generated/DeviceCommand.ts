@@ -2,7 +2,7 @@
 import type { CommandStep } from "./CommandStep";
 
 /**
- * One `[device.command.<name>]`: its steps, sent in order.
+ * One `[…device.command.<name>]`: its steps, sent in order.
  */
 export type DeviceCommand = { steps: Array<CommandStep>, 
 /**

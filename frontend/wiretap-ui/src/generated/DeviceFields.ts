@@ -2,7 +2,7 @@
 import type { DeviceProtocol } from "./DeviceProtocol";
 
 /**
- * `[device]`'s own keys, for [`super::EditOp::SetDevice`].
+ * A device's own keys, for [`super::EditOp::SetDevice`].
  */
 export type DeviceFields = { kind?: string | null, make?: string | null, 
 /**

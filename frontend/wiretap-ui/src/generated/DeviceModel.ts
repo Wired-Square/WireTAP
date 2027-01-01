@@ -2,6 +2,6 @@
 import type { IdentifyValue } from "./IdentifyValue";
 
 /**
- * One `[device.model.<name>]`.
+ * One `[…device.model.<name>]`.
  */
 export type DeviceModel = { identify?: IdentifyValue | null, };

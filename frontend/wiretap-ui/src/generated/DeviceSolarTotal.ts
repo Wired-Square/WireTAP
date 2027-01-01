@@ -2,7 +2,7 @@
 import type { SignalRef } from "./SignalRef";
 
 /**
- * `[device.solar_total]`: what all of the device's solar has made.
+ * `[…device.solar_total]`: what all of the device's solar has made.
  */
 export type DeviceSolarTotal = { 
 /**

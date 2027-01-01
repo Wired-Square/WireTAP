@@ -3,7 +3,7 @@ import type { MeterDirection } from "./MeterDirection";
 import type { SignalRef } from "./SignalRef";
 
 /**
- * One `[[ device.meter ]]`: where each of a meter's readings is, on a device of
+ * One `[[ …device.meter ]]`: where each of a meter's readings is, on a device of
  * any kind. `voltage` and `current` never stand in for `power`.
  */
 export type DeviceMeter = { 
