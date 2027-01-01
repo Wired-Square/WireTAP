@@ -57,8 +57,18 @@ pub async fn dispatch_catalog_command(
                 .map_err(|e| format!("invalid protocol: {e}"))?;
             let path: Vec<String> = serde_json::from_value(params.get("path").cloned().unwrap_or_default())
                 .map_err(|e| format!("invalid path: {e}"))?;
-            let layout = wslib_wiretap_catalogue::frame_layout(&cat, protocol, &req("key")?, &path);
+            let layout = crate::bit_layout::bit_layout(&cat, protocol, &req("key")?, &path);
             serde_json::to_value(layout).map_err(|e| Chain::new(&e).to_string())
+        }
+        // The cells a field being edited is read from. Params: { reading, startBit, bitLength }.
+        "catalog.fieldCells" => {
+            let cells = field_reading(&params)?.cells(u32_param(&params, "startBit")?, u32_param(&params, "bitLength")?);
+            Ok(serde_json::json!(cells))
+        }
+        // The field a drag between two cells makes. Params: { reading, from, to }.
+        "catalog.fieldFromDrag" => {
+            let field = field_reading(&params)?.from_drag(u32_param(&params, "from")?, u32_param(&params, "to")?);
+            serde_json::to_value(field).map_err(|e| Chain::new(&e).to_string())
         }
         // A frame key → its numeric id, null for a name.
         "catalog.parseId" => Ok(serde_json::json!(wslib_wiretap_catalogue::parse::parse_id(&req("id")?))),
@@ -202,6 +212,15 @@ pub async fn dispatch_catalog_command(
         }
         _ => Err(format!("Unknown catalog op: {op_name}")),
     }
+}
+
+fn field_reading(params: &serde_json::Value) -> Result<crate::bit_layout::FieldReading, String> {
+    serde_json::from_value(params.get("reading").cloned().unwrap_or_default()).map_err(|e| format!("invalid reading: {e}"))
+}
+
+fn u32_param(params: &serde_json::Value, key: &str) -> Result<u32, String> {
+    let value = params.get(key).and_then(serde_json::Value::as_u64).and_then(|v| u32::try_from(v).ok());
+    value.ok_or_else(|| format!("missing or invalid '{key}' param"))
 }
 
 fn edit_ops(params: &serde_json::Value) -> Result<Vec<wslib_wiretap_catalogue::edit::EditOp>, String> {
@@ -1060,6 +1079,32 @@ mod tests {
         assert_eq!(selector["byteLength"], 8);
         assert!(layout("can", "0x70F", &["signals", "99"]).is_null());
         assert!(layout("modbus", "0x70F", &[]).is_null());
+    }
+
+    #[test]
+    fn a_big_endian_nibble_lights_the_high_cells_the_decoder_reads() {
+        let content = "[meta]\nname = \"d\"\nversion = 1\n[meta.can]\ndefault_byte_order = \"big\"\n\
+            [frame.can.0x100]\nlength = 1\n[[frame.can.0x100.signals]]\nname = \"n\"\nstart_bit = 0\nbit_length = 4\n";
+        let catalogue = wslib_wiretap_catalogue::Catalogue::parse(content).unwrap();
+        let decoded = wslib_wiretap_catalogue::decode::decode_frame(&catalogue, &catalogue.frames[0], &[0xA5]);
+        assert_eq!(decoded.signals[0].value, f64::from(0xA));
+
+        let params = serde_json::json!({ "content": content, "protocol": "can", "key": "0x100", "path": ["signals", "0"] });
+        assert_eq!(command("catalog.frameLayout", params)["ranges"][0]["cells"], serde_json::json!([4, 5, 6, 7]));
+    }
+
+    #[test]
+    fn a_drag_over_a_big_endian_high_nibble_starts_at_bit_zero() {
+        let reading = serde_json::json!({
+            "byteLength": 1,
+            "order": { "bank": "registers", "endianness": "little", "wordOrder": null },
+            "byteOrder": "big",
+            "format": "number",
+        });
+        let field = command("catalog.fieldFromDrag", serde_json::json!({ "reading": reading, "from": 4, "to": 7 }));
+        assert_eq!(field, serde_json::json!({ "startBit": 0, "bitLength": 4, "cells": [4, 5, 6, 7] }));
+        let cells = command("catalog.fieldCells", serde_json::json!({ "reading": reading, "startBit": 0, "bitLength": 4 }));
+        assert_eq!(cells, field["cells"]);
     }
 
     /// `authoring.json`'s unchanged-save cases, applied to the catalogues they were

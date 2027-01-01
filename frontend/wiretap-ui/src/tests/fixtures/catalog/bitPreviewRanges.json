@@ -25,23 +25,30 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "sel",
               "start_bit": 8,
               "bit_length": 4,
-              "type": "mux"
+              "type": "mux",
+              "cells": [
+                12
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
-          ],
-          "currentStartBit": 0,
-          "currentBitLength": 0
+          ]
         }
       }
     },
@@ -70,23 +77,30 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "sel",
               "start_bit": 8,
               "bit_length": 4,
-              "type": "mux"
+              "type": "mux",
+              "cells": [
+                12
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
-          ],
-          "currentStartBit": 0,
-          "currentBitLength": 0
+          ]
         }
       }
     },
@@ -115,23 +129,30 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "sel",
               "start_bit": 8,
               "bit_length": 4,
-              "type": "mux"
+              "type": "mux",
+              "cells": [
+                12
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
-          ],
-          "currentStartBit": 0,
-          "currentBitLength": 0
+          ]
         }
       }
     },
@@ -160,23 +181,30 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "sel",
               "start_bit": 8,
               "bit_length": 4,
-              "type": "mux"
+              "type": "mux",
+              "cells": [
+                12
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
-          ],
-          "currentStartBit": 0,
-          "currentBitLength": 0
+          ]
         }
       }
     },
@@ -208,23 +236,30 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "sel",
               "start_bit": 8,
               "bit_length": 4,
-              "type": "mux"
+              "type": "mux",
+              "cells": [
+                12
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
-          ],
-          "currentStartBit": 0,
-          "currentBitLength": 0
+          ]
         }
       }
     },
@@ -260,23 +295,30 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "sel",
               "start_bit": 8,
               "bit_length": 4,
-              "type": "mux"
+              "type": "mux",
+              "cells": [
+                12
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
-          ],
-          "currentStartBit": 0,
-          "currentBitLength": 0
+          ]
         }
       }
     },
@@ -314,19 +356,28 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "sel",
               "start_bit": 8,
               "bit_length": 4,
-              "type": "mux"
+              "type": "mux",
+              "cells": [
+                12
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
           ]
         }
@@ -366,17 +417,24 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
           ],
-          "currentStartBit": 16,
-          "currentBitLength": 16
+          "currentCells": [
+            12
+          ]
         }
       }
     },
@@ -410,17 +468,24 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
           ],
-          "currentStartBit": 0,
-          "currentBitLength": 4
+          "currentCells": [
+            12
+          ]
         }
       }
     },
@@ -440,6 +505,20 @@
             "protocol": "can",
             "key": "0x70F",
             "path": []
+          },
+          {
+            "reading": {
+              "byteLength": 8,
+              "order": {
+                "bank": "registers",
+                "endianness": "big",
+                "wordOrder": null
+              },
+              "byteOrder": null,
+              "format": null
+            },
+            "startBit": 16,
+            "bitLength": 8
           }
         ],
         "preview": {
@@ -449,17 +528,24 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
           ],
-          "currentStartBit": 16,
-          "currentBitLength": 8
+          "currentCells": [
+            16
+          ]
         }
       }
     },
@@ -490,6 +576,20 @@
               "signals",
               "0"
             ]
+          },
+          {
+            "reading": {
+              "byteLength": 8,
+              "order": {
+                "bank": "registers",
+                "endianness": "big",
+                "wordOrder": null
+              },
+              "byteOrder": null,
+              "format": null
+            },
+            "startBit": 16,
+            "bitLength": 8
           }
         ],
         "preview": {
@@ -499,17 +599,24 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
           ],
-          "currentStartBit": 16,
-          "currentBitLength": 8
+          "currentCells": [
+            16
+          ]
         }
       }
     },
@@ -534,6 +641,20 @@
               "mux",
               "8"
             ]
+          },
+          {
+            "reading": {
+              "byteLength": 8,
+              "order": {
+                "bank": "registers",
+                "endianness": "big",
+                "wordOrder": null
+              },
+              "byteOrder": null,
+              "format": null
+            },
+            "startBit": 0,
+            "bitLength": 8
           }
         ],
         "preview": {
@@ -543,17 +664,24 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
           ],
-          "currentStartBit": 0,
-          "currentBitLength": 8
+          "currentCells": [
+            0
+          ]
         }
       }
     },
@@ -576,6 +704,20 @@
             "path": [
               "mux"
             ]
+          },
+          {
+            "reading": {
+              "byteLength": 8,
+              "order": {
+                "bank": "registers",
+                "endianness": "big",
+                "wordOrder": null
+              },
+              "byteOrder": null,
+              "format": null
+            },
+            "startBit": 0,
+            "bitLength": 8
           }
         ],
         "preview": {
@@ -585,17 +727,24 @@
               "name": "a",
               "start_bit": 0,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                0
+              ]
             },
             {
               "name": "Checksum",
               "start_bit": 56,
               "bit_length": 8,
-              "type": "signal"
+              "type": "signal",
+              "cells": [
+                56
+              ]
             }
           ],
-          "currentStartBit": 0,
-          "currentBitLength": 8
+          "currentCells": [
+            0
+          ]
         }
       }
     }

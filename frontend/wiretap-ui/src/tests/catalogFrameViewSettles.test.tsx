@@ -7,11 +7,12 @@ import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, it, expect, vi } from "vitest";
 import "../i18n";
-import type { FrameLayout } from "../types/catalogModel";
+import type { BitLayout } from "../types/catalogModel";
 
-const layout: FrameLayout = {
+const layout: BitLayout = {
   byteLength: 2,
-  ranges: [{ name: "PackVoltage", startBit: 0, bitLength: 16, kind: "signal", edited: false }],
+  order: { bank: "registers", endianness: "big", wordOrder: null },
+  ranges: [{ name: "PackVoltage", startBit: 0, bitLength: 16, kind: "signal", edited: false, cells: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] }],
 };
 
 vi.mock("../api/catalog", () => ({ frameLayout: vi.fn(async () => layout) }));

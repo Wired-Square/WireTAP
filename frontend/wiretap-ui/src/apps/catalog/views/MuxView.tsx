@@ -82,9 +82,6 @@ export default function MuxView({
           <BitPreview
             numBytes={layout.byteLength}
             ranges={ranges}
-            currentStartBit={0}
-            currentBitLength={0}
-            interactive={false}
             showLegend={false}
           />
         </div>

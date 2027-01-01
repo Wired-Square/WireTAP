@@ -2,7 +2,8 @@
 //
 // The item each bit-layout preview asks `catalog.frameLayout` for and what it hands
 // BitPreview from the answer (the layout itself is the crate's, pinned by the
-// Rust test `a_frame_layout_flags_the_item_its_path_addresses`), and the id
+// Rust test `a_frame_layout_flags_the_item_its_path_addresses`, its cells by
+// `every_preview_lights_what_decode_frame_reads`), and the id
 // helpers the editor still formats with.
 
 import { describe, it, vi } from "vitest";
@@ -13,10 +14,11 @@ import "../i18n";
 const requests: unknown[] = [];
 const LAYOUT = {
   byteLength: 8,
+  order: { bank: "registers", endianness: "big", wordOrder: null },
   ranges: [
-    { name: "a", startBit: 0, bitLength: 8, kind: "signal" },
-    { name: "sel", startBit: 8, bitLength: 4, kind: "selector", edited: true },
-    { startBit: 56, bitLength: 8, kind: "checksum" },
+    { name: "a", startBit: 0, bitLength: 8, kind: "signal", cells: [0] },
+    { name: "sel", startBit: 8, bitLength: 4, kind: "selector", edited: true, cells: [12] },
+    { startBit: 56, bitLength: 8, kind: "checksum", cells: [56] },
   ],
 };
 vi.mock("../api/catalog", () => ({
@@ -24,12 +26,16 @@ vi.mock("../api/catalog", () => ({
     requests.push({ protocol, key, path });
     return LAYOUT;
   }),
+  fieldCells: vi.fn(async (reading: unknown, startBit: number, bitLength: number) => {
+    requests.push({ reading, startBit, bitLength });
+    return [startBit];
+  }),
 }));
 
 const previews: unknown[] = [];
 vi.mock("../components/BitPreview", () => ({
-  default: ({ numBytes, ranges, currentStartBit, currentBitLength }: Record<string, unknown>) => {
-    previews.push({ numBytes, ranges, currentStartBit, currentBitLength });
+  default: ({ numBytes, ranges, currentCells }: Record<string, unknown>) => {
+    previews.push({ numBytes, ranges, currentCells });
     return null;
   },
 }));

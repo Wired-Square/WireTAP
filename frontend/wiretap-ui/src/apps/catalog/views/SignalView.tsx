@@ -86,8 +86,7 @@ export default function SignalView({
           <BitPreview
             numBytes={layout.byteLength}
             ranges={previewRanges(layout, true)}
-            currentStartBit={signal.startBit ?? 0}
-            currentBitLength={signal.bitLength ?? 0}
+            currentCells={layout.ranges.find((r) => r.edited)?.cells}
             showLegend={layout.ranges.length > 1}
           />
         </div>

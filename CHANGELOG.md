@@ -22,6 +22,7 @@ All notable changes to WireTAP will be documented in this file.
 
 ### Fixed
 
+- **The Bit Preview shows the bits a signal is decoded from.** In the Catalogue Editor it ignored byte and word order, so a big-endian signal that does not fill whole bytes was drawn on the wrong bits, and dragging gave it the wrong start bit. Both now follow the order in force, all four Modbus orders included. Check any big-endian signal you placed by dragging that does not fill whole bytes, as its start bit may be wrong.
 - **Changing a CAN frame's id keeps the frames that mirror it.** The frames that mirror or copy it still named the old id after the save, so they lost the signals they take from it. They now follow the new id. If you have changed the id of a mirrored frame before, validate the catalogue: a mirror left behind is now reported.
 - **Editing a Modbus signal no longer removes its range.** Saving a Modbus signal in the Catalogue Editor dropped the `min` and `max` the file gave it. Both are now kept. Put back any range that went missing from a Modbus signal you edited.
 - **A frame the Catalogue Editor will not save says why.** Pressing Add Frame or Save on a frame with a duplicate id or an out-of-range value did nothing, with no message. The reason now shows, as it does for signals and checksums.

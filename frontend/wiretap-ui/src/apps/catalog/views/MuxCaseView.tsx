@@ -6,7 +6,7 @@ import { Pencil, Trash2 } from "../../../components/icons";
 import { iconMd, flexRowGap2 } from "../../../styles/spacing";
 import { caption, labelSmallMuted, bgSurface, sectionHeaderText, hoverLight, emptyStateText } from "../../../styles";
 import ConfirmDeleteDialog from "../../../dialogs/ConfirmDeleteDialog";
-import BitPreview, { BitRange } from "../../../components/BitPreview";
+import BitPreview, { RangeIdentity } from "../../../components/BitPreview";
 import { useState } from "react";
 import { previewRanges, useFrameLayout } from "../hooks/useFrameLayout";
 import { signalRange } from "./signalRanges";
@@ -52,7 +52,7 @@ export default function MuxCaseView({
     () => (selectedNode.children || []).filter((child) => child.type !== "signal"),
     [selectedNode.children]
   );
-  const [colorForRange, setColorForRange] = useState<(range: BitRange) => string | undefined>(() => () => undefined);
+  const [colorForRange, setColorForRange] = useState<(range: RangeIdentity) => string | undefined>(() => () => undefined);
 
   const layout = useFrameLayout(selectedNode.path);
   const ranges = previewRanges(layout);

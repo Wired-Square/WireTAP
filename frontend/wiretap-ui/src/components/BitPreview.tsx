@@ -1,13 +1,20 @@
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '../hooks/useSettings';
+import type { PlacedField } from '../generated/PlacedField';
 import { flexRowGap2 } from '../styles/spacing';
 
-export interface BitRange {
+/** What a range is coloured by. */
+export interface RangeIdentity {
   name: string;
   start_bit: number;
   bit_length: number;
-  type?: 'signal' | 'mux' | 'current';
+  type?: 'signal' | 'mux';
+}
+
+export interface BitRange extends RangeIdentity {
+  /** The cells it is read from, as Rust finds them for its byte and word order. */
+  cells: number[];
 }
 
 // Base dimensions for bit squares (in pixels)
@@ -131,11 +138,11 @@ function calculateScaling(numBytes: number, maxHeight: number, containerWidth?: 
 interface BitPreviewProps {
   numBytes: number;
   ranges: BitRange[];
-  currentStartBit?: number;
-  currentBitLength?: number;
-  interactive?: boolean;
+  currentCells?: number[];
+  /** The field a drag between two cells makes; makes the cells draggable. */
+  fieldFromDrag?: (from: number, to: number) => Promise<PlacedField>;
   showLegend?: boolean;
-  onColorMapping?: (lookup: (range: BitRange) => string | undefined) => void;
+  onColorMapping?: (lookup: (range: RangeIdentity) => string | undefined) => void;
   onRangeSelect?: (startBit: number, bitLength: number) => void;
   /** Custom colour for available (zero) bits - hex colour string */
   binaryZeroColour?: string;
@@ -147,14 +154,15 @@ interface BitPreviewProps {
   bytesPerRowOverride?: number;
 }
 
-const rangeKey = (r: BitRange) => `${r.type || "signal"}|${r.name ?? ""}|${r.start_bit}|${r.bit_length}`;
+const NO_CELLS: number[] = [];
+
+const rangeKey = (r: RangeIdentity) => `${r.type || "signal"}|${r.name ?? ""}|${r.start_bit}|${r.bit_length}`;
 
 export default function BitPreview({
   numBytes,
   ranges,
-  currentStartBit = 0,
-  currentBitLength = 0,
-  interactive = false,
+  currentCells = NO_CELLS,
+  fieldFromDrag,
   showLegend = true,
   onColorMapping,
   onRangeSelect,
@@ -163,6 +171,7 @@ export default function BitPreview({
   compact = false,
   bytesPerRowOverride,
 }: BitPreviewProps) {
+  const interactive = fieldFromDrag !== undefined;
   const { t } = useTranslation('common');
   const { settings } = useSettings();
   // Use prop if provided, otherwise fall back to settings, then default
@@ -194,9 +203,10 @@ export default function BitPreview({
     return result;
   }, [numBytes, maxHeight, compact, bytesPerRowOverride, containerWidth]);
 
-  const [dragStart, setDragStart] = useState<number | null>(null);
-  const [dragEnd, setDragEnd] = useState<number | null>(null);
-  const [isMouseDown, setIsMouseDown] = useState(false);
+  const drag = useRef<{ from: number; field: Promise<PlacedField> } | null>(null);
+  const [dragCells, setDragCells] = useState(NO_CELLS);
+  const onRangeSelectRef = useRef(onRangeSelect);
+  onRangeSelectRef.current = onRangeSelect;
 
   // Keyed by content: callers rebuild `ranges` every render, and a new colour map
   // each time would loop through `onColorMapping` and the caller's state.
@@ -263,36 +273,26 @@ export default function BitPreview({
     }
   }, [colorByKey]);
 
-  const handleMouseDown = useCallback((bitIdx: number, event: React.MouseEvent) => {
-    if (!interactive) return;
-    event.preventDefault(); // Prevent text selection
-    setIsMouseDown(true);
-    setDragStart(bitIdx);
-    setDragEnd(bitIdx);
-  }, [interactive]);
+  const dragTo = (from: number, to: number) => {
+    if (!fieldFromDrag) return;
+    const field = fieldFromDrag(from, to);
+    drag.current = { from, field };
+    field.then(
+      ({ cells }) => {
+        if (drag.current?.field === field) setDragCells(cells);
+      },
+      () => {},
+    );
+  };
 
-  const handleMouseEnter = useCallback((bitIdx: number) => {
-    if (!interactive || !isMouseDown) return;
-    setDragEnd(bitIdx);
-  }, [interactive, isMouseDown]);
-
-  const handleMouseUp = useCallback(() => {
-    if (!interactive || !isMouseDown || dragStart === null || dragEnd === null) return;
-
-    setIsMouseDown(false);
-
-    // Calculate start bit and length from drag
-    const start = Math.min(dragStart, dragEnd);
-    const end = Math.max(dragStart, dragEnd);
-    const length = end - start + 1;
-
-    if (onRangeSelect) {
-      onRangeSelect(start, length);
-    }
-
-    setDragStart(null);
-    setDragEnd(null);
-  }, [interactive, isMouseDown, dragStart, dragEnd, onRangeSelect]);
+  const endDrag = async () => {
+    const ended = drag.current;
+    if (!ended) return;
+    drag.current = null;
+    const field = await ended.field.catch(() => null);
+    if (field) onRangeSelectRef.current?.(field.startBit, field.bitLength);
+    if (!drag.current) setDragCells(NO_CELLS);
+  };
 
   // Group bytes into rows based on bytesPerRow
   const byteRows = useMemo(() => {
@@ -307,35 +307,14 @@ export default function BitPreview({
     return rows;
   }, [numBytes, scaling.bytesPerRow]);
 
-  const hasOverlap = useMemo(() => {
-    // Check overlaps between ranges
-    for (let i = 0; i < ranges.length; i++) {
-      const a = ranges[i];
-      const aStart = a.start_bit;
-      const aEnd = a.start_bit + a.bit_length;
-      for (let j = i + 1; j < ranges.length; j++) {
-        const b = ranges[j];
-        const bStart = b.start_bit;
-        const bEnd = b.start_bit + b.bit_length;
-        if (Math.max(aStart, bStart) < Math.min(aEnd, bEnd)) {
-          return true;
-        }
-      }
-    }
-    // Also consider overlap between current selection and any range
-    if (currentBitLength > 0) {
-      const curStart = currentStartBit;
-      const curEnd = currentStartBit + currentBitLength;
-      for (const r of ranges) {
-        const rStart = r.start_bit;
-        const rEnd = r.start_bit + r.bit_length;
-        if (Math.max(curStart, rStart) < Math.min(curEnd, rEnd)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }, [ranges, currentStartBit, currentBitLength]);
+  const claims = new Map<number, BitRange[]>();
+  for (const range of ranges) {
+    for (const cell of range.cells) claims.set(cell, [...(claims.get(cell) ?? []), range]);
+  }
+  const current = new Set(currentCells);
+  const dragged = new Set(dragCells);
+  const isOverlapped = (cell: number) => (claims.get(cell)?.length ?? 0) + (current.has(cell) ? 1 : 0) > 1;
+  const hasOverlap = [...claims.keys()].some(isOverlapped);
 
   // Helper to render a single byte
   const renderByte = (byteIdx: number) => {
@@ -356,40 +335,11 @@ export default function BitPreview({
             // Bits are displayed high to low (left to right), so reverse the index
             const bitIdx = endBit - 1 - bitInByte;
 
-            // Check if this bit is in drag selection
-            const isDragSelected = dragStart !== null && dragEnd !== null &&
-              bitIdx >= Math.min(dragStart, dragEnd) &&
-              bitIdx <= Math.max(dragStart, dragEnd);
-
-            // Find which range occupies this bit
-            let rangeAtBit: BitRange | undefined;
-            let rangeType: 'current' | 'mux' | 'signal' | 'available' = 'available';
-
-            // Check current range first
-            if (bitIdx >= currentStartBit && bitIdx < currentStartBit + currentBitLength) {
-              rangeType = 'current';
-            } else {
-              // Check other ranges
-              rangeAtBit = ranges.find(r => {
-                const start = r.start_bit;
-                const end = start + r.bit_length;
-                return bitIdx >= start && bitIdx < end;
-              });
-
-              if (rangeAtBit) {
-                rangeType = rangeAtBit.type || 'signal';
-              }
-            }
-
-            // Check for overlap (multiple ranges claiming the same bit)
-            const overlappingRanges = ranges.filter(r => {
-              const start = r.start_bit;
-              const end = start + r.bit_length;
-              return bitIdx >= start && bitIdx < end;
-            });
-
-            const currentOverlaps = bitIdx >= currentStartBit && bitIdx < currentStartBit + currentBitLength;
-            const isOverlap = (currentOverlaps && overlappingRanges.length > 0) || overlappingRanges.length > 1;
+            const isDragSelected = dragged.has(bitIdx);
+            const isCurrent = current.has(bitIdx);
+            const overlappingRanges = claims.get(bitIdx) ?? [];
+            const rangeAtBit = isCurrent ? undefined : overlappingRanges[0];
+            const isOverlap = isOverlapped(bitIdx);
 
             const rangeColorClass = rangeAtBit ? colorByKey.get(rangeKey(rangeAtBit)) : undefined;
 
@@ -405,7 +355,7 @@ export default function BitPreview({
               ? 'bg-warning-text'
               : isOverlap
               ? 'bg-danger-text'
-              : rangeType === 'current'
+              : isCurrent
               ? 'bg-success-text'
               : rangeColorClass
               ? rangeColorClass
@@ -417,14 +367,14 @@ export default function BitPreview({
               ? t('bitPreview.tooltipSelecting', { bit: bitIdx })
               : isOverlap
               ? t('bitPreview.tooltipOverlap', { names: overlappingNames.join(", ") })
-              : rangeType === 'current'
+              : isCurrent
               ? t('bitPreview.tooltipCurrent', { bit: bitIdx })
               : rangeAtBit
               ? t('bitPreview.tooltipNamed', { bit: bitIdx, name: rangeAtBit.name || t('bitPreview.signalShort') })
               : t('bitPreview.tooltipAvailable', { bit: bitIdx });
 
             // Only apply custom style for available bits (when no other styling applies)
-            const useCustomStyle = availableStyle && !isDragSelected && !isOverlap && rangeType !== 'current' && !rangeColorClass;
+            const useCustomStyle = availableStyle && !isDragSelected && !isOverlap && !isCurrent && !rangeColorClass;
 
             // Show bit number only for larger sizes
             const showBitNumber = scaling.bitWidth >= 24;
@@ -441,8 +391,11 @@ export default function BitPreview({
                   ...(useCustomStyle ? availableStyle : {}),
                 }}
                 title={tooltip}
-                onMouseDown={(e) => handleMouseDown(bitIdx, e)}
-                onMouseEnter={() => handleMouseEnter(bitIdx)}
+                onMouseDown={(e) => {
+                  if (interactive) e.preventDefault();
+                  dragTo(bitIdx, bitIdx);
+                }}
+                onMouseEnter={() => drag.current && dragTo(drag.current.from, bitIdx)}
               >
                 {showBitNumber && (
                   <span className="font-medium text-white" style={{ fontSize: `${scaling.fontSize}px` }}>
@@ -471,12 +424,8 @@ export default function BitPreview({
       ref={containerRef}
       className="select-none overflow-hidden"
       style={{ display: 'flex', flexDirection: 'column', gap: `${scaling.gap}px` }}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={() => {
-        if (isMouseDown) {
-          handleMouseUp();
-        }
-      }}
+      onMouseUp={endDrag}
+      onMouseLeave={endDrag}
     >
       {byteRows.map((bytesInRow, rowIdx) => (
         <div

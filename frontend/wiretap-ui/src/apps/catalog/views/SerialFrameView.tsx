@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Pencil, Settings, Trash2 } from "../../../components/icons";
 import { iconMd, iconXs } from "../../../styles/spacing";
 import { caption, labelSmall, labelSmallMuted, monoBody, bgSurface, hoverLight, emptyStateText } from "../../../styles";
-import BitPreview, { BitRange } from "../../../components/BitPreview";
+import BitPreview, { RangeIdentity } from "../../../components/BitPreview";
 import type { TomlNode } from "../types";
 import type { Signal } from "../../../types/catalogModel";
 import { useCatalogEditorStore } from "../../../stores/catalogEditorStore";
@@ -59,7 +59,7 @@ export default function SerialFrameView({
     [frame.signals]
   );
 
-  const [colorForRange, setColorForRange] = useState<(range: BitRange) => string | undefined>(() => () => undefined);
+  const [colorForRange, setColorForRange] = useState<(range: RangeIdentity) => string | undefined>(() => () => undefined);
   const signalColor = useCallback((signal: Signal) => colorForRange(signalRange(signal)), [colorForRange]);
   const muxLegendColor = useMemo(
     () => (mux ? colorForRange(selectorRange(mux)) : undefined),
@@ -224,9 +224,6 @@ export default function SerialFrameView({
               <BitPreview
                 numBytes={layout.byteLength || 8}
                 ranges={ranges}
-                currentStartBit={0}
-                currentBitLength={0}
-                interactive={false}
                 showLegend={false}
                 onColorMapping={(lookup) => setColorForRange(() => lookup)}
               />
