@@ -57,7 +57,7 @@ pub use recorded::{BackendApiConfig, BackendApiSource, BackendApiSourceOptions};
 pub use bus_mapping::BusMapping;
 pub use gvret::{probe_gvret_tcp, GvretDeviceInfo};
 pub use modbus_tcp::{
-    build_polls_from_catalog, build_polls_from_ranges, modbus_endpoint,
+    build_polls_from_catalog, build_polls_from_ranges, modbus_endpoint, polls_outdated,
     ModbusRange, ModbusRangeSpec,
     PollGroup, RegisterType,
     ModbusScanConfig, ScanCompletePayload, UnitIdScanConfig,

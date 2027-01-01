@@ -23,6 +23,7 @@ All notable changes to WireTAP will be documented in this file.
 - **DBC export refuses a signal with swapped words.** A DBC cannot describe a CAN signal over 16 bits whose `word_order` is `little`, so the export now names the signal instead of writing it wrongly. Re-export any DBC you made from a catalogue with such a signal.
 - **FrameLink devices need protocol 5 firmware.** WireTAP now speaks version 5 of the FrameLink protocol only, so a device on older firmware refuses its requests. Update the device from its Firmware tab, which works with either version, or stay on WireTAP 0.17 until you can. Saved FrameLink devices are converted when settings load and need no re-probe; an older WireTAP will show the converted interfaces as the wrong type.
 - **The firmware log says when an update could not be fully checked.** It now notes a device that took an image without confirming it matches its hash, and one whose buffer sizes could not be read, where the upload may be slower.
+- **A Modbus session says when its catalogue has moved on.** Changing which registers a catalogue reads, or how often, does not disturb a session already running on it. The Decoder and the Dashboard now say that the session still reads the old registers, with a **Reopen Session** button; the Decoder used to reconnect by itself. Changing the catalogue back clears the notice, and a session opened on a register range is not affected.
 
 ### Fixed
 

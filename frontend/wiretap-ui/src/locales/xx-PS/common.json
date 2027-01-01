@@ -35,6 +35,10 @@
   "catalogueFile": {
     "error": "⟦The catalogue file has an error, so the change was not loaded⟧"
   },
+  "oldReads": {
+    "message": "⟦This session still reads the old registers⟧",
+    "reopen": "⟦Reopen Session⟧"
+  },
   "errors": {
     "generic": "⟦Something went wrong⟧",
     "loadFailed": "⟦Failed to load⟧",

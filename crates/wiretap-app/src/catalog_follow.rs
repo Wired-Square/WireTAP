@@ -11,11 +11,18 @@ use serde::Serialize;
 use wslib_error::Chain;
 use wslib_wiretap_catalogue::Catalogue;
 
+use crate::io::{build_polls_from_catalog, PollGroup};
 use crate::ws::dispatch::{replace_catalog, send_catalog_changed};
+
+struct Known {
+    contents: Arc<[u8]>,
+    /// The last contents that parsed.
+    good: Arc<[u8]>,
+}
 
 /// Each catalogue file as last read. A deleted one stays, so that putting it back
 /// unchanged is no change.
-static KNOWN: Lazy<Mutex<HashMap<PathBuf, Vec<u8>>>> = Lazy::new(|| Mutex::new(HashMap::new()));
+static KNOWN: Lazy<Mutex<HashMap<PathBuf, Known>>> = Lazy::new(|| Mutex::new(HashMap::new()));
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -41,20 +48,32 @@ pub fn file_error(path: &Path) -> Option<String> {
     parse(&std::fs::read(path).ok()?).err()
 }
 
+/// The Modbus reads the file's last good contents ask for.
+pub fn polls(path: &Path) -> Vec<PollGroup> {
+    let good = KNOWN.lock().unwrap_or_else(PoisonError::into_inner).get(path).map(|known| known.good.clone());
+    let polls = good.and_then(|good| build_polls_from_catalog(std::str::from_utf8(&good).ok()?).ok());
+    polls.unwrap_or_default()
+}
+
 /// Read under the lock and told under it, so that two callers racing over one save
 /// cannot put the older contents back.
 fn follow(path: &Path, saved: bool, tell: impl FnOnce(&CatalogChanged)) {
     let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
     let Ok(contents) = std::fs::read(path) else { return };
-    let changed = known.get(path).map_or(saved, |last| *last != contents);
+    let contents: Arc<[u8]> = contents.into();
+    let mut good = contents.clone();
+    let last = known.get(path);
+    let changed = last.map_or(saved, |last| last.contents != contents);
     if changed {
         let parsed = parse(&contents);
-        if let Ok(catalogue) = &parsed {
-            replace_catalog(path, catalogue);
+        match (&parsed, last) {
+            (Ok(catalogue), _) => replace_catalog(path, catalogue),
+            (Err(_), Some(last)) => good = last.good.clone(),
+            (Err(_), None) => {}
         }
         tell(&CatalogChanged { path: path.to_string_lossy().into_owned(), error: parsed.err() });
     }
-    known.insert(path.to_path_buf(), contents);
+    known.insert(path.to_path_buf(), Known { contents, good });
 }
 
 fn parse(contents: &[u8]) -> Result<Arc<Catalogue>, String> {
@@ -203,5 +222,19 @@ mod tests {
         assert_eq!(file.told(true), Some(None));
         assert_eq!(signal_of("follow_outside"), "Amps");
         detach_catalog("follow_outside");
+    }
+
+    #[test]
+    fn a_files_reads_are_its_last_good_ones() {
+        let reads = |register: u16| format!("[meta]\nname = \"m\"\n\n[frame.modbus.r]\nregister_number = {register}\nlength = 1\n");
+        let starts = |file: &Seen| polls(&file.path()).iter().map(|p| p.frame_id).collect::<Vec<_>>();
+        let file = Seen::new("reads");
+        assert_eq!(starts(&file), [0; 0]);
+
+        for (text, expected) in [(reads(10), 10), (BROKEN.to_string(), 10), ("[still".to_string(), 10), (reads(20), 20)] {
+            file.write(&text);
+            file.rescan();
+            assert_eq!(starts(&file), [expected]);
+        }
     }
 }

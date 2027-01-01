@@ -24,6 +24,7 @@ import DashboardTopBar from "./views/DashboardTopBar";
 import DashboardGrid from "./views/DashboardGrid";
 import CodeView from "../../components/CodeView";
 import CatalogErrorNotice from "../../components/CatalogErrorNotice";
+import OldReadsNotice from "../../components/OldReadsNotice";
 import CatalogPickerDialog from "../../dialogs/catalog-picker";
 import IoSourcePickerDialog from "../../dialogs/IoSourcePickerDialog";
 import SignalPickerDialog from "./dialogs/SignalPickerDialog";
@@ -233,6 +234,7 @@ function DashboardInner() {
     stopWatch,
     handleDestroy,
     selectProfile,
+    watchSource,
   } = manager;
 
   const { sessionId, state: readerState } = session;
@@ -447,6 +449,12 @@ function DashboardInner() {
             onOpenHypothesisExplorer={() => dialogs.hypothesisExplorer.open()}
           />
           <CatalogErrorNotice error={catalogError} />
+          <OldReadsNotice
+            sessionId={sessionId}
+            catalogPath={catalogPath}
+            profileIds={multiBusProfiles.length > 0 ? multiBusProfiles : sourceProfileId ? [sourceProfileId] : []}
+            watchSource={watchSource}
+          />
         </>
       }
     >

@@ -88,7 +88,57 @@ pub fn build_polls_from_catalog(catalog_toml: &str) -> Result<Vec<PollGroup>, St
         // Catalogue signals are bit offsets into the whole block.
         .map(|item| {
             let frame_id = item.tag;
-            PollGroup::from_item(item, frame_id, PollEmitMode::Block)
+            PollGroup { from_catalogue: true, ..PollGroup::from_item(item, frame_id, PollEmitMode::Block) }
         })
         .collect())
+}
+
+/// Whether a catalogue's `opened` polls are no longer what it reads `now`. A register
+/// range's never are, nor are any while the catalogue reads nothing to reopen on.
+pub fn polls_outdated(opened: &[PollGroup], now: &[PollGroup]) -> bool {
+    let same = opened.len() == now.len() && opened.iter().all(|poll| now.contains(poll));
+    opened.iter().any(|poll| poll.from_catalogue) && !now.is_empty() && !same
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ONE_READ: &str = "[meta]\nname = \"m\"\n\n[frame.modbus.volts]\nregister_number = 10\nlength = 2\n";
+
+    fn polls(toml: &str) -> Vec<PollGroup> {
+        build_polls_from_catalog(toml).unwrap()
+    }
+
+    #[test]
+    fn polls_are_outdated_by_a_changed_read_until_it_is_changed_back() {
+        let opened = polls(ONE_READ);
+        assert_eq!(opened.len(), 1);
+        let moved = polls(&ONE_READ.replace("10", "20"));
+        let added = polls(&format!("{ONE_READ}\n[frame.modbus.amps]\nregister_number = 30\nlength = 1\n"));
+        assert!(polls_outdated(&opened, &moved));
+        assert!(polls_outdated(&opened, &added));
+        assert!(polls_outdated(&added, &opened));
+        assert!(!polls_outdated(&opened, &polls(ONE_READ)));
+        assert!(!polls_outdated(&opened, &[]), "a catalogue that reads nothing has nothing to reopen on");
+    }
+
+    #[test]
+    fn a_register_ranges_polls_are_never_outdated() {
+        let spec = ModbusRangeSpec {
+            ranges: vec![ModbusRange { start: 0, end: 9, register_type: RegisterType::Holding, interval_ms: None, device_address: None }],
+            emit_mode: PollEmitMode::Block,
+            ..Default::default()
+        };
+        let opened = build_polls_from_ranges(&spec).unwrap();
+        assert!(!polls_outdated(&opened, &polls(ONE_READ)));
+    }
+
+    #[test]
+    fn a_catalogues_polls_are_still_known_as_its_own_after_the_app_hands_them_back() {
+        let opened = polls(ONE_READ);
+        let handed_back: Vec<PollGroup> = serde_json::from_str(&serde_json::to_string(&opened).unwrap()).unwrap();
+        assert_eq!(handed_back, opened);
+        assert!(handed_back[0].from_catalogue);
+    }
 }

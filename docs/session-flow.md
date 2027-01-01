@@ -1643,8 +1643,9 @@ resolved catalogue by `catalogParser.ts`; the single source of truth shared with
 the MCP/headless open flow) — *before* the watch, via an awaited `onBeforeStart` in
 the IO picker that pre-loads the catalogue so the session is created **with** polls in
 a single connection (rather than starting pollless and reconnecting, which broke
-single-connection devices). A catalogue change mid-stream reinitialises the same
-session id with the new polls.
+single-connection devices). Swapping the catalogue mid-stream reinitialises the same
+session id with the new polls; an edit to the same one does not (see
+[§ A saved file reaches every app using it](#a-saved-file-reaches-every-app-using-it)).
 
 **One-step decoder from the Data Source picker.** The picker
 ([IoSourcePickerDialog.tsx](../frontend/wiretap-ui/src/dialogs/IoSourcePickerDialog.tsx)) has a Decoder
@@ -1747,6 +1748,13 @@ they load a file. A reload re-attaches through `catalog.attach`, which sends tha
 own backlog, and a `DecodedBacklog` replaces the Decoder's rows, so a renamed signal does not
 linger. It asks `catalog.fileError` on mount and on reconnect, as a push may have been
 missed. Nothing on this path refreshes the list or writes a file: that would loop.
+
+**A Modbus session keeps the reads it was opened with.** A poll group built from a
+catalogue says so (`from_catalogue`), and the roster's `reads_outdated` compares a running
+session's groups with the ones its catalogue's last good contents give. The roster is read
+again on `CatalogChanged`. `OldReadsNotice` then offers to reopen the session under its own
+id; `useModbusPolling` reconnects by itself only for a swap to another catalogue. A session
+on a register range never qualifies.
 
 ### Dispatch path
 

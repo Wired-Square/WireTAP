@@ -36,6 +36,7 @@ import SpeedPickerDialog from "../../dialogs/SpeedPickerDialog";
 import CatalogPickerDialog from "../../dialogs/catalog-picker";
 import FlashNotification from "../../components/FlashNotification";
 import CatalogErrorNotice from "../../components/CatalogErrorNotice";
+import OldReadsNotice from "../../components/OldReadsNotice";
 import EventDialog from "../../dialogs/EventDialog";
 import SaveSelectionSetDialog from "../../dialogs/SaveSelectionSetDialog";
 import FilterDialog from "./dialogs/FilterDialog";
@@ -138,6 +139,7 @@ function DecoderInner() {
   const protocol = useDecoderStore((state) => state.protocol);
   const pollGroups = useDecoderStore((state) => state.pollGroups);
   const modbusPollsJson = useDecoderStore((state) => state.modbusPollsJson);
+  const modbusPollsPath = useDecoderStore((state) => state.modbusPollsPath);
   const isModbus = protocol === 'modbus';
   const viewMode = useDecoderStore((state) => state.viewMode);
   const hideUnseen = useDecoderStore((state) => state.hideUnseen);
@@ -827,6 +829,7 @@ function DecoderInner() {
     ioProfiles,
     sourceProfileId,
     pollsJson: modbusPollsJson ?? null,
+    pollsPath: modbusPollsPath,
     playbackSpeed,
     watchSource,
   });
@@ -941,6 +944,12 @@ function DecoderInner() {
             frameIdFilter={frameIdFilter}
           />
           <CatalogErrorNotice error={catalogError} />
+          <OldReadsNotice
+            sessionId={sessionId}
+            catalogPath={catalogPath}
+            profileIds={ioProfiles.length > 0 ? ioProfiles : sourceProfileId ? [sourceProfileId] : []}
+            watchSource={watchSource}
+          />
         </>
       }
     >

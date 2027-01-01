@@ -34,6 +34,8 @@ export interface UseModbusPollingOptions {
   sourceProfileId: string | null;
   /** Serialised poll groups, or null when there are none to apply. */
   pollsJson: string | null;
+  /** The catalogue the poll groups came from. */
+  pollsPath: string | null;
   playbackSpeed: PlaybackSpeed;
   watchSource: (
     profileIds: string[],
@@ -67,6 +69,7 @@ export function useModbusPolling({
   ioProfiles,
   sourceProfileId,
   pollsJson,
+  pollsPath,
   playbackSpeed,
   watchSource,
 }: UseModbusPollingOptions): UseModbusPollingApi {
@@ -138,19 +141,19 @@ export function useModbusPolling({
     }
   }, [resolveProfileIds, watchSource, sessionId]);
 
-  // Reconnect when the poll set changes mid-stream (a catalogue swap, or a new
-  // discovery range). Only while streaming — otherwise the next start picks the
-  // new polls up anyway.
-  const prevPollsJsonRef = useRef(pollsJson);
+  // Reconnect when a catalogue swap changes the poll set mid-stream. Only while
+  // streaming — otherwise the next start picks the new polls up anyway. An edit to
+  // the same catalogue leaves the session alone, and `OldReadsNotice` offers it.
+  const prevPollsRef = useRef({ pollsJson, pollsPath });
   useEffect(() => {
-    const prev = prevPollsJsonRef.current;
-    prevPollsJsonRef.current = pollsJson;
+    const prev = prevPollsRef.current;
+    prevPollsRef.current = { pollsJson, pollsPath };
     if (!isStreaming || !pollsApplyToSession) return;
-    if (pollsJson && pollsJson !== prev) {
+    if (pollsJson && pollsJson !== prev.pollsJson && pollsPath !== prev.pollsPath) {
       tlog.debug("[useModbusPolling] Poll groups changed while streaming; reconnecting");
       reconnectWithPolls();
     }
-  }, [pollsJson, isStreaming, pollsApplyToSession, reconnectWithPolls]);
+  }, [pollsJson, pollsPath, isStreaming, pollsApplyToSession, reconnectWithPolls]);
 
   const pollGroups = useMemo<ModbusPollGroup[]>(() => {
     if (!pollsJson) return [];

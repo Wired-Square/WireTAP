@@ -278,6 +278,8 @@ interface DecoderState {
   pollGroups: ModbusPollGroup[];
   /** JSON-serialised poll groups for watchSource; null when no modbus polls. */
   modbusPollsJson: string | null;
+  /** The catalogue `modbusPollsJson` was built from. */
+  modbusPollsPath: string | null;
 
   // Decoding state (actual data lives in module-level mutables — see getters above)
   /** Version counter for decoded data — bumped on every decode batch.
@@ -389,6 +391,7 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
   mirrorValidation: new Map(),
   pollGroups: [],
   modbusPollsJson: null,
+  modbusPollsPath: null,
   decodedVersion: 0,
   ioProfile: null,
   showRawBytes: false,
@@ -491,6 +494,7 @@ export const useDecoderStore = create<DecoderState>((set, get) => ({
         mirrorValidation: new Map(),
         pollGroups,
         modbusPollsJson,
+        modbusPollsPath: path,
       });
     } catch (e) {
       tlog.info(`[decoderStore] Failed to load catalog: ${e}`);

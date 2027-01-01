@@ -170,6 +170,8 @@ export interface Session {
   sourceType?: string;
   /** Profile IDs in this session whose polling is paused (Rust-authoritative). */
   pausedSourceProfileIds: string[];
+  /** Running on Modbus reads its catalogue has since changed (Rust-authoritative). */
+  readsOutdated?: boolean;
   /** Buses in trouble (Rust-authoritative); a bus not listed is active or unknown. */
   busStatuses: BusStatus[];
   /** Each frame identity in the session's capture and its rollup, by frame key (Rust-authoritative). */

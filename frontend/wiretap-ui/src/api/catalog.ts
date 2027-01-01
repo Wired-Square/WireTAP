@@ -216,6 +216,8 @@ export interface ModbusPollGroup {
    * default to `per_register` so change analysis works per register.
    */
   emit_mode?: "block" | "per_register";
+  /** Built from a catalogue rather than a register range. */
+  from_catalogue?: boolean;
 }
 
 /**

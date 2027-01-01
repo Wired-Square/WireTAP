@@ -76,6 +76,7 @@ export function reconcileKnownSessions(
         JSON.stringify(existing.busStatuses) !== JSON.stringify(info.bus_statuses) ||
         existing.originProfileIds.join() !== origin.join() ||
         existing.sourceKind !== info.source_kind ||
+        (existing.readsOutdated ?? false) !== (info.reads_outdated ?? false) ||
         existing.mode !== info.mode ||
         // `catalogPath` is normalised to null when the roster omits it, so
         // normalise the existing side too — an absent (undefined) path must not
@@ -92,6 +93,7 @@ export function reconcileKnownSessions(
           catalogPath,
           sourceType: info.source_type,
           pausedSourceProfileIds: paused,
+          readsOutdated: info.reads_outdated,
           busStatuses: info.bus_statuses,
           originProfileIds: origin,
           sourceKind: info.source_kind,
@@ -132,6 +134,7 @@ export function reconcileKnownSessions(
       bytesCaptureId: null,
       sourceType: info.source_type,
       pausedSourceProfileIds: info.paused_source_profile_ids,
+      readsOutdated: info.reads_outdated,
       busStatuses: info.bus_statuses,
       originProfileIds: info.origin_profile_ids,
       sourceKind: info.source_kind,
