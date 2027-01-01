@@ -161,8 +161,6 @@ export interface UseIOSessionResult {
   seekByFrame: (frameIndex: number) => Promise<void>;
   /** Reopen `sessionId` from `profileId`, tearing it down first when this hook is its only subscriber */
   reinitialize: (sessionId: string, profileId: string, options?: CreateSessionOptions) => Promise<void>;
-  /** Switch to capture replay mode (after stream ends with capture data) */
-  switchToCaptureReplay: (speed?: number) => Promise<void>;
   /** Join a session, or open it from `sourceId` when nothing is under its id; a null id opens the source's own session. Resolves to the session joined, or null when refused */
   rejoin: (sessionId: string | null, sourceId?: string) => Promise<string | null>;
   /** Transmit a CAN frame (only if capabilities.traits.tx_frames is true) */
@@ -220,7 +218,6 @@ export function useIOSession(
   const setSessionTimeRange = useSessionStore((s) => s.setSessionTimeRange);
   const seekSession = useSessionStore((s) => s.seekSession);
   const seekSessionByFrame = useSessionStore((s) => s.seekSessionByFrame);
-  const switchToCapture = useSessionStore((s) => s.switchToCapture);
   const reinitializeSession = useSessionStore((s) => s.reinitializeSession);
   const registerCallbacks = useSessionStore((s) => s.registerCallbacks);
   const clearCallbacks = useSessionStore((s) => s.clearCallbacks);
@@ -523,18 +520,6 @@ export function useIOSession(
     [appName, reinitializeSession, registerCallbacks, clearCallbacks, leaveSession, forwarding]
   );
 
-  const switchToCaptureReplay = useCallback(
-    async (speed?: number) => {
-      if (!effectiveSessionId) return;
-      try {
-        await switchToCapture(effectiveSessionId, speed);
-      } catch (e) {
-        callbacksRef.current.onError?.(messageOf(e));
-      }
-    },
-    [effectiveSessionId, switchToCapture]
-  );
-
   const rejoin = useCallback(async (targetSessionId: string | null, sourceId?: string) => {
     try {
       const { id } = await openSession(targetSessionId, sourceId ?? effectiveProfileName, subscriberIdRef.current, appName, { sourceId });
@@ -609,7 +594,6 @@ export function useIOSession(
     seek,
     seekByFrame,
     reinitialize,
-    switchToCaptureReplay,
     rejoin,
     transmitFrame,
   };

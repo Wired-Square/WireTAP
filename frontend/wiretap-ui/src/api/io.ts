@@ -500,21 +500,6 @@ export async function stepCaptureFrame(
 }
 
 /**
- * Transition an existing session to use a capture for replay.
- * This is used after a streaming source (GVRET, the WireTAP backend) ends to replay captured frames.
- * @param sessionId The session ID
- * @param captureId The capture ID to register as session source
- * @param speed Initial playback speed (default: 1.0)
- */
-export async function transitionToCaptureSource(
-  sessionId: string,
-  captureId: string,
-  speed?: number,
-): Promise<IOCapabilities> {
-  return invoke("transition_to_capture_source", { session_id: sessionId, capture_id: captureId, speed });
-}
-
-/**
  * Switch a session to capture replay mode without destroying it.
  * This swaps the session's source to a CaptureSource that reads from the session's
  * owned capture. All subscribers stay connected and can replay the captured data.
@@ -533,9 +518,10 @@ export async function switchSessionToCaptureReplay(
  * Stop a session and switch it to capture replay. Rust picks the path from the
  * source's temporal mode (realtime → stop-and-switch w/ suspend fallback;
  * recorded → suspend + switch), so callers don't branch.
+ * @param speed Initial playback speed (default: 1.0)
  */
-export async function sessionStopToCapture(sessionId: string): Promise<void> {
-  return invoke("session_stop_to_capture", { session_id: sessionId });
+export async function sessionStopToCapture(sessionId: string, speed?: number): Promise<void> {
+  return invoke("session_stop_to_capture", { session_id: sessionId, speed });
 }
 
 /**

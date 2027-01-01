@@ -3,6 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use tokio::sync::Notify;
 
+use super::lifecycle::SourceLifecycle;
 use super::{IOCapabilities, IOSource, IOState, TransmitPayload, TransmitResult};
 
 /// Holds a source inside `start` or `stop` until the test lets it go.
@@ -33,6 +34,7 @@ type OnTransmit = Box<dyn Fn(&str, &TransmitPayload) -> Result<TransmitResult, S
 pub(crate) struct TestSource {
     session_id: String,
     state: IOState,
+    lifecycle: SourceLifecycle,
     start_gate: Option<Arc<Gate>>,
     stop_gate: Option<Arc<Gate>>,
     on_transmit: Option<OnTransmit>,
@@ -43,10 +45,17 @@ impl TestSource {
         Self {
             session_id: session_id.into(),
             state: IOState::Stopped,
+            lifecycle: SourceLifecycle::new(),
             start_gate: None,
             stop_gate: None,
             on_transmit: None,
         }
+    }
+
+    /// Stops by itself once a guard taken from `lifecycle` is dropped.
+    pub(crate) fn ending_with(mut self, lifecycle: &SourceLifecycle) -> Self {
+        self.lifecycle = lifecycle.clone();
+        self
     }
 
     pub(crate) fn slow_start(mut self, gate: &Arc<Gate>) -> Self {
@@ -127,7 +136,7 @@ impl IOSource for TestSource {
     }
 
     fn state(&self) -> IOState {
-        self.state.clone()
+        self.lifecycle.state_or(&self.state)
     }
 
     fn session_id(&self) -> &str {

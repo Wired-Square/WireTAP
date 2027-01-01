@@ -25,7 +25,7 @@ import { tlog } from "../../api/settings";
 import { useCatalogList } from "../../hooks/useCatalogList";
 import { UI_UPDATE_INTERVAL_MS, REALTIME_CLOCK_INTERVAL_MS } from "../../constants";
 import type { StreamEndedInfo, PlaybackPosition } from '../../api/io';
-import { setFraming } from '../../api/io';
+import { sessionStopToCapture, setFraming } from '../../api/io';
 import AppLayout from "../../components/AppLayout";
 import DecoderTopBar from "./views/DecoderTopBar";
 import DecoderFramesView from "./views/DecoderFramesView";
@@ -456,7 +456,6 @@ function DecoderInner() {
     setTimeRange,
     seek,
     seekByFrame,
-    switchToCaptureReplay,
   } = session;
 
   // Merged buffer metadata using session values for cross-app timeline sync
@@ -717,12 +716,12 @@ function DecoderInner() {
 
   // Effect to handle auto-transition to buffer replay after stream ends
   useEffect(() => {
-    if (pendingCaptureTransition && !isDecoding) {
+    if (pendingCaptureTransition && !isDecoding && sessionId) {
       setPendingCaptureTransition(false);
       // Transition to buffer replay mode
-      switchToCaptureReplay(playbackSpeed).then(async () => {
+      sessionStopToCapture(sessionId, playbackSpeed).then(async () => {
         // Refresh buffer metadata after transition
-        const sess = useSessionStore.getState().sessions[sessionId!];
+        const sess = useSessionStore.getState().sessions[sessionId];
         const bid = sess?.capture?.id;
         const meta = bid ? await getCaptureMetadata(bid) : null;
         setCaptureMetadata(meta);
@@ -733,7 +732,7 @@ function DecoderInner() {
         setCurrentFrameIndex(0);
       }).catch((e) => console.error("Failed to switch to buffer replay:", e));
     }
-  }, [pendingCaptureTransition, isDecoding, switchToCaptureReplay, playbackSpeed, updateCurrentTime, setCurrentFrameIndex]);
+  }, [pendingCaptureTransition, isDecoding, sessionId, playbackSpeed, updateCurrentTime, setCurrentFrameIndex]);
 
   // Flush what is pending when decoding stops so nothing is lost
   useEffect(() => {

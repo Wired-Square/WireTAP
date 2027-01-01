@@ -77,8 +77,12 @@ pub async fn rebuild_live_reader(session_id: &str, profiles: ProfileLoader) -> R
 
 #[cfg(test)]
 mod tests {
+    use super::super::get_session_profile_ids;
     use super::*;
+    use crate::capture_store::{self, CaptureKind};
+    use crate::io::lifecycle::SourceLifecycle;
     use crate::io::test_source::TestSource;
+    use crate::io::{current_session_of_app, FrameMessage, IOState, StreamEndReason};
     use crate::settings::{AppSettings, IOProfile, SettingsSource};
     use std::sync::Arc;
 
@@ -205,5 +209,87 @@ mod tests {
 
         assert!(resumed.is_ok(), "{resumed:?}");
         assert_eq!(held, ["live-stored"]);
+    }
+
+    /// A device session two apps are on, whose device has gone away after one frame.
+    async fn ended_by_itself(session_id: &str, device: &IOProfile) -> String {
+        crate::capture_db::use_in_memory_database();
+        let config = create_source_config_from_profile(device, None, SerialOverrides::default()).unwrap();
+        let run = SourceLifecycle::new();
+        let source = Box::new(TestSource::new(session_id).ending_with(&run));
+        super::super::register_session_profile(session_id, &device.id);
+        crate::io::create_session(session_id.into(), source, None, None, None, vec![config]).await;
+        for app in apps(session_id) {
+            crate::io::register_subscriber_from(None, session_id, &app, None).await.unwrap();
+        }
+        crate::io::start_session(session_id).await.unwrap();
+        let capture = capture_store::create_session_capture(session_id, CaptureKind::Frames, session_id.into());
+        let frame = FrameMessage { protocol: "can".into(), timestamp_us: 1, ..Default::default() };
+        capture_store::append_frames_to_session(session_id, vec![frame]).await;
+        drop(run.guard(IOState::Stopped));
+        crate::io::emit_stream_ended(session_id, StreamEndReason::Complete, "test");
+        capture
+    }
+
+    fn apps(session_id: &str) -> [String; 2] {
+        ["decoder", "dashboard"].map(|app| format!("{session_id}-{app}"))
+    }
+
+    fn apps_on(session_id: &str) -> usize {
+        apps(session_id).iter().filter(|app| current_session_of_app(app).as_deref() == Some(session_id)).count()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_session_whose_device_went_away_keeps_its_apps_and_can_return_to_live() {
+        let session_id = "f_live_lost";
+        let device = device("live-lost", "virtual");
+        let capture = ended_by_itself(session_id, &device).await;
+
+        super::super::session_stop_to_capture(session_id.into(), None).await.unwrap();
+        let on_capture = (apps_on(session_id), get_session_profile_ids(session_id), get_session_origin_profile_ids(session_id));
+        let resumed = rebuild_live_reader(session_id, loader(vec![device])).await;
+        let on_live = (apps_on(session_id), get_session_profile_ids(session_id));
+        crate::io::destroy_session(session_id, false).await.unwrap();
+
+        assert_eq!(on_capture, (2, vec![capture], vec!["live-lost".to_string()]));
+        assert!(resumed.is_ok(), "{resumed:?}");
+        assert_eq!(on_live, (2, vec!["live-lost".to_string()]));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_second_app_moving_the_session_to_its_capture_changes_nothing() {
+        let session_id = "f_live_lost_twice";
+        let capture = ended_by_itself(session_id, &device("live-lost-twice", "virtual")).await;
+
+        let mut seen = Vec::new();
+        for _ in apps(session_id) {
+            super::super::session_stop_to_capture(session_id.into(), None).await.unwrap();
+            seen.push((
+                apps_on(session_id),
+                get_session_profile_ids(session_id),
+                get_session_origin_profile_ids(session_id),
+                capture_store::get_session_frame_capture_id(session_id),
+                crate::io::get_session_state(session_id).await,
+            ));
+        }
+        crate::io::destroy_session(session_id, false).await.unwrap();
+
+        let origin = vec!["live-lost-twice".to_string()];
+        assert_eq!(seen[0], (2, vec![capture.clone()], origin, Some(capture), Some(IOState::Stopped)));
+        assert_eq!(seen[1], seen[0]);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_import_already_on_its_capture_stays_on_it() {
+        let session_id = "f_live_imported";
+        let capture = ended_by_itself(session_id, &device("live-imported", "virtual")).await;
+        crate::io::switch_to_capture_replay(session_id, 1.0).await.unwrap();
+
+        super::super::session_stop_to_capture(session_id.into(), None).await.unwrap();
+        let held = capture_store::get_session_frame_capture_id(session_id);
+        let apps = apps_on(session_id);
+        crate::io::destroy_session(session_id, false).await.unwrap();
+
+        assert_eq!((held, apps), (Some(capture), 2));
     }
 }
