@@ -6,15 +6,31 @@ import Dialog, { DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../
 import { useTranslation } from "react-i18next";
 import { SecondaryButton } from "../../../components/forms";
 import type { ValidationError } from "../types";
-import { Alert } from "../../../components/Alert";
+import { Alert, type AlertTone } from "../../../components/Alert";
+import { caption, sectionHeaderText } from "../../../styles";
+
 type Props = {
   open: boolean;
   errors: ValidationError[];
+  notes: ValidationError[];
   isValid: boolean | null;
   onClose: () => void;
 };
 
-export default function ValidationErrorsDialog({ open, errors, isValid, onClose }: Props) {
+function Findings({ findings, tone }: { findings: ValidationError[]; tone: AlertTone }) {
+  return (
+    <div className="space-y-2">
+      {findings.map(({ field, message }, idx) => (
+        <Alert key={idx} tone={tone}>
+          <p>{message}</p>
+          <p className="text-xs mt-1 font-mono">{field}</p>
+        </Alert>
+      ))}
+    </div>
+  );
+}
+
+export default function ValidationErrorsDialog({ open, errors, notes, isValid, onClose }: Props) {
   const { t } = useTranslation("catalog");
   const hasErrors = errors.length > 0;
   const isValidCatalog = isValid === true && !hasErrors;
@@ -54,14 +70,14 @@ export default function ValidationErrorsDialog({ open, errors, isValid, onClose 
             {t("validationDialog.valid")}
           </p>
         ) : (
-          <div className="space-y-2">
-            {errors.map((error, idx) => (
-              <Alert key={idx} tone="warning">
-                <p>{error.message}</p>
-                <p className="text-xs mt-1 font-mono">{error.field}</p>
-              </Alert>
-            ))}
-          </div>
+          <Findings findings={errors} tone="warning" />
+        )}
+        {notes.length > 0 && (
+          <section className="mt-4 space-y-2">
+            <h3 className={sectionHeaderText}>{t("validationDialog.notes")}</h3>
+            <p className={caption}>{t("validationDialog.notesHint")}</p>
+            <Findings findings={notes} tone="info" />
+          </section>
         )}
       </DialogBody>
       <DialogFooter>

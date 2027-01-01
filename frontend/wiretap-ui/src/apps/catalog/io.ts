@@ -10,6 +10,7 @@ import { tlog } from "../../api/settings";
  * caller loads `migration.toml` as the working buffer when `migration.changed`,
  * so a previously silent in-memory upgrade surfaces as a saveable diff. The
  * migration is best-effort: a backend hiccup falls back to opening the file as-is.
+ * A format this version doesn't know is no hiccup: `migration.unsupportedFormat` says so.
  */
 export async function openCatalogWithMigration(
   path: string,

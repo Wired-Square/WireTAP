@@ -22,12 +22,12 @@ export type FrameSignalsSectionProps = {
   editingSignal: boolean;
 
   // Signal actions
-  onAddSignal: (idKey: string, ownerPath: string[]) => void;
-  onEditSignal: (idKey: string, signalIndex: number, signal: Signal, parentPath?: string[]) => void;
-  onRequestDeleteSignal: (idKey: string, signalIndex: number, signalsParentPath?: string[], signalName?: string) => void;
+  onAddSignal?: (idKey: string, ownerPath: string[]) => void;
+  onEditSignal?: (idKey: string, signalIndex: number, signal: Signal, parentPath?: string[]) => void;
+  onRequestDeleteSignal?: (idKey: string, signalIndex: number, signalsParentPath?: string[], signalName?: string) => void;
 
   // Mux actions
-  onAddMux: (ownerPath: string[]) => void;
+  onAddMux?: (ownerPath: string[]) => void;
   onEditMux?: (muxPath: string[], mux: Mux) => void;
   onDeleteMux?: (muxPath: string[]) => void;
   onAddCase?: (muxPath: string[]) => void;
@@ -97,7 +97,7 @@ export default function FrameSignalsSection({
                 {frame.length ? t("canFrameView.totalBytes", { count: frame.length }) : ""}
               </span>
 
-              {!mux && (
+              {!mux && onAddMux && (
                 <Button
                   onClick={() => onAddMux(selectedNode.path)}
                   variant="solid"
@@ -125,14 +125,16 @@ export default function FrameSignalsSection({
                 </Button>
               )}
 
-              <Button
-                onClick={() => onAddSignal(idKey, selectedNode.path)}
-                variant="solid"
-                tone="success"
-                size="sm"
-              >
-                {t("canFrameView.addSignal")}
-              </Button>
+              {onAddSignal && (
+                <Button
+                  onClick={() => onAddSignal(idKey, selectedNode.path)}
+                  variant="solid"
+                  tone="success"
+                  size="sm"
+                >
+                  {t("canFrameView.addSignal")}
+                </Button>
+              )}
             </div>
           </div>
 
@@ -202,20 +204,24 @@ export default function FrameSignalsSection({
                     </div>
 
                     {!signal.inherited && <div className="flex items-center gap-2 ml-4 shrink-0">
-                      <IconButton
-                        onClick={() => onEditSignal(idKey, index, signal, selectedNode.path)}
-                        title={t("canFrameView.editSignal")}
-                      >
-                        <Pencil className={`${iconMd} text-secondary`} />
-                      </IconButton>
+                      {onEditSignal && (
+                        <IconButton
+                          onClick={() => onEditSignal(idKey, index, signal, selectedNode.path)}
+                          title={t("canFrameView.editSignal")}
+                        >
+                          <Pencil className={`${iconMd} text-secondary`} />
+                        </IconButton>
+                      )}
 
-                      <IconButton
-                        onClick={() => onRequestDeleteSignal(idKey, index, selectedNode.path, signal.name ?? undefined)}
-                        tone="danger"
-                        title={t("canFrameView.deleteSignal")}
-                      >
-                        <Trash2 className={`${iconMd} text-danger`} />
-                      </IconButton>
+                      {onRequestDeleteSignal && (
+                        <IconButton
+                          onClick={() => onRequestDeleteSignal(idKey, index, selectedNode.path, signal.name ?? undefined)}
+                          tone="danger"
+                          title={t("canFrameView.deleteSignal")}
+                        >
+                          <Trash2 className={`${iconMd} text-danger`} />
+                        </IconButton>
+                      )}
                     </div>}
                   </div>
                 </div>

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import Dialog, { DialogBody, DialogFooter } from "../../../components/Dialog";
 import { Input, Textarea, FormField, SecondaryButton, PrimaryButton } from "../../../components/forms";
+import { Alert } from "../../../components/Alert";
 import { caption } from "../../../styles";
 import type { ValidationError } from "../types";
 import NodeDeviceAddressField from "./NodeDeviceAddressField";
@@ -20,6 +21,7 @@ export type EditNodeDialogProps = {
   /** Modbus catalogues: a node owns a device (slave) address. */
   showDeviceAddress?: boolean;
   deviceAddress?: number;
+  unreadableAddress?: string;
   setDeviceAddress?: (v: number | undefined) => void;
 
   validationErrors: ValidationError[];
@@ -37,6 +39,7 @@ export default function EditNodeDialog({
   setNodeNotes,
   showDeviceAddress,
   deviceAddress,
+  unreadableAddress,
   setDeviceAddress,
   validationErrors,
   clearValidation,
@@ -49,6 +52,7 @@ export default function EditNodeDialog({
   return (
     <Dialog isOpen={open} onClose={onCancel} title={t("nodeDialog.editTitle")}>
       <DialogBody className="space-y-4">
+        {nodeError && <Alert tone="danger">{nodeError.message}</Alert>}
         <FormField label={t("nodeDialog.name")} required variant="default">
           <Input
             size="lg"
@@ -64,9 +68,6 @@ export default function EditNodeDialog({
               }
             }}
           />
-          {nodeError && (
-            <p className="mt-2 text-sm text-danger">{nodeError.message}</p>
-          )}
           <p className={`mt-2 ${caption}`}>
             {t("nodeDialog.editHint")}
           </p>
@@ -75,7 +76,11 @@ export default function EditNodeDialog({
         <NodeDeviceAddressField
           show={showDeviceAddress}
           value={deviceAddress}
-          onChange={setDeviceAddress}
+          unreadable={unreadableAddress}
+          onChange={(address) => {
+            setDeviceAddress?.(address);
+            if (nodeError) clearValidation();
+          }}
         />
 
         <FormField label={t("shared.notes")} variant="default">

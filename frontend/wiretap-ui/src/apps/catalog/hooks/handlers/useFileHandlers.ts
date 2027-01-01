@@ -120,19 +120,19 @@ export function useFileHandlers({ settings, saveFrameIdFormat }: UseFileHandlers
   // Load a catalogue from disk, applying any schema migration: the migrated text
   // becomes the working buffer with the on-disk original as the diff baseline, so
   // the upgrade shows as a saveable diff (and raises the migration banner).
-  const openInto = async (path: string) => {
+  const handleOpenPath = async (path: string) => {
     const { original, migration } = await openCatalogWithMigration(path);
     if (migration.changed) {
       openSuccessMigrated(path, original, migration.toml, migration.summary);
     } else {
-      openSuccess(path, original);
+      openSuccess(path, original, migration.unsupportedFormat);
     }
   };
 
   const handleOpenFile = async () => {
     try {
       const selected = await pickCatalogToOpen(decoderDir || undefined);
-      if (selected) await openInto(selected);
+      if (selected) await handleOpenPath(selected);
     } catch (error) {
       console.error("Failed to open catalog:", error);
     }
@@ -151,7 +151,7 @@ export function useFileHandlers({ settings, saveFrameIdFormat }: UseFileHandlers
     }
 
     try {
-      await openInto(catalogPath);
+      await handleOpenPath(catalogPath);
     } catch (error) {
       console.error("Failed to reload catalog:", error);
     }
@@ -178,7 +178,7 @@ export function useFileHandlers({ settings, saveFrameIdFormat }: UseFileHandlers
       // Whole-catalogue validation is fully owned by the wslib-wiretap-catalogue crate
       // (including the serial-encoding-required rule).
       const result = await validateCatalogWs(catalogContent);
-      setValidation(result.errors, result.valid);
+      setValidation(result.errors, result.valid, result.notes);
       openDialog("validationErrors");
     } catch (error) {
       console.error("Validation failed:", error);
@@ -202,6 +202,7 @@ export function useFileHandlers({ settings, saveFrameIdFormat }: UseFileHandlers
     handleNewCatalog,
     handleCreateNewCatalog,
     handleOpenFile,
+    handleOpenPath,
     handleReload,
     handleSave,
     handleValidate,

@@ -21,7 +21,7 @@ import type { EditOp } from "../../../../types/catalogEdit";
 import type { FrameEditFields } from "../../views/FrameEditView";
 import { createDefaultFrameFields, frameEditFieldsFor, frameFieldsOf, frameKeyOf, ownExtended } from "../../views/frameEditUtils";
 import { frameAt } from "../../model";
-import type { Protocol } from "../../../../types/catalogModel";
+import type { NodeDef, Protocol } from "../../../../types/catalogModel";
 import { showRefusal } from "./refusal";
 
 export interface UseFrameHandlersParams {
@@ -44,7 +44,7 @@ export function useFrameHandlers({
   const setToml = useCatalogEditorStore((s) => s.setToml);
 
   const forms = useCatalogEditorStore((s) => s.forms);
-  const { nodeName, nodeNotes, nodeDeviceAddress } = forms;
+  const { nodeName, nodeNotes, nodeDeviceAddress, nodeUnreadableAddress } = forms;
   const setNodeName = useCatalogEditorStore((s) => s.setNodeName);
   const setNodeNotes = useCatalogEditorStore((s) => s.setNodeNotes);
   const setNodeDeviceAddress = useCatalogEditorStore((s) => s.setNodeDeviceAddress);
@@ -219,11 +219,11 @@ export function useFrameHandlers({
     }
   };
 
-  const handleEditNode = (originalName: string, notes?: string, deviceAddress?: number) => {
-    setDialogPayload({ editingNodeOriginalName: originalName });
-    setNodeName(originalName);
-    setNodeNotes(notes || "");
-    setNodeDeviceAddress(deviceAddress);
+  const handleEditNode = ({ name, notes, deviceAddress, unreadableAddress }: NodeDef) => {
+    setDialogPayload({ editingNodeOriginalName: name });
+    setNodeName(name);
+    setNodeNotes(notes?.join("\n") ?? "");
+    setNodeDeviceAddress(deviceAddress ?? undefined, unreadableAddress ?? undefined);
     openDialog("editNode");
   };
 
@@ -235,12 +235,16 @@ export function useFrameHandlers({
 
     try {
       const notesToSave = nodeNotes.trim() || undefined;
+      const original = catalog?.nodes?.find((n) => n.name === originalName);
+      const address = nodeDeviceAddress ?? null;
+      const keepsAddress = nodeUnreadableAddress !== undefined
+        || (original?.unreadableAddress == null && address === (original?.deviceAddress ?? null));
       const { toml: newContent, success, error } = await editNodeToml(
         catalogContent,
         originalName,
         nodeName,
         notesToSave,
-        nodeDeviceAddress
+        keepsAddress ? undefined : address
       );
 
       if (!success) {

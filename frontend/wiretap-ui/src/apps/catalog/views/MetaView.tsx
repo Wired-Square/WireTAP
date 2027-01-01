@@ -12,8 +12,8 @@ import { IconButton } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 export type MetaViewProps = {
   catalog: Catalog | null;
-  onEditMeta: () => void;
-  onEditUdsConfig: () => void;
+  onEditMeta?: () => void;
+  onEditUdsConfig?: () => void;
 } & Pick<UdsTablesSectionProps, "onEditEntry" | "onRemoveEntry">;
 
 export default function MetaView({ catalog, onEditMeta, onEditUdsConfig, onEditEntry, onRemoveEntry }: MetaViewProps) {
@@ -38,12 +38,14 @@ export default function MetaView({ catalog, onEditMeta, onEditUdsConfig, onEditE
             </p>
           </div>
         </div>
-        <IconButton
-          onClick={onEditMeta}
-          title={t("metaView.editTooltip")}
-        >
-          <Pencil className={`${iconMd} text-secondary`} />
-        </IconButton>
+        {onEditMeta && (
+          <IconButton
+            onClick={onEditMeta}
+            title={t("metaView.editTooltip")}
+          >
+            <Pencil className={`${iconMd} text-secondary`} />
+          </IconButton>
+        )}
       </div>
 
       {/* Property cards */}
@@ -152,9 +154,11 @@ export default function MetaView({ catalog, onEditMeta, onEditUdsConfig, onEditE
             name={protocolLabel("uds")}
             isConfigured={!!udsConfig}
             action={
-              <IconButton onClick={onEditUdsConfig} title={t("uds.configTitle")}>
-                <Pencil className={`${iconMd} text-secondary`} />
-              </IconButton>
+              onEditUdsConfig && (
+                <IconButton onClick={onEditUdsConfig} title={t("uds.configTitle")}>
+                  <Pencil className={`${iconMd} text-secondary`} />
+                </IconButton>
+              )
             }
           >
             <div className="text-xs text-muted">

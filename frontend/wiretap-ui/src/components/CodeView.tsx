@@ -7,10 +7,11 @@ export type CodeViewProps = {
   onChange: (next: string) => void;
   placeholder?: string;
   isDisabled?: boolean;
+  readOnly?: boolean;
 };
 
 const CodeView = forwardRef<HTMLTextAreaElement, CodeViewProps>(
-  ({ content, onChange, placeholder, isDisabled }, ref) => {
+  ({ content, onChange, placeholder, isDisabled, readOnly }, ref) => {
     const lineNumbersRef = useRef<HTMLDivElement>(null);
     const [lineCount, setLineCount] = useState(1);
 
@@ -53,6 +54,7 @@ const CodeView = forwardRef<HTMLTextAreaElement, CodeViewProps>(
           onChange={(e) => onChange(e.target.value)}
           onScroll={handleScroll}
           disabled={isDisabled}
+          readOnly={readOnly}
           className="flex-1 p-4 font-mono text-sm leading-6 bg-primary text-primary resize-none focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
           placeholder={placeholder || ""}
           spellCheck={false}

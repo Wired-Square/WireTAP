@@ -144,9 +144,11 @@ pub async fn open(
     // session-aware panel mirrors — so a session surfaced by `attach_source`
     // arrives decoded instead of as a raw stream.
     let mut catalog_path = None;
+    let mut unsupported_format = None;
     if let Some((path, toml)) = catalog_toml {
         match wslib_wiretap_catalogue::Catalogue::parse(&toml) {
             Ok(cat) => {
+                unsupported_format = cat.meta.unsupported_format;
                 crate::ws::dispatch::attach_catalog(&sid, Some(path.clone()), cat);
                 catalog_path = Some(path);
             }
@@ -177,6 +179,7 @@ pub async fn open(
         "profile_id": profile_id,
         "state": state,
         "catalog_path": catalog_path,
+        "unsupported_format": unsupported_format,
         "capabilities": capabilities,
     }))
 }

@@ -35,7 +35,7 @@ import { getCaptureMetadata, type CaptureMetadata } from "../../api/capture";
 import SpeedPickerDialog from "../../dialogs/SpeedPickerDialog";
 import CatalogPickerDialog from "../../dialogs/catalog-picker";
 import FlashNotification from "../../components/FlashNotification";
-import CatalogErrorNotice from "../../components/CatalogErrorNotice";
+import CatalogFileNotice from "../../components/CatalogFileNotice";
 import OldReadsNotice from "../../components/OldReadsNotice";
 import EventDialog from "../../dialogs/EventDialog";
 import SaveSelectionSetDialog from "../../dialogs/SaveSelectionSetDialog";
@@ -494,7 +494,7 @@ function DecoderInner() {
 
   // Catalogue load/attach (mirror session path + load once per selection,
   // binding Rust decode when a session exists). Auto-detaches on unsubscribe.
-  const catalogError = useSessionCatalog({
+  const catalogFile = useSessionCatalog({
     label: "Decoder",
     sessionId,
     catalogPath,
@@ -943,7 +943,7 @@ function DecoderInner() {
             onToggleAsciiGutter={toggleAsciiGutter}
             frameIdFilter={frameIdFilter}
           />
-          <CatalogErrorNotice error={catalogError} />
+          <CatalogFileNotice state={catalogFile} />
           <OldReadsNotice
             sessionId={sessionId}
             catalogPath={catalogPath}

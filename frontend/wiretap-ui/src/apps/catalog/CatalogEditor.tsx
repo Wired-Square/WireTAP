@@ -7,7 +7,7 @@ import { useSettings, getSaveFrameIdFormat } from "../../hooks/useSettings";
 import { useFrameIdFormat, withFrameIdFormat } from "../../hooks/useFrameIdFormat";
 import { useCatalogEditorStore } from "../../stores/catalogEditorStore";
 import { useFocusStore } from "../../stores/focusStore";
-import { diffCatalog, parseCatalog } from "../../api/catalog";
+import { diffCatalog, migrateCatalog, parseCatalog } from "../../api/catalog";
 import { useCatalogList } from "../../hooks/useCatalogList";
 import { Eye, Menu, X } from "../../components/icons";
 import AppLayout from "../../components/AppLayout";
@@ -40,10 +40,10 @@ import { hasRemoteChanges, needsDecision } from "../../utils/catalogSync";
 import { sourcesFor } from "../../hooks/useCatalogSources";
 import { useCatalogForms, useCatalogHandlers } from "./hooks";
 import { useTreeDrawer } from "./hooks/useTreeDrawer";
-import { openCatalogWithMigration } from "./io";
 import { IconButton } from "../../components/Button";
 import { Tab, TabDot, Tabs } from "../../components/Tabs";
 import { Alert } from "../../components/Alert";
+
 function CatalogEditorInner() {
   const { t } = useTranslation("catalog");
   // Zustand store selectors
@@ -68,6 +68,11 @@ function CatalogEditorInner() {
   const expandAll = useCatalogEditorStore((s) => s.expandAll);
   const collapseAll = useCatalogEditorStore((s) => s.resetExpanded);
   const catalog = useCatalogEditorStore((s) => s.tree.catalog);
+  const openedFormat = useCatalogEditorStore((s) => s.file.unsupportedFormat);
+  const unsupportedFormat = catalog ? catalog.meta.unsupportedFormat : openedFormat;
+  // Fixed when the file opens, so that typing a number in Text mode can't lock it.
+  const neverWritten = openedFormat?.kind === "tooNew";
+  const unlessReadOnly = <T,>(action: T) => (unsupportedFormat ? undefined : action);
   const availablePeers = useCatalogEditorStore((s) => s.ui.availablePeers);
   const setAvailablePeers = useCatalogEditorStore((s) => s.setAvailablePeers);
   const availableSlaves = useCatalogEditorStore((s) => s.ui.availableSlaves);
@@ -75,8 +80,6 @@ function CatalogEditorInner() {
   const selectedProtocol = useCatalogEditorStore((s) => s.ui.selectedProtocol);
   const setSelectedProtocol = useCatalogEditorStore((s) => s.setSelectedProtocol);
   const openTextFind = useCatalogEditorStore((s) => s.openTextFind);
-  const openSuccess = useCatalogEditorStore((s) => s.openSuccess);
-  const openSuccessMigrated = useCatalogEditorStore((s) => s.openSuccessMigrated);
   const openSuccessRemote = useCatalogEditorStore((s) => s.openSuccessRemote);
   const banner = useCatalogEditorStore((s) => s.status.banner);
   const dismissBanner = useCatalogEditorStore((s) => s.dismissBanner);
@@ -233,21 +236,8 @@ function CatalogEditorInner() {
     setShowCatalogPicker(true);
   }, []);
 
-  // Handler for selecting a catalog from the picker. Applies any schema
-  // migration: the migrated text loads as the working buffer with the on-disk
-  // original as the diff baseline, so the upgrade shows as a saveable diff.
-  const handleSelectCatalog = useCallback(async (path: string) => {
-    try {
-      const { original, migration } = await openCatalogWithMigration(path);
-      if (migration.changed) {
-        openSuccessMigrated(path, original, migration.toml, migration.summary);
-      } else {
-        openSuccess(path, original);
-      }
-    } catch (error) {
-      console.error("Failed to open catalog:", error);
-    }
-  }, [openSuccess, openSuccessMigrated]);
+  const handleSelectCatalog = (path: string) =>
+    handlers.handleOpenPath(path).catch((error) => console.error("Failed to open catalog:", error));
 
   // An import from the picker arrives as a normal selection, so it opens through
   // the migration-aware path above like any other catalogue.
@@ -282,16 +272,21 @@ function CatalogEditorInner() {
     if (!pendingRemoteUpdate) return;
     const { path, localToml, remoteToml, source } = pendingRemoteUpdate;
     setPendingRemoteUpdate(null);
-    openSuccessRemote(path, localToml, remoteToml, source);
-    setMode("text");
-    setTextView("diff");
+    void migrateCatalog(remoteToml)
+      .then((migration) => migration.unsupportedFormat ?? null, () => null)
+      .then((format) => {
+        openSuccessRemote(path, localToml, remoteToml, source, format);
+        setMode("text");
+        setTextView("diff");
+      });
   }, [pendingRemoteUpdate, setPendingRemoteUpdate, openSuccessRemote, setMode, setTextView]);
 
   // Parse the catalogue (in Rust, the canonical parser) and build the editor
   // tree from the resolved model. Async + debounced + cancellable so rapid
   // edits don't race; mirrors the diff effect's pattern.
   useEffect(() => {
-    if (editMode !== "ui") return;
+    // In Text mode, only to see when an unreadable format is mended.
+    if (editMode !== "ui" && !openedFormat) return;
 
     const clear = () => {
       setTreeData({ nodes: [], catalog: null });
@@ -335,7 +330,7 @@ function CatalogEditorInner() {
     };
     // Include reloadVersion to trigger re-parse on reload (even if content unchanged)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalogContent, reloadVersion, editMode]);
+  }, [catalogContent, reloadVersion, editMode, openedFormat]);
 
   // Listen for Find menu event from native Edit menu
   useEffect(() => {
@@ -378,16 +373,16 @@ function CatalogEditorInner() {
   const frameSignalProps = (selectedNode: TomlNode): FrameSignalsSectionProps => ({
     selectedNode,
     editingSignal: forms.editingSignal,
-    onAddSignal: handlers.handleAddSignal,
-    onEditSignal: handlers.handleEditSignal,
-    onRequestDeleteSignal: handlers.requestDeleteSignal,
-    onAddMux: handlers.handleAddMux,
-    onEditMux: handlers.handleEditMux,
-    onDeleteMux: handlers.handleDeleteMux,
-    onAddCase: handlers.handleAddCase,
+    onAddSignal: unlessReadOnly(handlers.handleAddSignal),
+    onEditSignal: unlessReadOnly(handlers.handleEditSignal),
+    onRequestDeleteSignal: unlessReadOnly(handlers.requestDeleteSignal),
+    onAddMux: unlessReadOnly(handlers.handleAddMux),
+    onEditMux: unlessReadOnly(handlers.handleEditMux),
+    onDeleteMux: unlessReadOnly(handlers.handleDeleteMux),
+    onAddCase: unlessReadOnly(handlers.handleAddCase),
     onSelectNode: (node) => setSelectedPath(node.path),
   });
-  const udsTableProps = { onEditEntry: handlers.handleEditUdsEntry, onRemoveEntry: handlers.handleRemoveUdsEntry };
+  const udsTableProps = { onEditEntry: unlessReadOnly(handlers.handleEditUdsEntry), onRemoveEntry: unlessReadOnly(handlers.handleRemoveUdsEntry) };
 
   const rows = useMemo(
     () => narrowedRows ?? treeRows(parsedTree, selectedProtocol),
@@ -405,14 +400,14 @@ function CatalogEditorInner() {
       selectedProtocol={selectedProtocol}
       setSelectedProtocol={setSelectedProtocol}
       catalog={catalog}
-      onAddNode={() => {
+      onAddNode={unlessReadOnly(() => {
         drawer.close();
         handlers.handleAddNode();
-      }}
-      onAddFrame={() => {
+      })}
+      onAddFrame={unlessReadOnly(() => {
         drawer.close();
         handleAddFrameWithDefaults();
-      }}
+      })}
       onExpandAll={expandAll}
       onCollapseAll={collapseAll}
     />
@@ -443,12 +438,12 @@ function CatalogEditorInner() {
           validationState={validationState}
           catalogs={catalogs}
           onOpenPicker={handleOpenCatalogPicker}
-          onSave={handlers.handleSave}
+          onSave={neverWritten ? undefined : handlers.handleSave}
           onReload={handlers.handleReload}
           onExport={() => forms.setShowExportDialog(true)}
           onValidate={handlers.handleValidate}
           onToggleMode={() => setMode(editMode === "ui" ? "text" : "ui")}
-          onEditConfig={() => openDialog("config")}
+          onEditConfig={unlessReadOnly(() => openDialog("config"))}
           updatableSources={updatableSources}
           onReviewUpdate={shareDialogs.openUpdate}
           onPublish={() =>
@@ -475,7 +470,12 @@ function CatalogEditorInner() {
           {/* One banner for both cases where the buffer came from somewhere other
               than the file on disk — a schema upgrade, or an upstream update
               pulled in for review. Either way it is an unsaved, diffable change. */}
-          {banner && (
+          {unsupportedFormat && (
+            <Alert tone="warning" size="sm" banner>
+              {t(unsupportedFormat.kind === "tooNew" ? "editor.formatTooNew" : "editor.formatUnreadable")}
+            </Alert>
+          )}
+          {banner && !neverWritten && (
             <Alert
               tone="warning"
               size="sm"
@@ -537,6 +537,7 @@ function CatalogEditorInner() {
                     onChangeToml={setToml}
                     placeholder={t("editor.openCatalogPlaceholder")}
                     isDisabled={!catalogPath}
+                    readOnly={neverWritten}
                   />
                 </>
               )}
@@ -576,14 +577,14 @@ function CatalogEditorInner() {
                   <SelectionHeader
                     selectedNode={selectedNode}
                     formatFrameId={formatFrameIdForDisplay}
-                    onEdit={selectedNode.type === "can-frame" || selectedNode.type === "uds-frame" ? () => handlers.handleEditFrame(selectedNode) : undefined}
-                    onDelete={
+                    onEdit={unlessReadOnly(selectedNode.type === "can-frame" || selectedNode.type === "uds-frame" ? () => handlers.handleEditFrame(selectedNode) : undefined)}
+                    onDelete={unlessReadOnly(
                       selectedNode.type === "can-frame"
                         ? () => handlers.handleDeleteId(selectedNode.key)
                         : selectedNode.type === "uds-frame"
                           ? () => handlers.handleRequestDeleteGeneric(selectedNode.path, selectedNode.key)
-                          : undefined
-                    }
+                          : undefined,
+                    )}
                   />
 
                   <EditorViewRouter
@@ -591,79 +592,77 @@ function CatalogEditorInner() {
                     genericChildrenProps={{
                       selectedNode,
                       onSelectNode: (node) => setSelectedPath(node.path),
-                      onRequestDelete: handlers.handleRequestDeleteGeneric,
+                      onRequestDelete: unlessReadOnly(handlers.handleRequestDeleteGeneric),
                     }}
                     canFrameProps={{
                       ...frameSignalProps(selectedNode),
                       displayFrameIdFormat,
-                      onAddChecksum: handlers.handleAddChecksum,
-                      onEditTunnel: handlers.handleEditTunnel,
-                      onRemoveTunnel: handlers.handleRemoveTunnel,
+                      onAddChecksum: unlessReadOnly(handlers.handleAddChecksum),
+                      onEditTunnel: unlessReadOnly(handlers.handleEditTunnel),
+                      onRemoveTunnel: unlessReadOnly(handlers.handleRemoveTunnel),
                     }}
                     udsFrameProps={frameSignalProps(selectedNode)}
                     metaProps={{
                       catalog,
-                      onEditMeta: () => openDialog("config"),
-                      onEditUdsConfig: handlers.handleEditUdsConfig,
+                      onEditMeta: unlessReadOnly(() => openDialog("config")),
+                      onEditUdsConfig: unlessReadOnly(handlers.handleEditUdsConfig),
                       ...udsTableProps,
                     }}
                     muxProps={{
                       selectedNode,
-                      onAddCase: handlers.handleAddCase,
-                      onEditMux: handlers.handleEditMux,
-                      onDeleteMux: handlers.handleDeleteMux,
+                      onAddCase: unlessReadOnly(handlers.handleAddCase),
+                      onEditMux: unlessReadOnly(handlers.handleEditMux),
+                      onDeleteMux: unlessReadOnly(handlers.handleDeleteMux),
                       onSelectNode: (node) => setSelectedPath(node.path),
                     }}
                     muxCaseProps={{
                       selectedNode,
-                      onAddSignal: handlers.handleAddSignal,
-                      onAddNestedMux: handlers.handleAddMux,
-                      onEditCase: handlers.handleEditCase,
-                      onDeleteCase: handlers.handleDeleteCase,
-                      onRequestDeleteSignal: (idKey, signalIndex, parentPath, signalName) =>
-                        handlers.requestDeleteSignal(idKey, signalIndex, parentPath, signalName),
+                      onAddSignal: unlessReadOnly(handlers.handleAddSignal),
+                      onAddNestedMux: unlessReadOnly(handlers.handleAddMux),
+                      onEditCase: unlessReadOnly(handlers.handleEditCase),
+                      onDeleteCase: unlessReadOnly(handlers.handleDeleteCase),
+                      onRequestDeleteSignal: unlessReadOnly(handlers.requestDeleteSignal),
                       onSelectNode: (node) => setSelectedPath(node.path),
                     }}
                     signalProps={{
                       selectedNode,
-                      onEditSignal: handlers.handleEditSignal,
-                      onRequestDeleteSignal: handlers.requestDeleteSignal,
+                      onEditSignal: unlessReadOnly(handlers.handleEditSignal),
+                      onRequestDeleteSignal: unlessReadOnly(handlers.requestDeleteSignal),
                     }}
                     checksumProps={{
-                      onEditChecksum: handlers.handleEditChecksum,
-                      onRequestDeleteChecksum: handlers.requestDeleteChecksum,
+                      onEditChecksum: unlessReadOnly(handlers.handleEditChecksum),
+                      onRequestDeleteChecksum: unlessReadOnly(handlers.requestDeleteChecksum),
                     }}
                     nodeProps={{
                       selectedNode,
                       displayFrameIdFormat,
                       onSelectPath: (path) => setSelectedPath(path),
-                      onAddCanFrameForNode: (transmitter) => handlers.handleAddFrame("can", { transmitter }),
-                      onAddUdsFrameForNode: (node) => handlers.handleAddFrame("uds", { node }),
-                      onAddRegisterForSlave: (nodeAddress) => handlers.handleAddFrame("modbus", { nodeAddress }),
-                      onEditNode: handlers.handleEditNode,
-                      onDeleteNode: handlers.handleRequestDeleteNode,
-                      onRequestDeleteFrame: ({ protocol, key }) => {
+                      onAddCanFrameForNode: unlessReadOnly((transmitter: string) => handlers.handleAddFrame("can", { transmitter })),
+                      onAddUdsFrameForNode: unlessReadOnly((node: string) => handlers.handleAddFrame("uds", { node })),
+                      onAddRegisterForSlave: unlessReadOnly((nodeAddress: number) => handlers.handleAddFrame("modbus", { nodeAddress })),
+                      onEditNode: unlessReadOnly(handlers.handleEditNode),
+                      onDeleteNode: unlessReadOnly(handlers.handleRequestDeleteNode),
+                      onRequestDeleteFrame: unlessReadOnly(({ protocol, key }: Frame) => {
                         if (protocol === "can") handlers.handleDeleteId(key);
                         else if (protocol === "uds") handlers.handleRequestDeleteGeneric(["frame", protocol, key], key);
                         else handlers.handleDeleteFrame(protocol, key);
-                      },
-                      onRequestDeleteSignal: (idKey, index, parentPath, signalName) =>
-                        handlers.requestDeleteSignal(idKey, index, parentPath, signalName),
+                      }),
+                      onRequestDeleteSignal: unlessReadOnly(handlers.requestDeleteSignal),
                       ...udsTableProps,
                     }}
                     modbusFrameProps={{
-                      onEditFrame: handlers.handleEditFrame,
-                      onDeleteFrame: (key) => handlers.handleDeleteFrame("modbus", key),
+                      onEditFrame: unlessReadOnly(handlers.handleEditFrame),
+                      onDeleteFrame: unlessReadOnly((key: string) => handlers.handleDeleteFrame("modbus", key)),
                     }}
                     serialFrameProps={{
                       editingSignal: forms.editingSignal,
-                      onEditFrame: handlers.handleEditFrame,
-                      onDeleteFrame: (key) => handlers.handleDeleteFrame("serial", key),
-                      onEditSerialConfig: () => openDialog("config"),
-                      onAddSignal: (idKey) => handlers.handleAddSignal(idKey, ["frame", "serial", idKey]),
-                      onEditSignal: handlers.handleEditSignal,
-                      onRequestDeleteSignal: handlers.requestDeleteSignal,
-                      onAddMux: handlers.handleAddMux,
+                      onEditFrame: unlessReadOnly(handlers.handleEditFrame),
+                      onDeleteFrame: unlessReadOnly((key: string) => handlers.handleDeleteFrame("serial", key)),
+                      onEditSerialConfig: unlessReadOnly(() => openDialog("config")),
+                      onAddSignal: unlessReadOnly((idKey: string) => handlers.handleAddSignal(idKey, ["frame", "serial", idKey])),
+                      onEditSignal: unlessReadOnly(handlers.handleEditSignal),
+                      onRequestDeleteSignal: unlessReadOnly(handlers.requestDeleteSignal),
+                      onAddMux: unlessReadOnly(handlers.handleAddMux),
                     }}
                     fallback={<></>}
                   />

@@ -33,7 +33,9 @@
     "loadingLayout": "⟦Loading layout…⟧"
   },
   "catalogueFile": {
-    "error": "⟦The catalogue file has an error, so the change was not loaded⟧"
+    "error": "⟦The catalogue file has an error, so the change was not loaded⟧",
+    "formatTooNew": "⟦This catalogue was written for a newer WireTAP, so values shown from it may be wrong. Update WireTAP.⟧",
+    "formatUnreadable": "⟦This catalogue's format number can't be read, so values shown from it may be wrong. Correct it in Text mode in the Catalogue Editor.⟧"
   },
   "oldReads": {
     "message": "⟦This session still reads the old registers⟧",

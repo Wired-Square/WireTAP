@@ -16,14 +16,14 @@ import { Button, IconButton } from "../../../components/Button";
 export type MuxCaseViewProps = {
   selectedNode: TomlNode;
 
-  onAddSignal: (idKey: string, signalPath: string[]) => void;
-  onAddNestedMux: (muxCasePath: string[]) => void;
+  onAddSignal?: (idKey: string, signalPath: string[]) => void;
+  onAddNestedMux?: (muxCasePath: string[]) => void;
 
   // Edit the case value and notes
   onEditCase?: (muxPath: string[], caseValue: string, caseNotes?: string) => void;
 
   // Delete the case (MuxCaseView owns confirmation)
-  onDeleteCase: (muxPath: string[], caseKey: string) => void;
+  onDeleteCase?: (muxPath: string[], caseKey: string) => void;
 
   // Delete a signal within this case
   onRequestDeleteSignal?: (idKey: string, signalIndex: number, signalsParentPath: string[], signalName?: string) => void;
@@ -66,25 +66,29 @@ export default function MuxCaseView({
         </h3>
 
         {editable && <div className={flexRowGap2}>
-          <Button
-            onClick={() => onAddSignal(idKey, selectedNode.path)}
-            variant="solid"
-            tone="success"
-            size="sm"
-            title={t("muxCaseView.addSignalTooltip")}
-          >
-            {t("muxCaseView.addSignal")}
-          </Button>
+          {onAddSignal && (
+            <Button
+              onClick={() => onAddSignal(idKey, selectedNode.path)}
+              variant="solid"
+              tone="success"
+              size="sm"
+              title={t("muxCaseView.addSignalTooltip")}
+            >
+              {t("muxCaseView.addSignal")}
+            </Button>
+          )}
 
-          <Button
-            onClick={() => onAddNestedMux(selectedNode.path)}
-            variant="solid"
-            tone="purple"
-            size="sm"
-            title={t("muxCaseView.addNestedMuxTooltip")}
-          >
-            {t("muxCaseView.addNestedMux")}
-          </Button>
+          {onAddNestedMux && (
+            <Button
+              onClick={() => onAddNestedMux(selectedNode.path)}
+              variant="solid"
+              tone="purple"
+              size="sm"
+              title={t("muxCaseView.addNestedMuxTooltip")}
+            >
+              {t("muxCaseView.addNestedMux")}
+            </Button>
+          )}
 
           {onEditCase && (
             <IconButton
@@ -97,18 +101,20 @@ export default function MuxCaseView({
             </IconButton>
           )}
 
-          <IconButton
-            onClick={() => {
-              const muxPath = selectedNode.path.slice(0, -1);
-              const caseKey = selectedNode.path[selectedNode.path.length - 1];
-              setPendingDelete({ muxPath, caseKey });
-              setConfirmOpen(true);
-            }}
-            tone="danger"
-            title={t("muxCaseView.deleteCase")}
-          >
-            <Trash2 className={`${iconMd} text-danger`} />
-          </IconButton>
+          {onDeleteCase && (
+            <IconButton
+              onClick={() => {
+                const muxPath = selectedNode.path.slice(0, -1);
+                const caseKey = selectedNode.path[selectedNode.path.length - 1];
+                setPendingDelete({ muxPath, caseKey });
+                setConfirmOpen(true);
+              }}
+              tone="danger"
+              title={t("muxCaseView.deleteCase")}
+            >
+              <Trash2 className={`${iconMd} text-danger`} />
+            </IconButton>
+          )}
         </div>}
       </div>
 
@@ -235,7 +241,7 @@ export default function MuxCaseView({
         }}
         onConfirm={() => {
           if (pendingDelete) {
-            onDeleteCase(pendingDelete.muxPath, pendingDelete.caseKey);
+            onDeleteCase?.(pendingDelete.muxPath, pendingDelete.caseKey);
           }
           setConfirmOpen(false);
           setPendingDelete(null);

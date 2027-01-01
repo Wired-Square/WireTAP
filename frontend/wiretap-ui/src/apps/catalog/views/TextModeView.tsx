@@ -8,16 +8,18 @@ export type TextModeViewProps = {
   onChangeToml: (next: string) => void;
   placeholder?: string;
   isDisabled?: boolean;
+  readOnly?: boolean;
 };
 
 const TextModeView = forwardRef<HTMLTextAreaElement, TextModeViewProps>(
-  ({ toml, onChangeToml, placeholder, isDisabled }, ref) => (
+  ({ toml, onChangeToml, placeholder, isDisabled, readOnly }, ref) => (
     <CodeView
       ref={ref}
       content={toml}
       onChange={onChangeToml}
       placeholder={placeholder}
       isDisabled={isDisabled}
+      readOnly={readOnly}
     />
   )
 );

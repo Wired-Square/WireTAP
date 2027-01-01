@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use once_cell::sync::Lazy;
 use serde::Serialize;
 use wslib_error::Chain;
-use wslib_wiretap_catalogue::Catalogue;
+use wslib_wiretap_catalogue::{Catalogue, UnsupportedFormat};
 
 use crate::io::{build_polls_from_catalog, PollGroup};
 use crate::ws::dispatch::{replace_catalog, send_catalog_changed};
@@ -28,8 +28,26 @@ static KNOWN: Lazy<Mutex<HashMap<PathBuf, Known>>> = Lazy::new(|| Mutex::new(Has
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct CatalogChanged {
     pub path: String,
-    /// Why the new contents will not load. Every session and app keeps the last good ones.
+    pub state: CatalogFileState,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogFileState {
+    /// Why the contents will not load. Every session and app keeps the last good ones.
     pub error: Option<String>,
+    /// They load, but what is decoded from them may be wrong.
+    pub unsupported_format: Option<UnsupportedFormat>,
+}
+
+impl CatalogFileState {
+    fn of(parsed: Result<Arc<Catalogue>, String>) -> Self {
+        match parsed {
+            Ok(catalogue) => Self { unsupported_format: catalogue.meta.unsupported_format, ..Self::default() },
+            Err(error) => Self { error: Some(error), ..Self::default() },
+        }
+    }
 }
 
 /// The app wrote this file, so a first sight of it is a change too.
@@ -44,8 +62,9 @@ pub fn rescanned<'a>(paths: impl Iterator<Item = &'a Path>) {
     }
 }
 
-pub fn file_error(path: &Path) -> Option<String> {
-    parse(&std::fs::read(path).ok()?).err()
+/// Nothing to say of a file that is gone.
+pub fn file_state(path: &Path) -> CatalogFileState {
+    std::fs::read(path).map(|contents| CatalogFileState::of(parse(&contents))).unwrap_or_default()
 }
 
 /// The Modbus reads the file's last good contents ask for.
@@ -71,7 +90,7 @@ fn follow(path: &Path, saved: bool, tell: impl FnOnce(&CatalogChanged)) {
             (Err(_), Some(last)) => good = last.good.clone(),
             (Err(_), None) => {}
         }
-        tell(&CatalogChanged { path: path.to_string_lossy().into_owned(), error: parsed.err() });
+        tell(&CatalogChanged { path: path.to_string_lossy().into_owned(), state: CatalogFileState::of(parsed) });
     }
     known.insert(path.to_path_buf(), Known { contents, good });
 }
@@ -124,7 +143,7 @@ mod tests {
             let mut told = None;
             follow(&self.path(), saved, |changed| {
                 assert_eq!(Path::new(&changed.path), self.path());
-                told = Some(changed.error.clone());
+                told = Some(changed.state.error.clone());
             });
             told
         }
@@ -188,15 +207,31 @@ mod tests {
         file.write(BROKEN);
         let reason = Catalogue::parse(BROKEN).map_err(|e| Chain::new(&e).to_string()).unwrap_err();
         assert_eq!(file.rescan(), Some(Some(reason.clone())));
-        assert_eq!(file_error(&file.path()), Some(reason));
+        assert_eq!(file_state(&file.path()).error, Some(reason));
         assert_eq!(signal_of("follow_broken"), "Volts");
         assert_eq!(file.rescan(), None, "the same broken file is told once");
 
         file.write(&amps());
         assert_eq!(file.rescan(), Some(None));
-        assert_eq!(file_error(&file.path()), None);
+        assert_eq!(file_state(&file.path()), CatalogFileState::default());
         assert_eq!(signal_of("follow_broken"), "Amps");
         detach_catalog("follow_broken");
+    }
+
+    #[test]
+    fn a_file_for_a_newer_wiretap_loads_and_is_marked() {
+        let file = Seen::new("newer");
+        file.attach("follow_newer");
+        file.write(&amps().replace("[meta]", "[meta]\nformat = 99"));
+
+        let mut told = None;
+        follow(&file.path(), false, |changed| told = Some(changed.state.clone()));
+        let state = told.unwrap();
+        assert!(matches!(state.unsupported_format, Some(UnsupportedFormat::TooNew { format: 99, .. })), "{state:?}");
+        assert_eq!(state.error, None);
+        assert_eq!(file_state(&file.path()), state);
+        assert_eq!(signal_of("follow_newer"), "Amps");
+        detach_catalog("follow_newer");
     }
 
     #[test]
@@ -205,7 +240,7 @@ mod tests {
         file.attach("follow_deleted");
         std::fs::remove_file(file.path()).unwrap();
         assert_eq!(file.rescan(), None);
-        assert_eq!(file_error(&file.path()), None);
+        assert_eq!(file_state(&file.path()), CatalogFileState::default());
         assert_eq!(signal_of("follow_deleted"), "Volts");
 
         file.write(VOLTS);

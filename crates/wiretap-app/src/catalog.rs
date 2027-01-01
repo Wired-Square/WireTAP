@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use wslib_wiretap_catalogue::text;
+use wslib_wiretap_catalogue::{text, DocumentError, ValidationError};
 
 /// Open and parse a catalog TOML file using the Python CLI
 #[tauri::command]
@@ -73,13 +73,9 @@ pub async fn dispatch_catalog_command(
         }
         // A frame key → its numeric id, null for a name.
         "catalog.parseId" => Ok(serde_json::json!(wslib_wiretap_catalogue::parse::parse_id(&req("id")?))),
-        // Why the catalogue file at `path` will not load; null when it does, or is gone.
-        "catalog.fileError" => Ok(serde_json::json!(crate::catalog_follow::file_error(Path::new(&req("path")?)))),
-        // TOML → field-path + message validation findings.
-        "catalog.validate" => {
-            let errors = wslib_wiretap_catalogue::validate::validate(&content()?);
-            Ok(serde_json::json!({ "valid": errors.is_empty(), "errors": errors }))
-        }
+        // Whether the catalogue file at `path` loads, and is of a format this version knows.
+        "catalog.fileState" => Ok(serde_json::json!(crate::catalog_follow::file_state(Path::new(&req("path")?)))),
+        "catalog.validate" => Ok(serde_json::json!(CatalogFindings::of(&content()?))),
         // Granular, save-time form validation (single source of truth in the
         // crate). Each deserialises `params` into the matching input struct.
         "catalog.validateMeta" => {
@@ -185,17 +181,22 @@ pub async fn dispatch_catalog_command(
             Ok(serde_json::Value::String(text))
         }
         // Upgrade a catalogue's text to the current schema (comment-preserving).
-        // Returns { changed, toml, summary }. The editor loads the result as the
+        // Returns { changed, toml, summary, unsupportedFormat? }. The editor loads the result as the
         // working buffer while keeping the on-disk text as the diff baseline, so a
-        // silent in-memory migration surfaces as a real, saveable diff. Params:
-        // { content }.
+        // silent in-memory migration surfaces as a real, saveable diff. A file of a
+        // format this version doesn't know is answered as it is. Params: { content }.
         "catalog.migrate" => {
-            let m = wslib_wiretap_catalogue::migrate::migrate(&content()?).map_err(|e| Chain::new(&e).to_string())?;
-            Ok(serde_json::json!({
-                "changed": m.changed,
-                "toml": m.toml,
-                "summary": m.summary,
-            }))
+            let text = content()?;
+            match wslib_wiretap_catalogue::migrate::migrate(&text) {
+                Ok(m) => Ok(serde_json::json!({ "changed": m.changed, "toml": m.toml, "summary": m.summary })),
+                Err(DocumentError::UnsupportedFormat(unsupported)) => Ok(serde_json::json!({
+                    "changed": false,
+                    "toml": text,
+                    "summary": [],
+                    "unsupportedFormat": unsupported,
+                })),
+                Err(e) => Err(Chain::new(&e).to_string()),
+            }
         }
         // Catalogue TOML → Modbus poll groups (the single source of truth for the
         // catalogue → polls mapping, shared with the MCP/headless open flow). The
@@ -229,6 +230,23 @@ fn u32_param(params: &serde_json::Value, key: &str) -> Result<u32, String> {
 fn edit_ops(params: &serde_json::Value) -> Result<Vec<wslib_wiretap_catalogue::edit::EditOp>, String> {
     let ops = params.get("ops").cloned().ok_or("missing 'ops' param")?;
     serde_json::from_value(ops).map_err(|e| format!("invalid edit op: {e}"))
+}
+
+/// What is wrong with a catalogue, and what is no fault but may be unfinished or unintended.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct CatalogFindings {
+    pub valid: bool,
+    pub errors: Vec<ValidationError>,
+    pub notes: Vec<ValidationError>,
+}
+
+impl CatalogFindings {
+    pub fn of(content: &str) -> Self {
+        let errors = wslib_wiretap_catalogue::validate::validate(content);
+        let notes = wslib_wiretap_catalogue::device::notes(content);
+        Self { valid: errors.is_empty(), errors, notes }
+    }
 }
 
 pub(crate) fn refuse_unless_valid(text: &str) -> Result<(), String> {
@@ -1065,6 +1083,40 @@ mod tests {
         );
         let parsed = command("catalog.parse", serde_json::json!({ "content": edited }));
         assert_eq!(parsed["frames"][0]["signals"][0]["name"], "rpm");
+    }
+
+    #[test]
+    fn a_file_this_version_cannot_upgrade_is_answered_as_it_is_and_says_why() {
+        for (format, kind) in [("99", "tooNew"), ("\"one\"", "unreadable")] {
+            let content = format!("[meta]\nname = \"d\"\nversion = 1\nformat = {format}\n");
+            let migrated = command("catalog.migrate", serde_json::json!({ "content": content }));
+            assert_eq!(migrated["toml"], content);
+            assert_eq!(migrated["changed"], false);
+            assert_eq!(migrated["unsupportedFormat"]["kind"], kind);
+        }
+        assert!(try_command("catalog.migrate", serde_json::json!({ "content": "[meta" })).is_err());
+    }
+
+    #[test]
+    fn a_note_on_a_device_is_no_fault() {
+        let content = "[meta]\nname = \"d\"\nversion = 1\n[node.Inverter.device]\nkind = \"inverter\"\nprotocol = \"modbus\"\nbatery = 1\n\
+            [frame.modbus.5000]\nregister_number = 5000\nlength = 1\n";
+        let found = command("catalog.validate", serde_json::json!({ "content": content }));
+        assert_eq!(found["errors"], serde_json::json!([]));
+        assert_eq!(found["valid"], true);
+        assert_eq!(found["notes"][0]["field"], "node.Inverter.device.batery");
+    }
+
+    #[test]
+    fn a_node_moves_to_another_address_with_its_registers_even_as_it_is_renamed() {
+        let rename = serde_json::json!({ "op": "RenameKey", "parentPath": ["node"], "old": "Slave 1", "new": "Inverter" });
+        let moved = serde_json::json!({ "op": "SetNodeAddress", "node": "Inverter", "address": 3 });
+        let content = "[meta]\nname = \"d\"\nversion = 1\n[node.\"Slave 1\"]\ndevice_address = 1\n\
+            [frame.modbus.5000]\nregister_number = 5000\nnode_address = 1\nlength = 1\n";
+        let edited = command("catalog.edits", serde_json::json!({ "content": content, "ops": [rename, moved] }));
+        let parsed = command("catalog.parse", serde_json::json!({ "content": edited }));
+        assert_eq!(parsed["frames"][0]["modbusNode"], "Inverter");
+        assert_eq!(parsed["frames"][0]["modbusDeviceAddress"], 3);
     }
 
     fn layout(protocol: &str, key: &str, path: &[&str]) -> serde_json::Value {

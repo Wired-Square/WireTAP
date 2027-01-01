@@ -112,6 +112,7 @@ export default function SerialFrameView({
 
         <button
           onClick={onEditSerialConfig}
+          disabled={!onEditSerialConfig}
           className={`p-4 ${bgSurface} rounded-lg text-left ${hoverLight} transition-colors group`}
           title={t("serialFrame.editEncoding")}
         >
