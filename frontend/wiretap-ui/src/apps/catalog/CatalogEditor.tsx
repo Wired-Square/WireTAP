@@ -9,10 +9,10 @@ import { useCatalogEditorStore } from "../../stores/catalogEditorStore";
 import { useFocusStore } from "../../stores/focusStore";
 import { diffCatalog, parseCatalog } from "../../api/catalog";
 import { useCatalogList } from "../../hooks/useCatalogList";
-import { Eye, X } from "../../components/icons";
+import { Eye, Menu, X } from "../../components/icons";
 import AppLayout from "../../components/AppLayout";
 import { borderDefault, bgDataView } from "../../styles/colourTokens";
-import { iconSm } from "../../styles/spacing";
+import { iconMd, iconSm } from "../../styles/spacing";
 import { emptyStateContainer, emptyStateText, emptyStateHeading } from "../../styles/typography";
 import CatalogTreePanel from "./layouts/CatalogTreePanel";
 import CatalogToolbar from "./layouts/CatalogToolbar";
@@ -20,10 +20,9 @@ import SelectionHeader from "./layouts/SelectionHeader";
 import { catalogToTree } from "./tree/catalogToTree";
 import type { TomlNode } from "./types";
 import type { Catalog, Frame } from "../../types/catalogModel";
-import { findNodeByPath } from "./tree/treeUtils";
+import { findNodeByPath, treeRows } from "./tree/treeUtils";
 import { formatFrameId } from "./utils";
 import { createRenderTreeNode } from "./tree/renderTreeNode";
-import { buildFrameGroups, applyProtocolFilter } from "./tree/frameGroups";
 import EditorViewRouter from "./views/EditorViewRouter";
 import type { FrameSignalsSectionProps } from "./views/FrameSignalsSection";
 import TextModeView from "./views/TextModeView";
@@ -31,7 +30,7 @@ import DiffView from "./views/DiffView";
 import EmptySelectionView from "./views/EmptySelectionView";
 import FrameEditView from "./views/FrameEditView";
 import { frameDefaultInterval, isFrameFieldsValid } from "./views/frameEditUtils";
-import { CATALOG_SEARCH_INPUT_ID } from "./components/FindBar";
+import { focusTreeSearch } from "./components/FindBar";
 import TextFindBar from "./components/TextFindBar";
 import CatalogDialogs from "./components/CatalogDialogs";
 import CatalogPickerDialog from "../../dialogs/catalog-picker";
@@ -40,6 +39,7 @@ import { useCatalogShareStore } from "../../stores/catalogShareStore";
 import { hasRemoteChanges, needsDecision } from "../../utils/catalogSync";
 import { sourcesFor } from "../../hooks/useCatalogSources";
 import { useCatalogForms, useCatalogHandlers } from "./hooks";
+import { useTreeDrawer } from "./hooks/useTreeDrawer";
 import { openCatalogWithMigration } from "./io";
 import { IconButton } from "../../components/Button";
 import { Tab, TabDot, Tabs } from "../../components/Tabs";
@@ -59,7 +59,8 @@ function CatalogEditorInner() {
   const setMode = useCatalogEditorStore((s) => s.setMode);
   const validationState = useCatalogEditorStore((s) => s.validation.isValid);
   const parsedTree = useCatalogEditorStore((s) => s.tree.nodes);
-  const expandedNodes = useCatalogEditorStore((s) => s.tree.expandedIds);
+  const narrowedRows = useCatalogEditorStore((s) => s.ui.find.narrowed);
+  const expandedNodes = useCatalogEditorStore((s) => (s.ui.find.narrowed ? s.ui.find : s.tree).expandedIds);
   const selectedPath = useCatalogEditorStore((s) => s.tree.selectedPath);
   const setTreeData = useCatalogEditorStore((s) => s.setTreeData);
   const setSelectedPath = useCatalogEditorStore((s) => s.setSelectedPath);
@@ -71,8 +72,6 @@ function CatalogEditorInner() {
   const setAvailablePeers = useCatalogEditorStore((s) => s.setAvailablePeers);
   const availableSlaves = useCatalogEditorStore((s) => s.ui.availableSlaves);
   const setAvailableSlaves = useCatalogEditorStore((s) => s.setAvailableSlaves);
-  const viewMode = useCatalogEditorStore((s) => s.ui.viewMode);
-  const setViewMode = useCatalogEditorStore((s) => s.setViewMode);
   const selectedProtocol = useCatalogEditorStore((s) => s.ui.selectedProtocol);
   const setSelectedProtocol = useCatalogEditorStore((s) => s.setSelectedProtocol);
   const openTextFind = useCatalogEditorStore((s) => s.openTextFind);
@@ -88,6 +87,8 @@ function CatalogEditorInner() {
 
   // Track if this panel is focused (for scroll position restoration)
   const isFocused = useFocusStore((s) => s.focusedPanelId === "catalog-editor");
+
+  const drawer = useTreeDrawer(editMode === "ui");
 
   // Ref for text mode textarea
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -107,9 +108,9 @@ function CatalogEditorInner() {
     }, 100);
   }, [setTreeScrollTop]);
 
-  // Restore scroll position when panel regains focus
+  // Restore scroll position when the panel regains focus or the drawer mounts the tree again
   useEffect(() => {
-    if (isFocused && treeScrollRef.current) {
+    if ((isFocused || drawer.open) && treeScrollRef.current) {
       const saved = treeScrollTopRef.current;
       if (saved > 0) {
         isRestoringScrollRef.current = true;
@@ -117,7 +118,7 @@ function CatalogEditorInner() {
         setTimeout(() => { isRestoringScrollRef.current = false; }, 50);
       }
     }
-  }, [isFocused]);
+  }, [isFocused, drawer.open]);
 
   // Catalog picker state — backend-owned list, pushed live.
   const catalogs = useCatalogList();
@@ -342,21 +343,20 @@ function CatalogEditorInner() {
       if (editMode === "text") {
         openTextFind();
       } else {
-        // The sidebar search is always visible in UI mode — just focus it.
-        const input = document.getElementById(CATALOG_SEARCH_INPUT_ID) as HTMLInputElement | null;
-        input?.focus();
-        input?.select();
+        if (drawer.narrow && catalogPath) drawer.show();
+        focusTreeSearch();
       }
     });
 
     return () => {
       unlisten.then((fn) => fn());
     };
-  }, [editMode, openTextFind]);
+  }, [editMode, openTextFind, drawer.narrow, drawer.show, catalogPath]);
 
   // Tree navigation handlers
   const handleNodeClick = (node: TomlNode) => {
     setSelectedPath(node.path);
+    drawer.close();
   };
 
   const handleToggleExpand = (node: TomlNode) => {
@@ -389,21 +389,54 @@ function CatalogEditorInner() {
   });
   const udsTableProps = { onEditEntry: handlers.handleEditUdsEntry, onRemoveEntry: handlers.handleRemoveUdsEntry };
 
-  // The protocol badges narrow the displayed tree to one protocol's frames.
-  const displayTree = useMemo(
-    () => applyProtocolFilter(parsedTree, selectedProtocol),
-    [parsedTree, selectedProtocol]
+  const rows = useMemo(
+    () => narrowedRows ?? treeRows(parsedTree, selectedProtocol),
+    [narrowedRows, parsedTree, selectedProtocol]
   );
 
-  const frameGroups = useMemo(
-    () => (viewMode === "tree" ? [] : buildFrameGroups(displayTree, viewMode)),
-    [displayTree, viewMode]
+  const sidebar = (
+    <CatalogTreePanel
+      catalogPath={catalogPath}
+      rows={rows}
+      searching={narrowedRows !== null}
+      renderTreeNode={renderTreeNode}
+      scrollRef={treeScrollRef}
+      onScroll={handleTreeScroll}
+      selectedProtocol={selectedProtocol}
+      setSelectedProtocol={setSelectedProtocol}
+      catalog={catalog}
+      onAddNode={() => {
+        drawer.close();
+        handlers.handleAddNode();
+      }}
+      onAddFrame={() => {
+        drawer.close();
+        handleAddFrameWithDefaults();
+      }}
+      onExpandAll={expandAll}
+      onCollapseAll={collapseAll}
+    />
   );
 
   return (
+    <div ref={drawer.panelRef} className="h-full" onMouseDown={drawer.onPanelMouseDown}>
     <AppLayout
       topBar={
         <CatalogToolbar
+          navigation={
+            editMode === "ui" && drawer.narrow && (
+              <IconButton
+                ref={drawer.buttonRef}
+                variant="surface"
+                onClick={drawer.toggle}
+                disabled={!catalogPath}
+                aria-expanded={drawer.open}
+                title={t("tree.showContents")}
+              >
+                <Menu className={iconMd} />
+              </IconButton>
+            )
+          }
           editMode={editMode}
           catalogPath={catalogPath}
           hasUnsavedChanges={hasUnsavedChanges}
@@ -427,30 +460,18 @@ function CatalogEditorInner() {
     >
       {/* Bubble container */}
       <div className={`flex-1 flex flex-col min-h-0 rounded-lg border ${borderDefault} overflow-hidden`}>
-        <div className={`flex-1 flex min-h-0 overflow-hidden ${bgDataView}`}>
-        {/* Tree View Panel - Only show in UI mode */}
-        {editMode === "ui" && (
-          <CatalogTreePanel
-            visible={editMode === "ui"}
-            catalogPath={catalogPath}
-            parsedTree={displayTree}
-            renderTreeNode={renderTreeNode}
-            scrollRef={treeScrollRef}
-            onScroll={handleTreeScroll}
-            viewMode={viewMode}
-            setViewMode={setViewMode}
-            frameGroups={frameGroups}
-            selectedProtocol={selectedProtocol}
-            setSelectedProtocol={setSelectedProtocol}
-            catalog={catalog}
-            onAddNode={handlers.handleAddNode}
-            onAddFrame={handleAddFrameWithDefaults}
-            onExpandAll={expandAll}
-            onCollapseAll={collapseAll}
-          />
+        <div className={`relative flex-1 flex min-h-0 overflow-hidden ${bgDataView}`}>
+        {editMode === "ui" && !drawer.narrow && sidebar}
+        {drawer.open && (
+          <>
+            <div className="absolute inset-0 z-20 bg-black/50" />
+            <div ref={drawer.drawerRef} className="absolute inset-y-0 left-0 z-20 flex max-w-full">
+              {sidebar}
+            </div>
+          </>
         )}
 
-        <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
+        <main inert={drawer.open} className="flex-1 flex flex-col min-h-0 overflow-hidden">
           {/* One banner for both cases where the buffer came from somewhere other
               than the file on disk — a schema upgrade, or an upstream update
               pulled in for review. Either way it is an unsaved, diffable change. */}
@@ -617,11 +638,15 @@ function CatalogEditorInner() {
                       displayFrameIdFormat,
                       onSelectPath: (path) => setSelectedPath(path),
                       onAddCanFrameForNode: (transmitter) => handlers.handleAddFrame("can", { transmitter }),
+                      onAddUdsFrameForNode: (node) => handlers.handleAddFrame("uds", { node }),
                       onAddRegisterForSlave: (nodeAddress) => handlers.handleAddFrame("modbus", { nodeAddress }),
                       onEditNode: handlers.handleEditNode,
                       onDeleteNode: handlers.handleRequestDeleteNode,
-                      onRequestDeleteFrame: handlers.handleDeleteId,
-                      onRequestDeleteRegister: (key) => handlers.handleDeleteFrame("modbus", key),
+                      onRequestDeleteFrame: ({ protocol, key }) => {
+                        if (protocol === "can") handlers.handleDeleteId(key);
+                        else if (protocol === "uds") handlers.handleRequestDeleteGeneric(["frame", protocol, key], key);
+                        else handlers.handleDeleteFrame(protocol, key);
+                      },
                       onRequestDeleteSignal: (idKey, index, parentPath, signalName) =>
                         handlers.requestDeleteSignal(idKey, index, parentPath, signalName),
                       ...udsTableProps,
@@ -684,6 +709,7 @@ function CatalogEditorInner() {
 
       {shareDialogs.element}
     </AppLayout>
+    </div>
   );
 }
 

@@ -315,7 +315,7 @@
     "delimiterHint": "LF=0A, CR=0D, CRLF=0D0A"
   },
   "findBar": {
-    "placeholderCatalog": "Search id or signal name…",
+    "placeholderCatalog": "Name, ID or register",
     "placeholderText": "Find in text…",
     "placeholderFrames": "Find in frames…",
     "noResults": "No results",

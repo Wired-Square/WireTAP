@@ -33,7 +33,6 @@ import {
   bus,
   bust,
   bustMinus,
-  bustPlus,
   busts,
   cable,
   calculator,
@@ -118,6 +117,7 @@ import {
   magnifier,
   magnifierFrame,
   mapMarker,
+  menu,
   merge,
   minus,
   monitor,
@@ -376,6 +376,7 @@ export const Lock = glyph(lock);
 export const LogOut = glyph(exit);
 export const MapPin = glyph(mapMarker);
 export const Maximize2 = glyph(expand);
+export const Menu = glyph(menu);
 export const Minus = glyph(minus);
 export const Monitor = glyph(monitor);
 export const Moon = glyph(moon);
@@ -447,7 +448,6 @@ export const UploadCloud = glyph(cloudUpload);
 export const Usb = glyph(connector);
 export const User = glyph(bust);
 export const UserMinus = glyph(bustMinus);
-export const UserPlus = glyph(bustPlus);
 export const Users = glyph(busts);
 export const Volume2 = glyph(speaker);
 export const VolumeX = glyph(speakerX);
