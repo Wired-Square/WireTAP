@@ -3,13 +3,15 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { wsTransport } from "../services/wsTransport";
-import type { Catalog, FrameLayout, Protocol } from "../types/catalogModel";
+import type { BitLayout, Catalog, Protocol } from "../types/catalogModel";
 import type { EditOp } from "../types/catalogEdit";
 // Type-only: erased at build time, so the catalogue picker gets this field without
 // the sharing store's runtime subtree landing in every panel that mounts it.
 import type { CatalogSyncStatus } from "./catalogShare";
 import type { DiffLine } from "../generated/DiffLine";
 import type { ChecksumInput } from "../generated/ChecksumInput";
+import type { FieldReading } from "../generated/FieldReading";
+import type { PlacedField } from "../generated/PlacedField";
 import type { SignalInput } from "../generated/SignalInput";
 
 export type { DiffLine };
@@ -74,8 +76,18 @@ export async function parseCatalogAtPath(path: string): Promise<Catalog> {
 }
 
 /** What a bit-layout preview of the item at `path` below the frame shows; null when there is none. */
-export async function frameLayout(content: string, protocol: Protocol, key: string, path: string[]): Promise<FrameLayout | null> {
-  return await wsTransport.command<FrameLayout | null>("catalog.frameLayout", { content, protocol, key, path });
+export async function frameLayout(content: string, protocol: Protocol, key: string, path: string[]): Promise<BitLayout | null> {
+  return await wsTransport.command<BitLayout | null>("catalog.frameLayout", { content, protocol, key, path });
+}
+
+/** The cells the decoder reads a field from. */
+export async function fieldCells(reading: FieldReading, startBit: number, bitLength: number): Promise<number[]> {
+  return await wsTransport.command<number[]>("catalog.fieldCells", { reading, startBit, bitLength });
+}
+
+/** The field a drag between two cells makes. */
+export async function fieldFromDrag(reading: FieldReading, from: number, to: number): Promise<PlacedField> {
+  return await wsTransport.command<PlacedField>("catalog.fieldFromDrag", { reading, from, to });
 }
 
 /** A frame key's numeric id as the catalogue reads it, null for a name. */

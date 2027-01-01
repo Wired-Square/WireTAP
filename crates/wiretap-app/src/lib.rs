@@ -2,6 +2,7 @@
 pub(crate) mod logging;
 mod adhoc;
 mod blocking;
+mod bit_layout;
 mod boot;
 mod payload_source;
 mod byte_roles;

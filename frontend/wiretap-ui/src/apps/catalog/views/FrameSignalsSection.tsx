@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Pencil, Trash2, Layers } from "../../../components/icons";
 import { iconMd } from "../../../styles/spacing";
 import { caption, bgSurface, hoverLight } from "../../../styles";
-import BitPreview, { BitRange } from "../../../components/BitPreview";
+import BitPreview, { RangeIdentity } from "../../../components/BitPreview";
 import ConfirmDeleteDialog from "../../../dialogs/ConfirmDeleteDialog";
 import type { TomlNode } from "../types";
 import type { Mux, Signal } from "../../../types/catalogModel";
@@ -54,7 +54,7 @@ export default function FrameSignalsSection({
   const idKey = frame.key;
   const mux = frame.mux;
   const muxInherited = !!frame.inheritedFields?.includes("mux");
-  const [colorForRange, setColorForRange] = useState<(range: BitRange) => string | undefined>(() => () => undefined);
+  const [colorForRange, setColorForRange] = useState<(range: RangeIdentity) => string | undefined>(() => () => undefined);
   const [confirmDeleteMux, setConfirmDeleteMux] = useState(false);
   const layout = useFrameLayout(selectedNode.path);
   const ranges = previewRanges(layout);
@@ -145,9 +145,6 @@ export default function FrameSignalsSection({
               <BitPreview
                 numBytes={layout.byteLength}
                 ranges={ranges}
-                currentStartBit={0}
-                currentBitLength={0}
-                interactive={false}
                 showLegend={false}
                 onColorMapping={(lookup) => setColorForRange(() => lookup)}
               />

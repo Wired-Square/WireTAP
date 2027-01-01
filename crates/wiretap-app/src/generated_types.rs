@@ -197,7 +197,9 @@ fn render() -> BTreeMap<PathBuf, String> {
     r.visit::<wslib_wiretap_catalogue::model::ValidationError>();
     r.visit::<wslib_wiretap_catalogue::validate::SignalInput>();
     r.visit::<wslib_wiretap_catalogue::validate::ChecksumInput>();
-    r.visit::<wslib_wiretap_catalogue::FrameLayout>();
+    r.visit::<crate::bit_layout::BitLayout>();
+    r.visit::<crate::bit_layout::FieldReading>();
+    r.visit::<crate::bit_layout::PlacedField>();
     r.visit::<wslib_wiretap_catalogue::edit::EditOp>();
     r.visit::<wiretap_analysis::draft::ExportMeta>();
     r.visit::<wiretap_analysis::draft::ModbusExportConfig>();

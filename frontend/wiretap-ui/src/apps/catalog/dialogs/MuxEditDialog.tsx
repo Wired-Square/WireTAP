@@ -6,7 +6,7 @@ import BitPreview from "../../../components/BitPreview";
 import { Input, Textarea, FormField, SecondaryButton, PrimaryButton } from "../../../components/forms";
 import { textMedium } from "../../../styles";
 import type { MuxFields } from "../../../types/catalogEdit";
-import { previewRanges, useFrameLayout } from "../hooks/useFrameLayout";
+import { previewRanges, useEditedField, useFrameLayout } from "../hooks/useFrameLayout";
 
 export type MuxEditDialogProps = {
   open: boolean;
@@ -37,6 +37,7 @@ export default function MuxEditDialog({
   const { t } = useTranslation("catalog");
   const title = t(isAddingNestedMux ? "muxDialog.addNestedTitle" : isEditingExistingMux ? "muxDialog.editTitle" : "muxDialog.addTitle");
   const layout = useFrameLayout(open ? currentMuxPath : null);
+  const { cells, fieldFromDrag } = useEditedField(layout, fields);
 
   const bitPreview = layout && (
     <div className="p-4 bg-surface rounded-lg">
@@ -46,9 +47,8 @@ export default function MuxEditDialog({
       <BitPreview
         numBytes={layout.byteLength}
         ranges={previewRanges(layout, true)}
-        currentStartBit={fields.startBit}
-        currentBitLength={fields.bitLength}
-        interactive
+        currentCells={cells}
+        fieldFromDrag={fieldFromDrag}
         onRangeSelect={(startBit, bitLength) => setFields({ ...fields, startBit: startBit, bitLength: bitLength })}
       />
     </div>

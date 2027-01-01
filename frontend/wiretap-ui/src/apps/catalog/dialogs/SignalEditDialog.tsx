@@ -8,10 +8,11 @@ import { Input, Select, Textarea, Checkbox, FormField, SecondaryButton, PrimaryB
 import { h3, labelSmall } from "../../../styles";
 import { iconMd, flexRowGap2 } from "../../../styles/spacing";
 import BitPreview from "../../../components/BitPreview";
+import type { SignalFormat } from "../../../generated/SignalFormat";
 import type { SignalFields } from "../../../types/catalogEdit";
 import { useCatalogEditorStore } from "../../../stores/catalogEditorStore";
 import { defaultByteOrder } from "../model";
-import { previewRanges, useFrameLayout } from "../hooks/useFrameLayout";
+import { previewRanges, useEditedField, useFrameLayout } from "../hooks/useFrameLayout";
 import EnumEditorDialog from "./EnumEditorDialog";
 import { Button } from "../../../components/Button";
 import { Badge } from "../../../components/Badge";
@@ -42,6 +43,7 @@ export default function SignalEditDialog({
   const layout = useFrameLayout(
     open ? (editingIndex === null ? ownerPath : [...ownerPath, "signals", String(editingIndex)]) : null,
   );
+  const { cells, fieldFromDrag } = useEditedField(layout, fields, fields.byteOrder || null, fields.format as SignalFormat);
 
   if (!open) {
     return null;
@@ -241,9 +243,8 @@ export default function SignalEditDialog({
             <BitPreview
               numBytes={layout?.byteLength ?? 8}
               ranges={previewRanges(layout, true)}
-              currentStartBit={fields.startBit}
-              currentBitLength={fields.bitLength}
-              interactive
+              currentCells={cells}
+              fieldFromDrag={fieldFromDrag}
               onRangeSelect={(s, l) => setFields({ ...fields, startBit: s, bitLength: l })}
             />
           </div>

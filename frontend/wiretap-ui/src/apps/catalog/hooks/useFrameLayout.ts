@@ -1,10 +1,13 @@
 // ui/src/apps/catalog/hooks/useFrameLayout.ts
 
 import { useEffect, useState } from "react";
-import { frameLayout } from "../../../api/catalog";
+import { fieldCells, fieldFromDrag, frameLayout } from "../../../api/catalog";
 import { useCatalogEditorStore } from "../../../stores/catalogEditorStore";
 import type { BitRange } from "../../../components/BitPreview";
-import type { FrameLayout, Protocol } from "../../../types/catalogModel";
+import type { BitLayout, Protocol } from "../../../types/catalogModel";
+import { useAsyncAnswer } from "../../../hooks/useAsyncAnswer";
+import type { FieldReading } from "../../../generated/FieldReading";
+import type { PlacedField } from "../../../generated/PlacedField";
 import type { RangeKind } from "../../../generated/RangeKind";
 import i18n from "../../../i18n";
 
@@ -15,9 +18,9 @@ const RANGE_FALLBACK_KEYS = {
 } satisfies Record<RangeKind, string>;
 
 /** The layout around the item at a tree path `["frame", protocol, key, …]`. */
-export function useFrameLayout(path: readonly string[] | null): FrameLayout | null {
+export function useFrameLayout(path: readonly string[] | null): BitLayout | null {
   const content = useCatalogEditorStore((s) => s.content.toml);
-  const [layout, setLayout] = useState<FrameLayout | null>(null);
+  const [layout, setLayout] = useState<BitLayout | null>(null);
   const pathKey = path?.join("\u0000") ?? "";
 
   useEffect(() => {
@@ -39,7 +42,7 @@ export function useFrameLayout(path: readonly string[] | null): FrameLayout | nu
 }
 
 /** BitPreview's ranges; `omitEdited` when the edited item is drawn as the current one. */
-export function previewRanges(layout: FrameLayout | null, omitEdited = false): BitRange[] {
+export function previewRanges(layout: BitLayout | null, omitEdited = false): BitRange[] {
   return (layout?.ranges ?? [])
     .filter((r) => !(omitEdited && r.edited))
     .map((r) => ({
@@ -47,5 +50,24 @@ export function previewRanges(layout: FrameLayout | null, omitEdited = false): B
       start_bit: r.startBit,
       bit_length: r.bitLength,
       type: r.kind === "selector" ? "mux" : "signal",
+      cells: r.cells,
     }));
+}
+
+const NO_CELLS: number[] = [];
+
+/** The cells of a field being edited, and the field a drag makes; no drag until the layout is known. */
+export function useEditedField(
+  layout: BitLayout | null,
+  { startBit = 0, bitLength = 0 }: { startBit?: number; bitLength?: number },
+  byteOrder: FieldReading["byteOrder"] = null,
+  format: FieldReading["format"] = null,
+): { cells: number[]; fieldFromDrag?: (from: number, to: number) => Promise<PlacedField> } {
+  const reading = layout && { byteLength: layout.byteLength, order: layout.order, byteOrder, format };
+  const cells = useAsyncAnswer(
+    async () => (reading ? fieldCells(reading, startBit, bitLength).catch(() => NO_CELLS) : NO_CELLS),
+    [layout, startBit, bitLength, byteOrder, format],
+    NO_CELLS,
+  );
+  return { cells, fieldFromDrag: reading ? (from, to) => fieldFromDrag(reading, from, to) : undefined };
 }
