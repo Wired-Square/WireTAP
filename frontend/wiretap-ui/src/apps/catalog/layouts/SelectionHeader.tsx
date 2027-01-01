@@ -40,8 +40,7 @@ function labelForNode(node: TomlNode, t: TFunction): string {
       // A register decodes one signal; more than one makes it a register group.
       return t(modbusSignalCount(node) > 1 ? "selection.registerGroup" : "selection.register");
     case "node":
-      // A Modbus node owns a device address; CAN/serial nodes are peers.
-      return t(node.metadata?.nodeDef?.deviceAddress != null ? "selection.slave" : "selection.peer");
+      return t("selection.node");
     case "mux":
       return t("selection.mux");
     case "mux-case":

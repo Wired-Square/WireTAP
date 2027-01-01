@@ -24,12 +24,12 @@ export type CatalogToolbarProps = {
   catalogs: CatalogMetadata[];
 
   onOpenPicker: () => void;
-  onSave: () => void;
+  onSave?: () => void;
   onReload: () => void;
   onExport: () => void;
   onValidate: () => void;
   onToggleMode: () => void;
-  onEditConfig: () => void;
+  onEditConfig?: () => void;
   /** Publish to a Git repository. Publishes the saved bytes, so unsaved blocks it. */
   onPublish?: () => void;
   /**
@@ -79,7 +79,7 @@ export default function CatalogToolbar({
           {/* Settings Button */}
           <IconButton
             onClick={onEditConfig}
-            disabled={!catalogPath}
+            disabled={!catalogPath || !onEditConfig}
             title={t("toolbar.configuration")}
             variant="surface"
           >
@@ -100,7 +100,7 @@ export default function CatalogToolbar({
       {/* Save */}
       <IconButton
         onClick={onSave}
-        disabled={!catalogPath}
+        disabled={!catalogPath || !onSave}
         title={hasUnsavedChanges ? t("toolbar.saveUnsaved") : t("toolbar.save")}
         variant={hasUnsavedChanges ? "solid" : "surface"}
         tone={hasUnsavedChanges ? "danger" : "neutral"}

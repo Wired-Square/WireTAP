@@ -15,6 +15,7 @@ export interface UdsEntryTarget {
 import type { Catalog, Endianness, FrameChecksum } from '../types/catalogModel';
 import type { MetaFields, SerialChecksumFields } from '../types/catalogEdit';
 import type { FramingMode } from '../generated/FramingMode';
+import type { UnsupportedFormat } from '../generated/UnsupportedFormat';
 import { expandableIds, frameSections, nodeKey, treeRows } from '../apps/catalog/tree/treeUtils';
 import { narrowTree, searchTree } from '../apps/catalog/tree/searchTree';
 import { openCatalog } from '../api/catalog';
@@ -74,6 +75,8 @@ export interface CatalogEditorState {
     path: string | null;
     name: string | null;
     decoderDir: string;
+    /** Why the text that was opened can't be edited in the form; edits since may have mended it. */
+    unsupportedFormat: UnsupportedFormat | null;
   };
 
   // Content state
@@ -161,6 +164,8 @@ export interface CatalogEditorState {
     nodeNotes: string;
     /** Modbus-specific: the device (slave) address a node owns. */
     nodeDeviceAddress?: number;
+    /** The address the file gives that can't be read, until it is replaced or removed. */
+    nodeUnreadableAddress?: string;
     muxCaseValue: string;
     muxCaseNotes: string;
     canDefaultEndianness: Endianness | undefined;
@@ -185,6 +190,8 @@ export interface CatalogEditorState {
   // Validation state
   validation: {
     errors: ValidationError[];
+    /** No fault, but may be unfinished or unintended. */
+    notes: ValidationError[];
     isValid: boolean | null; // null = not validated yet, true = valid, false = invalid
   };
 
@@ -205,7 +212,7 @@ export interface CatalogEditorState {
 
   // Actions - File operations
   setDecoderDir: (dir: string) => void;
-  openSuccess: (path: string, toml: string) => void;
+  openSuccess: (path: string, toml: string, unsupportedFormat?: UnsupportedFormat | null) => void;
   /** Like {@link openSuccess} but the loaded file was upgraded on open: the
    * working buffer is the migrated text while the diff baseline stays the
    * on-disk original, so the upgrade shows as an unsaved, diffable change. */
@@ -214,7 +221,7 @@ export interface CatalogEditorState {
    * remote text loads as the working buffer with the on-disk copy as the diff
    * baseline, so the update is reviewed and saved rather than written behind the
    * user's back. */
-  openSuccessRemote: (path: string, localToml: string, remoteToml: string, source: string) => void;
+  openSuccessRemote: (path: string, localToml: string, remoteToml: string, source: string, unsupportedFormat: UnsupportedFormat | null) => void;
   saveStart: () => void;
   saveSuccess: (toml: string) => void;
   /**
@@ -247,7 +254,7 @@ export interface CatalogEditorState {
 
   // Actions - Validation
   /** Without `isValid`, the errors refuse a draft that never reached the catalogue, so its verdict stands. */
-  setValidation: (errors: ValidationError[], isValid?: boolean | null) => void;
+  setValidation: (errors: ValidationError[], isValid?: boolean | null, notes?: ValidationError[]) => void;
   clearValidation: () => void;
 
   // Actions - Tree
@@ -292,7 +299,8 @@ export interface CatalogEditorState {
   seedConfigForms: (catalog: Catalog | null) => void;
   setNodeName: (name: string) => void;
   setNodeNotes: (notes: string) => void;
-  setNodeDeviceAddress: (addr: number | undefined) => void;
+  /** Also settles an address that couldn't be read, unless `unreadable` gives one. */
+  setNodeDeviceAddress: (addr: number | undefined, unreadable?: string) => void;
   setMuxCaseValue: (value: string) => void;
   setMuxCaseNotes: (notes: string) => void;
   setCanDefaultEndianness: (endianness: Endianness | undefined) => void;
@@ -455,7 +463,7 @@ function expandedOnOpen(nodes: TomlNode[]): Set<string> {
 
 export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
   // Initial state
-  file: { path: null, name: null, decoderDir: '' },
+  file: { path: null, name: null, decoderDir: '', unsupportedFormat: null },
   content: { toml: '', lastSavedToml: '', reloadVersion: 0, diff: null },
   mode: 'ui',
 
@@ -495,7 +503,7 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
     ...configForms(null),
   },
 
-  validation: { errors: [], isValid: null },
+  validation: { errors: [], notes: [], isValid: null },
   status: { isLoading: false, isSaving: false, banner: null },
   pendingRemoteUpdate: null,
 
@@ -503,11 +511,11 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
   setDecoderDir: (dir) =>
     set((state) => ({ file: { ...state.file, decoderDir: dir } })),
 
-  openSuccess: (path, toml) => {
+  openSuccess: (path, toml, unsupportedFormat = null) => {
     const name = path.split('/').pop() ?? null;
     const newReloadVersion = get().content.reloadVersion + 1;
     set({
-      file: { ...get().file, path, name },
+      file: { ...get().file, path, name, unsupportedFormat },
       content: { toml, lastSavedToml: toml, reloadVersion: newReloadVersion, diff: null },
       tree: {
         nodes: [],
@@ -524,7 +532,7 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
         dialogs: { ...initialDialogs },
         dialogPayload: { ...initialDialogPayload },
       },
-      validation: { errors: [], isValid: null },
+      validation: { errors: [], notes: [], isValid: null },
       status: { ...get().status, isLoading: false, lastError: undefined, banner: null },
     });
   },
@@ -540,11 +548,11 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
     }));
   },
 
-  openSuccessRemote: (path, localToml, remoteToml, source) => {
+  openSuccessRemote: (path, localToml, remoteToml, source, unsupportedFormat) => {
     // Same buffer-vs-baseline trick as a migration: the remote text is what you
     // are reviewing, the on-disk copy is what it is being compared against, and
     // nothing touches disk until Save.
-    get().openSuccess(path, remoteToml);
+    get().openSuccess(path, remoteToml, unsupportedFormat);
     set((state) => ({
       content: { ...state.content, lastSavedToml: localToml },
       status: { ...state.status, banner: { kind: "remoteUpdate", source } },
@@ -604,11 +612,11 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
     set((state) => ({ content: { ...state.content, diff } })),
 
   // Validation actions
-  setValidation: (errors, isValid) => set((state) => ({
-    validation: { errors, isValid: isValid === undefined ? state.validation.isValid : isValid },
+  setValidation: (errors, isValid, notes = []) => set((state) => ({
+    validation: { errors, notes, isValid: isValid === undefined ? state.validation.isValid : isValid },
   })),
 
-  clearValidation: () => set({ validation: { errors: [], isValid: null } }),
+  clearValidation: () => set({ validation: { errors: [], notes: [], isValid: null } }),
 
   // Tree actions
   setTreeData: ({ nodes, catalog }) =>
@@ -750,8 +758,8 @@ export const useCatalogEditorStore = create<CatalogEditorState>((set, get) => ({
   setNodeNotes: (nodeNotes) =>
     set((state) => ({ forms: { ...state.forms, nodeNotes } })),
 
-  setNodeDeviceAddress: (nodeDeviceAddress) =>
-    set((state) => ({ forms: { ...state.forms, nodeDeviceAddress } })),
+  setNodeDeviceAddress: (nodeDeviceAddress, nodeUnreadableAddress) =>
+    set((state) => ({ forms: { ...state.forms, nodeDeviceAddress, nodeUnreadableAddress } })),
 
   setMuxCaseValue: (muxCaseValue) =>
     set((state) => ({ forms: { ...state.forms, muxCaseValue } })),

@@ -17,8 +17,8 @@ export type ChecksumViewProps = {
   selectedNode: TomlNode;
 
   // Actions
-  onEditChecksum: (idKey: string, checksumIndex: number, checksum: FrameChecksum, checksumsParentPath?: string[]) => void;
-  onRequestDeleteChecksum: (idKey: string, checksumIndex: number, checksumsParentPath?: string[], checksumName?: string) => void;
+  onEditChecksum?: (idKey: string, checksumIndex: number, checksum: FrameChecksum, checksumsParentPath?: string[]) => void;
+  onRequestDeleteChecksum?: (idKey: string, checksumIndex: number, checksumsParentPath?: string[], checksumName?: string) => void;
 };
 
 export default function ChecksumView({
@@ -50,20 +50,24 @@ export default function ChecksumView({
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-primary">{t("checksumDetails.title")}</h3>
         <div className={flexRowGap2}>
-          <IconButton
-            onClick={() => onEditChecksum(idKey, checksumIndex, checksum, checksumsParentPath)}
-            title={t("checksumDetails.edit")}
-          >
-            <Pencil className={`${iconMd} text-secondary`} />
-          </IconButton>
+          {onEditChecksum && (
+            <IconButton
+              onClick={() => onEditChecksum(idKey, checksumIndex, checksum, checksumsParentPath)}
+              title={t("checksumDetails.edit")}
+            >
+              <Pencil className={`${iconMd} text-secondary`} />
+            </IconButton>
+          )}
 
-          <IconButton
-            onClick={() => onRequestDeleteChecksum(idKey, checksumIndex, checksumsParentPath, checksum.name ?? undefined)}
-            tone="danger"
-            title={t("checksumDetails.delete")}
-          >
-            <Trash2 className={`${iconMd} text-danger`} />
-          </IconButton>
+          {onRequestDeleteChecksum && (
+            <IconButton
+              onClick={() => onRequestDeleteChecksum(idKey, checksumIndex, checksumsParentPath, checksum.name ?? undefined)}
+              tone="danger"
+              title={t("checksumDetails.delete")}
+            >
+              <Trash2 className={`${iconMd} text-danger`} />
+            </IconButton>
+          )}
         </div>
       </div>
 

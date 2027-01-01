@@ -39,7 +39,7 @@ import ResultsPanel from "./views/ResultsPanel";
 import StatsPanel from "./views/StatsPanel";
 import IoSourcePickerDialog from "../../dialogs/IoSourcePickerDialog";
 import ErrorDialog from "../../dialogs/ErrorDialog";
-import CatalogErrorNotice from "../../components/CatalogErrorNotice";
+import CatalogFileNotice from "../../components/CatalogFileNotice";
 import CatalogPickerDialog from "../../dialogs/catalog-picker";
 import EventDialog from "../../dialogs/EventDialog";
 
@@ -118,7 +118,7 @@ function QueryInner() {
       });
   }, [catalogPath, setCatalog]);
 
-  const catalogError = useCatalogReload(catalogPath, async (path) =>
+  const catalogFile = useCatalogReload(catalogPath, async (path) =>
     useQueryStore.getState().reloadCatalog(await parseCatalogAtPath(path)),
   );
 
@@ -384,7 +384,7 @@ function QueryInner() {
             onStop={isStreaming ? stopWatch : undefined}
             onDestroy={handleDestroy}
           />
-          <CatalogErrorNotice error={catalogError} />
+          <CatalogFileNotice state={catalogFile} />
         </>
       }
     >

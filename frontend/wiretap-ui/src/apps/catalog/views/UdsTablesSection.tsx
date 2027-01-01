@@ -19,8 +19,8 @@ export type UdsTablesSectionProps = {
   tables?: UdsTables | null;
   /** The node whose tables these are; null for the file's, `[meta.uds]`. */
   node: string | null;
-  onEditEntry: (target: UdsEntryTarget) => void;
-  onRemoveEntry: (node: string | null, table: UdsEntryTarget["table"], key: number) => void;
+  onEditEntry?: (target: UdsEntryTarget) => void;
+  onRemoveEntry?: (node: string | null, table: UdsEntryTarget["table"], key: number) => void;
 };
 
 export default function UdsTablesSection({ tables, node, onEditEntry, onRemoveEntry }: UdsTablesSectionProps) {
@@ -38,10 +38,12 @@ export default function UdsTablesSection({ tables, node, onEditEntry, onRemoveEn
           <Card key={table} className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-medium text-sm text-primary">{t(`uds.tables.${table}`)}</span>
-              <Button size="sm" onClick={() => onEditEntry({ node, table, key: null })}>
-                <Plus className={iconSm} />
-                {t("uds.addEntry")}
-              </Button>
+              {onEditEntry && (
+                <Button size="sm" onClick={() => onEditEntry({ node, table, key: null })}>
+                  <Plus className={iconSm} />
+                  {t("uds.addEntry")}
+                </Button>
+              )}
             </div>
             {entries.length === 0 ? (
               <p className={captionMuted}>{t("uds.noEntries")}</p>
@@ -71,12 +73,16 @@ export default function UdsTablesSection({ tables, node, onEditEntry, onRemoveEn
                       </td>
                       <td>{entry.notes?.join("; ")}</td>
                       <td className="text-right">
-                        <IconButton size="sm" onClick={() => onEditEntry({ node, table, key })} title={t("uds.editEntry")}>
-                          <Pencil className={`${iconMd} text-secondary`} />
-                        </IconButton>
-                        <IconButton size="sm" tone="danger" onClick={() => setRemoving({ table, key })} title={t("uds.removeEntry")}>
-                          <Trash2 className={`${iconMd} text-danger`} />
-                        </IconButton>
+                        {onEditEntry && (
+                          <IconButton size="sm" onClick={() => onEditEntry({ node, table, key })} title={t("uds.editEntry")}>
+                            <Pencil className={`${iconMd} text-secondary`} />
+                          </IconButton>
+                        )}
+                        {onRemoveEntry && (
+                          <IconButton size="sm" tone="danger" onClick={() => setRemoving({ table, key })} title={t("uds.removeEntry")}>
+                            <Trash2 className={`${iconMd} text-danger`} />
+                          </IconButton>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -94,7 +100,7 @@ export default function UdsTablesSection({ tables, node, onEditEntry, onRemoveEn
         confirmText={t("common:actions.remove")}
         onCancel={() => setRemoving(null)}
         onConfirm={() => {
-          if (removing) onRemoveEntry(node, removing.table, removing.key);
+          if (removing) onRemoveEntry?.(node, removing.table, removing.key);
           setRemoving(null);
         }}
       />

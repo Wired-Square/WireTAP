@@ -14,4 +14,8 @@ defaultByteOrder?: Endianness | null, defaultInterval?: number | null, defaultEx
 /**
  * A blank name, or a field with no mask or position, drops the field.
  */
-fields?: { [key in string]: HeaderFieldFields }, };
+fields?: { [key in string]: HeaderFieldFields }, 
+/**
+ * Kept as it is when not sent, and removed by null, as is `data_bitrate`.
+ */
+bitrate?: number | null, dataBitrate?: number | null, };

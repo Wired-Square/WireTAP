@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect } from "react";
 import { tlog } from "../api/settings";
+import type { CatalogFileState } from "../generated/CatalogFileState";
 import { useCatalogReload } from "./useCatalogReload";
 
 interface UseSessionCatalogOpts {
@@ -27,7 +28,7 @@ interface UseSessionCatalogOpts {
   onReload?: () => void;
 }
 
-/** Returns why the catalogue file will not load, or null. */
+/** Returns the catalogue file's state. */
 export function useSessionCatalog({
   label,
   sessionId,
@@ -37,7 +38,7 @@ export function useSessionCatalog({
   loadCatalogForSession,
   setCatalogPath,
   onReload,
-}: UseSessionCatalogOpts): string | null {
+}: UseSessionCatalogOpts): CatalogFileState {
   // Mirror the session's (Rust-authoritative) catalogPath into local state, one-way.
   // The load/attach effect does the parse — keeping this parse-free avoids a double
   // parse. Nothing writes `catalogPath` back, so this converges to the session path.

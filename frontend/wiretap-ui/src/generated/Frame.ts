@@ -40,6 +40,11 @@ length: number, transmitter?: string | null, interval?: number | null, bus?: num
  */
 tunnel?: FrameTunnel | null, mirrorOf?: string | null, copyFrom?: string | null, 
 /**
+ * Modbus-specific: the file says not to poll it. It still decodes, and it is
+ * no finding.
+ */
+disabled?: boolean, 
+/**
  * Modbus-specific: register class.
  */
 modbusRegisterType?: RegisterType | null, 
@@ -48,13 +53,18 @@ modbusRegisterType?: RegisterType | null,
  */
 modbusRegisterCount?: number | null, 
 /**
- * Modbus-specific: the slave node this register is read from
- * (`[frame.modbus.<name>].node` → `[node.<name>]`).
+ * Modbus-specific: the node whose `device_address` is
+ * [`Self::modbus_device_address`].
  */
 modbusNode?: string | null, 
 /**
- * Modbus-specific: resolved device (slave) address — from the assigned
- * node, the legacy `[meta.modbus].device_address`, else `1`.
+ * Modbus-specific: the node the frame's own `node` names. It doesn't set
+ * the address, so a device's reference is refused where the two disagree.
+ */
+modbusNamedNode?: string | null, 
+/**
+ * Modbus-specific: the address the register is read from: the frame's
+ * `node_address`, else `[meta.modbus] device_address`, else 1.
  */
 modbusDeviceAddress?: number | null, 
 /**

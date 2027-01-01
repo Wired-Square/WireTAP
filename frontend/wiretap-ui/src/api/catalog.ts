@@ -13,6 +13,9 @@ import type { ChecksumInput } from "../generated/ChecksumInput";
 import type { FieldReading } from "../generated/FieldReading";
 import type { PlacedField } from "../generated/PlacedField";
 import type { SignalInput } from "../generated/SignalInput";
+import type { CatalogFileState } from "../generated/CatalogFileState";
+import type { CatalogFindings } from "../generated/CatalogFindings";
+import type { UnsupportedFormat } from "../generated/UnsupportedFormat";
 
 export type { DiffLine };
 
@@ -95,14 +98,14 @@ export async function catalogParseId(id: string): Promise<number | null> {
   return await wsTransport.command<number | null>("catalog.parseId", { id });
 }
 
-/** Why the catalogue file will not load; null when it does, or no longer exists. */
-export async function catalogFileError(path: string): Promise<string | null> {
-  return await wsTransport.command<string | null>("catalog.fileError", { path });
+/** Whether the catalogue file loads, and is of a format this version knows. */
+export async function catalogFileState(path: string): Promise<CatalogFileState> {
+  return await wsTransport.command<CatalogFileState>("catalog.fileState", { path });
 }
 
-/** Validate catalogue TOML, returning field-path + message findings. */
-export async function validateCatalogWs(content: string): Promise<ValidationResult> {
-  return await wsTransport.command<ValidationResult>("catalog.validate", { content });
+/** Validate catalogue TOML, returning field-path + message findings and notes. */
+export async function validateCatalogWs(content: string): Promise<CatalogFindings> {
+  return await wsTransport.command<CatalogFindings>("catalog.validate", { content });
 }
 
 // ── Granular, save-time form validation (single source of truth in the crate) ──
@@ -184,6 +187,8 @@ export interface CatalogMigration {
   changed: boolean;
   toml: string;
   summary: string[];
+  /** The text is of a format this version doesn't know, and is given back as it was. */
+  unsupportedFormat?: UnsupportedFormat;
 }
 
 /**

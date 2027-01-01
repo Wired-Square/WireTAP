@@ -23,7 +23,7 @@ import AppLayout from "../../components/AppLayout";
 import DashboardTopBar from "./views/DashboardTopBar";
 import DashboardGrid from "./views/DashboardGrid";
 import CodeView from "../../components/CodeView";
-import CatalogErrorNotice from "../../components/CatalogErrorNotice";
+import CatalogFileNotice from "../../components/CatalogFileNotice";
 import OldReadsNotice from "../../components/OldReadsNotice";
 import CatalogPickerDialog from "../../dialogs/catalog-picker";
 import IoSourcePickerDialog from "../../dialogs/IoSourcePickerDialog";
@@ -272,7 +272,7 @@ function DashboardInner() {
 
   // Catalogue load/attach (mirror session path + load once per selection,
   // binding Rust decode when a session exists). Auto-detaches on unsubscribe.
-  const catalogError = useSessionCatalog({
+  const catalogFile = useSessionCatalog({
     label: "Dashboard",
     sessionId,
     catalogPath,
@@ -448,7 +448,7 @@ function DashboardInner() {
             onOpenCandidates={() => dialogs.candidateSignals.open()}
             onOpenHypothesisExplorer={() => dialogs.hypothesisExplorer.open()}
           />
-          <CatalogErrorNotice error={catalogError} />
+          <CatalogFileNotice state={catalogFile} />
           <OldReadsNotice
             sessionId={sessionId}
             catalogPath={catalogPath}

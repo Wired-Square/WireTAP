@@ -25,6 +25,8 @@
   "catalogue": {
     "title": "Catalogue Report — {{name}}",
     "untitled": "Untitled",
+    "formatTooNew": "This catalogue was written for a newer WireTAP, so what is listed here may be wrong. Update WireTAP.",
+    "formatUnreadable": "This catalogue's format number can't be read, so what is listed here may be wrong.",
     "protocolFrames": "{{protocol}} frames",
     "framesByProtocol": "{{frames}} ({{protocols}})",
     "protocolCount": "{{count}} {{protocol}}",
@@ -50,6 +52,7 @@
       "none": "none"
     },
     "field": {
+      "warning": "Warning",
       "version": "Version",
       "frames": "Frames",
       "multiplexed": "Multiplexed",

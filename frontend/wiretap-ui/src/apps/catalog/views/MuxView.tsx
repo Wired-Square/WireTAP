@@ -14,9 +14,9 @@ import { Button, IconButton } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 export type MuxViewProps = {
   selectedNode: TomlNode;
-  onAddCase: (muxPath: string[]) => void;
-  onEditMux: (muxPath: string[], mux: Mux) => void;
-  onDeleteMux: (muxPath: string[]) => void;
+  onAddCase?: (muxPath: string[]) => void;
+  onEditMux?: (muxPath: string[], mux: Mux) => void;
+  onDeleteMux?: (muxPath: string[]) => void;
   onSelectNode: (node: TomlNode) => void;
 };
 
@@ -40,30 +40,36 @@ export default function MuxView({
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-primary">{t("muxView.title")}</h3>
         {editable && <div className={flexRowGap2}>
-          <Button
-            onClick={() => onAddCase(selectedNode.path)}
-            variant="solid"
-            tone="purple"
-            size="sm"
-          >
-            {t("muxView.addCase")}
-          </Button>
+          {onAddCase && (
+            <Button
+              onClick={() => onAddCase(selectedNode.path)}
+              variant="solid"
+              tone="purple"
+              size="sm"
+            >
+              {t("muxView.addCase")}
+            </Button>
+          )}
 
-          <IconButton
-            onClick={() => onEditMux(selectedNode.path, mux)}
-            title={t("muxView.editMux")}
-          >
-            <Pencil className={`${iconMd} text-secondary`} />
-          </IconButton>
+          {onEditMux && (
+            <IconButton
+              onClick={() => onEditMux(selectedNode.path, mux)}
+              title={t("muxView.editMux")}
+            >
+              <Pencil className={`${iconMd} text-secondary`} />
+            </IconButton>
+          )}
 
           {/* Pattern A delete */}
-          <IconButton
-            onClick={() => setConfirmOpen(true)}
-            tone="danger"
-            title={t("muxView.deleteMux")}
-          >
-            <Trash2 className={`${iconMd} text-danger`} />
-          </IconButton>
+          {onDeleteMux && (
+            <IconButton
+              onClick={() => setConfirmOpen(true)}
+              tone="danger"
+              title={t("muxView.deleteMux")}
+            >
+              <Trash2 className={`${iconMd} text-danger`} />
+            </IconButton>
+          )}
         </div>}
       </div>
 
@@ -154,7 +160,7 @@ export default function MuxView({
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => {
           setConfirmOpen(false);
-          onDeleteMux(selectedNode.path);
+          onDeleteMux?.(selectedNode.path);
         }}
       />
     </div>

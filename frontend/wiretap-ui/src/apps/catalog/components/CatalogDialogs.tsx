@@ -83,6 +83,7 @@ export default function CatalogDialogs({
   const dialogs = useCatalogEditorStore((s) => s.ui.dialogs);
   const dialogPayload = useCatalogEditorStore((s) => s.ui.dialogPayload);
   const validationErrors = useCatalogEditorStore((s) => s.validation.errors);
+  const validationNotes = useCatalogEditorStore((s) => s.validation.notes);
   const validationIsValid = useCatalogEditorStore((s) => s.validation.isValid);
   const clearValidation = useCatalogEditorStore((s) => s.clearValidation);
   const closeDialog = useCatalogEditorStore((s) => s.closeDialog);
@@ -100,7 +101,7 @@ export default function CatalogDialogs({
   const setNodeNotes = useCatalogEditorStore((s) => s.setNodeNotes);
   const nodeDeviceAddress = useCatalogEditorStore((s) => s.forms.nodeDeviceAddress);
   const setNodeDeviceAddress = useCatalogEditorStore((s) => s.setNodeDeviceAddress);
-  // A node owns a device (slave) address only in a Modbus catalogue.
+  const nodeUnreadableAddress = useCatalogEditorStore((s) => s.forms.nodeUnreadableAddress);
   const showNodeDeviceAddress = useCatalogEditorStore((s) => !!s.tree.catalog?.modbus || hasFrames(s.tree.catalog, "modbus"));
   const serialEncoding = useCatalogEditorStore((s) => s.forms.serialEncoding);
   const setSerialEncoding = useCatalogEditorStore((s) => s.setSerialEncoding);
@@ -115,6 +116,9 @@ export default function CatalogDialogs({
   const catalog = useCatalogEditorStore((s) => s.tree.catalog);
   const availablePeers = useCatalogEditorStore((s) => s.ui.availablePeers);
   const { tunnelFrameKey, udsEntryTarget } = dialogPayload;
+  const nodeNamed = (name: string | null) => catalog?.nodes?.find((n) => n.name === name);
+  const editedNode = nodeNamed(dialogPayload.editingNodeOriginalName);
+  const editsAddress = editedNode?.deviceAddress != null || editedNode?.unreadableAddress != null;
 
   return (
     <>
@@ -221,8 +225,9 @@ export default function CatalogDialogs({
         setNodeName={setNodeName}
         nodeNotes={nodeNotes}
         setNodeNotes={setNodeNotes}
-        showDeviceAddress={showNodeDeviceAddress}
+        showDeviceAddress={showNodeDeviceAddress || editsAddress}
         deviceAddress={nodeDeviceAddress}
+        unreadableAddress={nodeUnreadableAddress}
         setDeviceAddress={setNodeDeviceAddress}
         validationErrors={validationErrors}
         clearValidation={clearValidation}
@@ -320,7 +325,7 @@ export default function CatalogDialogs({
       <ConfirmDeleteDialog
         open={dialogs.deleteNode}
         title={t("deleteConfirm.nodeTitle")}
-        messageKey="catalog:deleteConfirm.node"
+        messageKey={nodeNamed(dialogPayload.nodeToDelete)?.device ? "catalog:deleteConfirm.nodeWithDevice" : "catalog:deleteConfirm.node"}
         name={dialogPayload.nodeToDelete || undefined}
         onCancel={() => {
           closeDialog("deleteNode");
@@ -355,6 +360,7 @@ export default function CatalogDialogs({
       <ValidationErrorsDialog
         open={dialogs.validationErrors}
         errors={validationErrors}
+        notes={validationNotes}
         isValid={validationIsValid}
         onClose={() => closeDialog("validationErrors")}
       />

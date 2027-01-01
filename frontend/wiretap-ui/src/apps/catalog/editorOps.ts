@@ -204,25 +204,30 @@ export function deleteNodeToml(toml: string, nodeName: string): Promise<string> 
   return editCatalog(toml, { op: "DeleteAtPath", path: ["node", nodeName] });
 }
 
+/** A `deviceAddress` left out is not touched, and null removes it. */
 export async function editNodeToml(
   toml: string,
   oldName: string,
   newName: string,
   notes?: string,
-  deviceAddress?: number,
+  deviceAddress?: number | null,
 ): Promise<{ toml: string; success: boolean; error?: string }> {
   try {
-    const next = await editCatalog(toml, {
-      op: "RenameKey",
-      parentPath: ["node"],
-      old: oldName,
-      new: newName,
-      setValue: compact({ device_address: deviceAddress, notes: notes || undefined }),
-      managedKeys: ["device_address", "notes"],
-      sortNumeric: true,
-      updateTransmitterRefs: true,
-      errorIfExists: true,
-    });
+    const ops: EditOp[] = [
+      {
+        op: "RenameKey",
+        parentPath: ["node"],
+        old: oldName,
+        new: newName,
+        setValue: compact({ notes: notes || undefined }),
+        managedKeys: ["notes"],
+        sortNumeric: true,
+        updateTransmitterRefs: true,
+        errorIfExists: true,
+      },
+    ];
+    if (deviceAddress !== undefined) ops.push({ op: "SetNodeAddress", node: newName, address: deviceAddress });
+    const next = await editCatalogOps(toml, ops);
     return { toml: next, success: true };
   } catch (e) {
     return { toml, success: false, error: e instanceof Error ? e.message : String(e) };

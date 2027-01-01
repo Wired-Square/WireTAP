@@ -9,6 +9,7 @@ use wslib_wiretap_catalogue::model::{
 };
 use wslib_wiretap_catalogue::summary::{CatalogueSummary, FrameRow, MuxRow, SignalRow};
 use wslib_wiretap_catalogue::uds_frame::UdsSide;
+use wslib_wiretap_catalogue::UnsupportedFormat;
 use wslib_bits::hex::{format_bytes, Case};
 
 use super::{Block, Cell, Doc, ReportFormat, ReportLocale};
@@ -94,7 +95,15 @@ fn overview(summary: &CatalogueSummary, l: &ReportLocale) -> Vec<(String, String
     let conf = &c.confidence;
     let [high, medium, low, none] = [conf.high, conf.medium, conf.low, conf.none].map(|n| n.to_string());
     let (signals, enums) = (l.grouped(c.signals), l.grouped(c.enum_signals));
-    let mut fields = vec![
+    let warning = summary.unsupported_format.map(|unsupported| {
+        let message = match unsupported {
+            UnsupportedFormat::TooNew { .. } => "reports:catalogue.formatTooNew",
+            _ => "reports:catalogue.formatUnreadable",
+        };
+        (l.label("reports:catalogue.field.warning"), l.label(message))
+    });
+    let mut fields = Vec::from_iter(warning);
+    fields.extend([
         (l.label("reports:catalogue.field.version"), summary.version.to_string()),
         (l.label("reports:catalogue.field.frames"), frames),
         (l.label("reports:catalogue.field.multiplexed"), l.count("reports:count.frame", c.mux_frames)),
@@ -109,7 +118,7 @@ fn overview(summary: &CatalogueSummary, l: &ReportLocale) -> Vec<(String, String
                 &[("high", &high), ("medium", &medium), ("low", &low), ("none", &none)],
             ),
         ),
-    ];
+    ]);
     if !orders.is_empty() {
         fields.push((l.label("reports:catalogue.field.byteOrder"), orders.join(", ")));
     }

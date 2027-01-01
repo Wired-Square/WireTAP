@@ -392,16 +392,18 @@
               ],
               "old": "BMS",
               "new": "Pack",
-              "setValue": {
-                "device_address": 0
-              },
+              "setValue": {},
               "managedKeys": [
-                "device_address",
                 "notes"
               ],
               "sortNumeric": true,
               "updateTransmitterRefs": true,
               "errorIfExists": true
+            },
+            {
+              "op": "SetNodeAddress",
+              "node": "Pack",
+              "address": 0
             }
           ],
           "returned": {
@@ -1411,7 +1413,6 @@
               "new": "Pack",
               "setValue": {},
               "managedKeys": [
-                "device_address",
                 "notes"
               ],
               "sortNumeric": true,

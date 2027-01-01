@@ -7,7 +7,7 @@ import { Plus, Trash2, Pencil } from "../../../components/icons";
 import { iconMd, flexRowGap2 } from "../../../styles/spacing";
 import { caption, labelSmallMuted, monoBody, textMedium, bgSurface, sectionHeaderText, emptyStateText } from "../../../styles";
 import type { TomlNode } from "../types";
-import type { Frame, Mux } from "../../../types/catalogModel";
+import type { Frame, Mux, NodeDef } from "../../../types/catalogModel";
 import { useCatalogEditorStore } from "../../../stores/catalogEditorStore";
 import { formatFrameId, type FormattedId } from "../utils";
 import { spacedHex } from "../../../utils/byteUtils";
@@ -15,7 +15,7 @@ import { protocolLabel, protocolTone } from "../../../utils/profileTraits";
 import { Badge } from "../../../components/Badge";
 import { Button, IconButton } from "../../../components/Button";
 import { Card } from "../../../components/Card";
-import { usesUds } from "../model";
+import { hasFrames, usesUds } from "../model";
 import UdsTablesSection, { type UdsTablesSectionProps } from "./UdsTablesSection";
 
 export type NodeViewProps = {
@@ -24,7 +24,7 @@ export type NodeViewProps = {
   onAddCanFrameForNode?: (nodeName: string) => void;
   onAddUdsFrameForNode?: (nodeName: string) => void;
   onAddRegisterForSlave?: (slaveAddress: number) => void;
-  onEditNode?: (nodeName: string, notes?: string, deviceAddress?: number) => void;
+  onEditNode?: (node: NodeDef) => void;
   onDeleteNode?: (nodeName: string) => void;
   onRequestDeleteFrame?: (frame: Frame) => void;
   onRequestDeleteSignal?: (idKey: string, index: number, parentPath: string[], signalName?: string) => void;
@@ -46,14 +46,13 @@ type FrameWithSignals = {
   signals: FrameSignal[];
 };
 
-/** A slave's registers, or a node's CAN frames then its UDS frames, each by id. */
-function framesOf(frames: Frame[], node: string, isModbus: boolean): Frame[] {
-  const owned = isModbus
-    ? [frames.filter((f) => f.protocol === "modbus" && f.modbusNode === node)]
-    : [
-        frames.filter((f) => f.protocol === "can" && f.transmitter === node),
-        frames.filter((f) => f.protocol === "uds" && f.udsNode === node),
-      ];
+/** A node's registers, then its CAN frames, then its UDS frames, each by id. */
+function framesOf(frames: Frame[], node: string): Frame[] {
+  const owned = [
+    frames.filter((f) => f.protocol === "modbus" && (f.modbusNamedNode ?? f.modbusNode) === node),
+    frames.filter((f) => f.protocol === "can" && f.transmitter === node),
+    frames.filter((f) => f.protocol === "uds" && f.udsNode === node),
+  ];
   return owned.flatMap((list) => list.sort((a, b) => a.frameId - b.frameId));
 }
 
@@ -109,35 +108,41 @@ export default function NodeView({
 }: NodeViewProps) {
   const { t } = useTranslation("catalog");
   const nodeName = selectedNode.key;
-  // A Modbus node is a slave: it owns a device address and registers reference
-  // it by `node_address`. CAN/serial nodes are transmitters referenced by `transmitter`.
-  const deviceAddress = selectedNode.metadata?.nodeDef?.deviceAddress ?? undefined;
-  const isModbus = deviceAddress != null;
+  const nodeDef = selectedNode.metadata!.nodeDef!;
+  const { deviceAddress, unreadableAddress, notes: nodeNotes } = nodeDef;
   const catalog = useCatalogEditorStore((s) => s.tree.catalog);
   const framesForNode = React.useMemo<FrameWithSignals[]>(
     () =>
-      framesOf(catalog?.frames ?? [], nodeName, isModbus).map((frame) => ({ frame, signals: ownSignals(frame) })),
-    [catalog, nodeName, isModbus]
+      framesOf(catalog?.frames ?? [], nodeName).map((frame) => ({ frame, signals: ownSignals(frame) })),
+    [catalog, nodeName]
   );
-  const withUds = !isModbus && usesUds(catalog);
+  const hasAddress = deviceAddress != null || unreadableAddress != null;
+  const withRegisters = hasAddress || framesForNode.some(({ frame }) => frame.protocol === "modbus");
+  const withCan = !hasAddress || !!catalog?.can || hasFrames(catalog, "can");
+  const withUds = usesUds(catalog);
+  const isOnlySlave = withRegisters && !withCan && !withUds;
   const mixesProtocols = new Set(framesForNode.map(({ frame }) => frame.protocol)).size > 1;
-  const nodeNotes = selectedNode.metadata?.nodeDef?.notes;
+  const [title, heading, empty] = isOnlySlave
+    ? ["nodeView.slave", "nodeView.registersOnSlave", "nodeView.noRegisters"]
+    : withRegisters
+      ? ["nodeView.node", "nodeView.registersAndFrames", "nodeView.noRegistersOrFrames"]
+      : withUds
+        ? ["nodeView.transmittingNode", "nodeView.canAndUdsFrames", "nodeView.noCanOrUdsFrames"]
+        : ["nodeView.transmittingNode", "nodeView.transmittedFrames", "nodeView.noTransmittedFrames"];
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-primary">
-          {isModbus ? t("nodeView.slave") : t("nodeView.transmittingNode")}
+          {t(title)}
         </h3>
 
         <div className={flexRowGap2}>
-          {(isModbus
-            ? [{ label: t("nodeView.addRegister"), add: onAddRegisterForSlave && (() => onAddRegisterForSlave(deviceAddress)) }]
-            : [
-                { label: t("nodeView.addCanFrame"), add: onAddCanFrameForNode && (() => onAddCanFrameForNode(nodeName)) },
-                { label: t("nodeView.addUdsFrame"), add: withUds && onAddUdsFrameForNode && (() => onAddUdsFrameForNode(nodeName)) },
-              ]
-          ).map(({ label, add }) =>
+          {[
+            { label: t("nodeView.addRegister"), add: deviceAddress != null && onAddRegisterForSlave && (() => onAddRegisterForSlave(deviceAddress)) },
+            { label: t("nodeView.addCanFrame"), add: withCan && onAddCanFrameForNode && (() => onAddCanFrameForNode(nodeName)) },
+            { label: t("nodeView.addUdsFrame"), add: withUds && onAddUdsFrameForNode && (() => onAddUdsFrameForNode(nodeName)) },
+          ].map(({ label, add }) =>
             add ? (
               <Button
                 key={label}
@@ -155,7 +160,7 @@ export default function NodeView({
 
           {onEditNode && (
             <IconButton
-              onClick={() => onEditNode(nodeName, nodeNotes?.join("\n"), deviceAddress)}
+              onClick={() => onEditNode(nodeDef)}
               title={t("nodeView.edit")}
             >
               <Pencil className={`${iconMd} text-secondary`} />
@@ -179,10 +184,12 @@ export default function NodeView({
         <div className={monoBody}>{nodeName}</div>
       </div>
 
-      {isModbus && (
+      {hasAddress && (
         <div className={`p-4 ${bgSurface} rounded-lg`}>
           <div className={labelSmallMuted}>{t("nodeView.deviceAddress")}</div>
-          <div className={monoBody}>{deviceAddress}</div>
+          <div className={monoBody}>
+            {deviceAddress ?? <span className="text-warning">{t("nodeView.unreadableAddress", { value: unreadableAddress })}</span>}
+          </div>
         </div>
       )}
 
@@ -197,14 +204,12 @@ export default function NodeView({
 
       <div className="space-y-2">
         <div className={sectionHeaderText}>
-          {isModbus
-            ? t("nodeView.registersOnSlave", { count: framesForNode.length })
-            : t(withUds ? "nodeView.canAndUdsFrames" : "nodeView.transmittedFrames", { count: framesForNode.length })}
+          {t(heading, { count: framesForNode.length })}
         </div>
 
         {framesForNode.length === 0 ? (
           <div className="text-sm text-muted">
-            {isModbus ? t("nodeView.noRegisters") : t(withUds ? "nodeView.noCanOrUdsFrames" : "nodeView.noTransmittedFrames")}
+            {t(empty)}
           </div>
         ) : (
           framesForNode.map(({ frame, signals }) => (
@@ -231,12 +236,14 @@ export default function NodeView({
                   <div className={caption}>
                     {t("nodeView.bytesUnit", { count: frame.length })}
                   </div>
-                  <IconButton
-                    onClick={() => onSelectPath(["frame", frame.protocol, frame.key])}
-                    title={t("nodeView.editFrame")}
-                  >
-                    <Pencil className={`${iconMd} text-secondary`} />
-                  </IconButton>
+                  {onEditNode && (
+                    <IconButton
+                      onClick={() => onSelectPath(["frame", frame.protocol, frame.key])}
+                      title={t("nodeView.editFrame")}
+                    >
+                      <Pencil className={`${iconMd} text-secondary`} />
+                    </IconButton>
+                  )}
                   {onRequestDeleteFrame && (
                     <IconButton
                       onClick={() => onRequestDeleteFrame(frame)}
@@ -277,12 +284,14 @@ export default function NodeView({
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
-                        <IconButton
-                          onClick={() => onSelectPath(signal.path)}
-                          title={t("nodeView.editSignal")}
-                        >
-                          <Pencil className={`${iconMd} text-secondary`} />
-                        </IconButton>
+                        {onEditNode && (
+                          <IconButton
+                            onClick={() => onSelectPath(signal.path)}
+                            title={t("nodeView.editSignal")}
+                          >
+                            <Pencil className={`${iconMd} text-secondary`} />
+                          </IconButton>
+                        )}
                         {onRequestDeleteSignal && (
                           <IconButton
                             onClick={() =>
@@ -311,7 +320,7 @@ export default function NodeView({
 
       {withUds && (
         <UdsTablesSection
-          tables={selectedNode.metadata?.nodeDef?.uds}
+          tables={nodeDef.uds}
           node={nodeName}
           onEditEntry={onEditEntry}
           onRemoveEntry={onRemoveEntry}

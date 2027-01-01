@@ -3,7 +3,7 @@ import type { FlowDirection } from "./FlowDirection";
 import type { SignalRef } from "./SignalRef";
 
 /**
- * `[device.battery]`: where each reading is. `power` is used before `voltage`
+ * `[…device.battery]`: where each reading is. `power` is used before `voltage`
  * and `current` where all three are given. The energies are running totals,
  * never ones that reset each day.
  */

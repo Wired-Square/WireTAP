@@ -32,8 +32,8 @@ export type CatalogTreePanelProps = {
   /** Which protocols have a configuration or frames, for the badges. */
   catalog: Catalog | null;
 
-  onAddNode: () => void;
-  onAddFrame: () => void;
+  onAddNode?: () => void;
+  onAddFrame?: () => void;
 
   /** Expand every node with children. */
   onExpandAll: () => void;
@@ -110,14 +110,18 @@ export default function CatalogTreePanel({
         <div className="flex-shrink-0 px-4 py-3">
           <div className="flex items-center gap-2">
             <FindInput />
-            <Button {...addMenu.trigger} variant="solid" tone="primary">
-              <Plus className={iconSm} />
-              {t("tree.add")}
-            </Button>
-            <Menu {...addMenu.popover} align="end">
-              <MenuItem onClick={onAddFrame}>{t("tree.addFrame")}</MenuItem>
-              <MenuItem onClick={onAddNode}>{t("tree.addNode")}</MenuItem>
-            </Menu>
+            {onAddFrame && onAddNode && (
+              <>
+                <Button {...addMenu.trigger} variant="solid" tone="primary">
+                  <Plus className={iconSm} />
+                  {t("tree.add")}
+                </Button>
+                <Menu {...addMenu.popover} align="end">
+                  <MenuItem onClick={onAddFrame}>{t("tree.addFrame")}</MenuItem>
+                  <MenuItem onClick={onAddNode}>{t("tree.addNode")}</MenuItem>
+                </Menu>
+              </>
+            )}
           </div>
           <FindStatus />
         </div>

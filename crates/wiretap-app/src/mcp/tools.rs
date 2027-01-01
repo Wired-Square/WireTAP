@@ -234,6 +234,14 @@ impl WireTapTools {
     }
 }
 
+/// `answer`, marked when `catalog` is of a format this version doesn't know.
+fn marked(mut answer: Value, catalog: &wslib_wiretap_catalogue::Catalogue) -> Value {
+    if let Some(unsupported) = catalog.meta.unsupported_format {
+        answer["unsupported_format"] = json!(unsupported);
+    }
+    answer
+}
+
 /// What a UDS tool names and decodes with, and the name it reports under when known.
 struct UdsCatalog(Option<(Option<String>, std::sync::Arc<wslib_wiretap_catalogue::Catalogue>)>);
 
@@ -244,10 +252,9 @@ impl UdsCatalog {
 
     /// `answer` with the catalogue named, when there was one.
     fn named(&self, mut answer: Value) -> Value {
-        if let Some((name, _)) = &self.0 {
-            answer["catalog"] = json!(name);
-        }
-        answer
+        let Some((name, catalog)) = &self.0 else { return answer };
+        answer["catalog"] = json!(name);
+        marked(answer, catalog)
     }
 }
 
@@ -725,7 +732,7 @@ impl WireTapTools {
         ok_json(self.ctx.host.catalogs())
     }
 
-    #[tool(description = "Read a decoder catalog's TOML by filename or display name (resolved within the decoder directory).")]
+    #[tool(description = "Read a decoder catalog's TOML by filename or display name (resolved within the decoder directory). unsupported_format, here and wherever a catalogue decodes, marks one written for a newer WireTAP (tooNew) or whose [meta] format can't be read (unreadable): what it decodes may be wrong, and it can't be edited with ops.")]
     async fn read_catalog(
         &self,
         Parameters(p): Parameters<ReadCatalogParams>,
@@ -734,9 +741,12 @@ impl WireTapTools {
         let toml = crate::catalog::open_catalog(cat.path.clone())
             .await
             .map_err(err)?;
-        ok_json(
-            json!({ "name": cat.name, "filename": cat.filename, "path": cat.path, "toml": toml }),
-        )
+        let answer = json!({ "name": cat.name, "filename": cat.filename, "path": cat.path, "toml": toml });
+        let parsed = wslib_wiretap_catalogue::Catalogue::parse(&toml);
+        ok_json(match parsed {
+            Ok(catalog) => marked(answer, &catalog),
+            Err(_) => answer,
+        })
     }
 
     #[tool(description = "Describe a decoder catalog in Markdown: its counts, byte orders and every protocol's frames with their signals and mux cases — the catalogue report the Catalog Editor exports. Name as for read_catalog.")]
@@ -751,13 +761,12 @@ impl WireTapTools {
         Ok(ok_text(markdown))
     }
 
-    #[tool(description = "Validate catalog TOML without writing it. Returns { valid, errors: [{field, message}] } — a dry run for create_catalog/update_catalog.")]
+    #[tool(description = "Validate catalog TOML without writing it. Returns { valid, errors: [{field, message}], notes: [{field, message}] } — a dry run for create_catalog/update_catalog. A note is no fault: something in a node's device that may be unfinished or unintended.")]
     async fn validate_catalog(
         &self,
         Parameters(p): Parameters<ValidateCatalogParams>,
     ) -> Result<CallToolResult, McpError> {
-        let errors = wslib_wiretap_catalogue::validate::validate(&p.content);
-        ok_json(json!({ "valid": errors.is_empty(), "errors": errors }))
+        ok_json(crate::catalog::CatalogFindings::of(&p.content))
     }
 
     #[tool(description = "Live one-off Modbus read of a register/coil block from a session's configured device. Returns the values, or { ok: false, exception, exception_code } when the device rejects the read (e.g. 'Server Device Failure'). Opens its own short-lived connection beside any running poll, so a device that accepts only one client may refuse it.")]
@@ -929,7 +938,7 @@ impl WireTapTools {
             Some(_) => Vec::new(),
             None => decode_uds_tail(&catalog, &tail.frames),
         };
-        ok_json(json!({ "frameCount": frames.len(), "frames": frames, "uds": uds }))
+        ok_json(marked(json!({ "frameCount": frames.len(), "frames": frames, "uds": uds }), &catalog))
     }
 
     #[tool(
@@ -1045,7 +1054,7 @@ impl WireTapTools {
                 .map_err(err)?;
             report.judge_uds(&traffic, p.bus, start_us, end_us);
         }
-        ok_json(report)
+        ok_json(marked(json!(report), &catalog))
     }
 
     // ── Exposed analytical engines (a capture or a WireTAP backend) ─────────────────
@@ -2399,6 +2408,21 @@ mod context_tests {
             message(fixture.tools.read_catalog(params(json!({ "name": "absent" }))).await),
             "Catalog 'absent' not found — use list_catalogs"
         );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_catalogue_for_a_newer_wiretap_is_read_described_and_named_with_a_mark() {
+        let fixture = Fixture::with_profiles("newer", vec![]);
+        let cat = fixture.add_catalog("newer.toml");
+        std::fs::write(&cat.path, CATALOG.replace("[meta]", "[meta]\nformat = 99")).unwrap();
+        let by_name = || params(json!({ "name": "newer" }));
+
+        let read = json_of(fixture.tools.read_catalog(by_name()).await);
+        assert_eq!(read["unsupported_format"], json!({ "kind": "tooNew", "format": 99, "newest": 1 }));
+        let named = fixture.tools.uds_catalog("none", Some("newer")).await.unwrap().named(json!({}));
+        assert_eq!(named["unsupported_format"], read["unsupported_format"]);
+        let described = fixture.tools.describe_catalog(by_name()).await.unwrap();
+        assert!(json!(described).to_string().contains("newer WireTAP"), "{described:?}");
     }
 
     /// Named or attached, a UDS tool reports a catalogue by the name `list_catalogs`

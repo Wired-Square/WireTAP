@@ -18,8 +18,8 @@ export type SignalViewProps = {
   selectedNode: TomlNode;
 
   // Actions
-  onEditSignal: (idKey: string, signalIndex: number, signal: Signal, signalsParentPath?: string[]) => void;
-  onRequestDeleteSignal: (idKey: string, signalIndex: number, signalsParentPath?: string[], signalName?: string) => void;
+  onEditSignal?: (idKey: string, signalIndex: number, signal: Signal, signalsParentPath?: string[]) => void;
+  onRequestDeleteSignal?: (idKey: string, signalIndex: number, signalsParentPath?: string[], signalName?: string) => void;
 };
 
 /** The signal's catalogue keys, in the order the editor lists them. */
@@ -63,20 +63,24 @@ export default function SignalView({
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-primary">{t("signalDetails.title")}</h3>
         {!selectedNode.metadata?.inherited && <div className={flexRowGap2}>
-          <IconButton
-            onClick={() => onEditSignal(idKey, signalIndex, signal, signalsParentPath)}
-            title={t("signalDetails.edit")}
-          >
-            <Pencil className={`${iconMd} text-secondary`} />
-          </IconButton>
+          {onEditSignal && (
+            <IconButton
+              onClick={() => onEditSignal(idKey, signalIndex, signal, signalsParentPath)}
+              title={t("signalDetails.edit")}
+            >
+              <Pencil className={`${iconMd} text-secondary`} />
+            </IconButton>
+          )}
 
-          <IconButton
-            onClick={() => onRequestDeleteSignal(idKey, signalIndex, signalsParentPath, signal.name ?? undefined)}
-            tone="danger"
-            title={t("signalDetails.delete")}
-          >
-            <Trash2 className={`${iconMd} text-danger`} />
-          </IconButton>
+          {onRequestDeleteSignal && (
+            <IconButton
+              onClick={() => onRequestDeleteSignal(idKey, signalIndex, signalsParentPath, signal.name ?? undefined)}
+              tone="danger"
+              title={t("signalDetails.delete")}
+            >
+              <Trash2 className={`${iconMd} text-danger`} />
+            </IconButton>
+          )}
         </div>}
       </div>
 

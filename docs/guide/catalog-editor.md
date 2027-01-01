@@ -64,7 +64,7 @@ When a catalogue speaks UDS, the Metadata view shows its UDS defaults (byte orde
 
 ### Nodes
 
-Nodes name the devices on the bus. A CAN frame can name its transmitting node; a Modbus register belongs to a slave node, which holds its device address; a UDS frame or ISO-TP tunnel names its ECU. A node's page lists the CAN frames it sends and the UDS frames that name it, or a slave's registers.
+Nodes name the devices on the bus. A CAN frame can name its transmitting node; a Modbus register belongs to a slave node, which holds its device address; a UDS frame or ISO-TP tunnel names its ECU. A node's page lists its registers, the CAN frames it sends and the UDS frames that name it.
 
 ### Frames
 
