@@ -1375,9 +1375,11 @@ vendor_functions = [0x20, 0x60, 0x65] # optional; codes the RTU length rules do 
 allow_broadcast = true                # optional; lets address 0 start a message
 ```
 
-Reassembly is `wslib_modbus::ModbusRtuStream`, held in
-`ws/dispatch.rs` as `TUNNEL_DECODERS` beside `MIRROR_TRACKERS` and built at
-`catalog.attach`. Only a Modbus RTU tunnel gets one: an ISO-TP tunnel
+Reassembly is `wslib_modbus::ModbusRtuStream`, held in the session's `Decoder`
+(`decoder/tunnels.rs`), which `catalog.attach` builds. The decoder owns the
+catalogue and everything its frames leave behind, and knows no session; the
+session's one entry in `ws/dispatch.rs` (`DECODING`) holds it. Only a Modbus RTU
+tunnel gets a stream: an ISO-TP tunnel
 (`protocol = "iso_tp"`) never reaches it, and is read as below.
 
 **It is also the serial port's framer.** There used to be a second, weaker RTU
@@ -1412,7 +1414,8 @@ picker's framing options say what *this session* wants framed. Both default off,
 because guessing at either is how a framer invents messages out of noise.
 
 A serial session publishes its resolved options to `ws/dispatch.rs` via
-`set_serial_rtu_options`, keyed by session and cleared in `detach_catalog`. That
+`set_serial_rtu_options`, kept on the session's entry, cleared in
+`detach_catalog` and given to the decoder with each batch. That
 is not optional: `interpret` rejects an unmodelled function code outright, so
 without the same declaration a vendor message would be framed correctly on the
 wire and then dropped before it reached the Modbus tab. The device-address
@@ -1421,10 +1424,10 @@ already applied it, where the vendor list is additive.
 
 **A serial port reaches the Modbus tab too**, through that third entry point.
 The reader has already framed the port, so each frame is one whole message and
-there is nothing to reassemble — `feed_tunnels` calls `interpret` instead of
+there is nothing to reassemble — `Tunnels::feed_rtu` calls `interpret` instead of
 `push`, and everything downstream is shared with the tunnel path. What opens it
 is the attached catalogue's protocol being `modbus`: a serial catalogue leaves
-`SessionTunnels.serial` as `None`, so some other serial framing that happens to
+`Tunnels.serial` as `None`, so some other serial framing that happens to
 parse as Modbus is never reported as a message. The stream is still kept per
 session and per bus, because a read response carries no register address and
 inherits it from the request before it. Two consequences worth knowing: the tab
@@ -1439,8 +1442,8 @@ carrying no registers.
 
 Four things about it differ from every other decode:
 
-- **It is order-dependent.** `encode_decoded_batch` feeds every tunnel frame
-  in a pass of its own, before any entry is built — a skipped frame is a hole
+- **It is order-dependent.** `Decoder::feed` feeds every tunnel frame
+  in a pass of its own, before any frame is decoded — a skipped frame is a hole
   that desyncs every message after it. `reset_frame_offset` and
   `redecode_delivered` drop the buffers for the same reason `MirrorTracker`
   resets there: a stream fed the same bytes twice, or fed a rewind mid-message,
@@ -1453,7 +1456,7 @@ Four things about it differ from every other decode:
   the exchange became readable, and `tunnel[].frames` says how many frames it
   spanned. A response carries `latencyUs` back to the last request on the same
   (bus, masked id, device, function) — an exception response's function has the
-  high bit set — kept per session beside the tunnels and cleared with them. An
+  high bit set — kept beside the tunnels and cleared with them. An
   unanswered request is superseded by the next, not queued.
 - **Rendering is capped** at `MAX_RENDERED_TUNNEL_MESSAGES` (500, mirroring the
   frontend's `MAX_TUNNEL_TRANSACTIONS`). The reassembler still sees every frame;
@@ -1461,7 +1464,7 @@ Four things about it differ from every other decode:
   a long capture builds a message nobody reads — one 1M-frame capture completes
   47,562 exchanges at roughly 1 KB of JSON each.
 
-Interpretation is `ws/tunnel_signals.rs`. Each message yields:
+Interpretation is the decoder's, and `ws/tunnel_signals.rs` renders it. Each message yields:
 
 - **Signals**, so a tunnelled register reaches the signal table, graphs and
   dashboards like any other. A register the catalogue describes decodes through
@@ -1513,10 +1516,10 @@ length = 17
 ```
 
 Each channel the catalogue resolves (`Catalogue::isotp_channels`, `carries =
-"uds"` only) is read in `ws/uds_tunnel.rs` by
+"uds"` only) is read in `decoder/uds.rs` by
 `wiretap_analysis::diagnostics::ConversationReader` — the tap and tracker
 `uds_traffic` reads a capture with — one per bus and channel, fed the CAN frames
-on its request and peer ids. It lives on the session's `TUNNEL_DECODERS` entry
+on its request and peer ids. It lives in the decoder
 beside the RTU streams, so it is reset and capped with them. A finished exchange
 (or an ECU message no open request was waiting for) rides the frame that
 finished it as `uds[]`: the channel and its ids, Stage B's exchange record
@@ -1545,8 +1548,8 @@ mirror declares itself, or a mux case signal whose bytes lie outside the
 inherited plain signals' — so an inherited mux case shows no tick or cross for a
 check that never ran.
 
-State is a `wslib_wiretap_catalogue::mirror::MirrorTracker` per session, held in
-`ws/dispatch.rs` beside `ATTACHED_CATALOGS` and **built at `catalog.attach`,
+State is a `wslib_wiretap_catalogue::mirror::MirrorTracker` in the session's
+`Decoder`, **built at `catalog.attach`,
 dropped at `catalog.detach`** — so a verdict, and the inherited byte set behind
 it, can never outlive the catalogue that produced it. (It used to live in
 `decoderStore` and was never cleared: a latched Mismatch survived catalogue
@@ -1556,10 +1559,10 @@ meaning: without it the retained samples re-assert a verdict the user just
 cleared, and after a replay rewind the timestamps sit outside the fuzz window
 so it could never be compared away.
 
-The tracker is an `Arc<Mutex<_>>` in the map for the same reason
-`ATTACHED_CATALOGS` holds an `Arc` — the per-batch work happens outside the
-map's lock, so one session's frames never block another's. It reads the
-frame-id mask once at construction, so the streaming path never touches the
+The decoder is an `Arc<Mutex<_>>` in the map, so the per-batch work happens
+outside the map's lock and one session's frames never block another's. The
+catalogue has an `Arc` beside it, to read without waiting on a batch. The
+tracker reads the frame-id mask once at construction, so the streaming path never touches the
 catalogue and cannot be paired with the wrong one.
 
 Three rules the comparison depends on:
@@ -2118,5 +2121,6 @@ polling no longer uses it: each source's groups are scheduled by `wslib-modbus`'
 | [crates/wiretap-app/src/ws/server.rs](../crates/wiretap-app/src/ws/server.rs) | WS server, channel allocation, auth |
 | [crates/wiretap-app/src/ws/protocol.rs](../crates/wiretap-app/src/ws/protocol.rs) | Binary message format, `MsgType`, `encode_frame_batch` |
 | [crates/wiretap-app/src/ws/dispatch.rs](../crates/wiretap-app/src/ws/dispatch.rs) | `send_new_frames`, `send_session_state`, `send_stream_ended`, etc. |
+| [crates/wiretap-app/src/decoder/](../crates/wiretap-app/src/decoder/) | `Decoder` — a catalogue and its mirror, tunnel and UDS state: raw frames in, values out |
 | [crates/wiretap-app/src/capture_store.rs](../crates/wiretap-app/src/capture_store.rs) | Session-scoped capture registry (see [capture-flow.md](capture-flow.md)) |
 | [crates/wiretap-app/src/credentials.rs](../crates/wiretap-app/src/credentials.rs) | Keyring namespaces, `resolve_secret`, `split_secrets`, legacy-namespace drain (see [IO-profile secrets](#io-profile-secrets)) |

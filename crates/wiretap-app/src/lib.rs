@@ -25,6 +25,7 @@ mod checksums;
 mod credentials;
 mod dbquery;
 mod decode_views;
+pub mod decoder;
 mod query;
 mod device_scan;
 #[cfg(not(target_os = "ios"))]

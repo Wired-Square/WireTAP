@@ -30,6 +30,7 @@ use super::McpRunningConfig;
 use crate::capture_db::{self, source_error};
 use crate::payload_source::{resolve, QuerySource};
 use crate::settings::SettingsSource;
+use crate::ws::decoded::DecodedFrameMsg;
 use wslib_wiretap_gateway::{QuerySpec, RowWindow};
 
 /// Counter for generating unique replay IDs without a clock/RNG.
@@ -447,13 +448,14 @@ fn decode_tail(
         if wanted.is_some_and(|id| id != masked) {
             continue;
         }
-        let Some(entry) = crate::ws::dispatch::decode_entry(catalog, f, None, &[]) else {
+        let Some(mut decoded) = crate::decoder::decode_frame(catalog, &f.into()) else {
             continue;
         };
+        let entry = DecodedFrameMsg::new(catalog, f, &mut decoded);
         let mut entry = serde_json::to_value(entry).expect("a decoded entry serialises");
         let object = entry
             .as_object_mut()
-            .expect("decode_entry builds an object");
+            .expect("a decoded entry is an object");
         object.remove("bytes");
         match latest.iter_mut().find(|(id, _)| *id == masked) {
             Some((_, seen)) => {
@@ -473,17 +475,17 @@ fn decode_tail(
 
 /// The newest decode of each UDS frame a tail's tunnels carried, by its key.
 fn decode_uds_tail(catalog: &wslib_wiretap_catalogue::Catalogue, frames: &[FrameMessage]) -> Vec<Value> {
-    let tunnels = crate::ws::uds_tunnel::UdsTunnels::new(catalog);
+    let mut tunnels = crate::decoder::uds::UdsTunnels::new(catalog);
     let mut latest: BTreeMap<String, Value> = BTreeMap::new();
     for frame in frames {
-        for heard in tunnels.feed(frame) {
-            let message = crate::ws::uds_tunnel::decode(catalog, &heard);
+        for heard in tunnels.feed(&frame.into()) {
+            let message = crate::decoder::uds::decode(catalog, heard);
             for record in message.records {
                 let entry = json!({
                     "frame": record.frame,
                     "name": record.name,
-                    "node": message.node,
-                    "channel": message.channel,
+                    "node": message.channel.node,
+                    "channel": message.channel.key,
                     "side": record.side,
                     "signals": record.signals,
                     "timestampUs": frame.timestamp_us,

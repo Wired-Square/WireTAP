@@ -135,6 +135,20 @@ pub struct FrameMessage {
     pub crc_valid: Option<bool>,
 }
 
+impl<'a> From<&'a FrameMessage> for crate::decoder::RawFrame<'a> {
+    fn from(f: &'a FrameMessage) -> Self {
+        Self {
+            protocol: &f.protocol,
+            bus: f.bus,
+            frame_id: f.frame_id,
+            is_extended: f.is_extended,
+            is_rtr: f.is_rtr,
+            timestamp_us: f.timestamp_us,
+            bytes: &f.bytes,
+        }
+    }
+}
+
 /// Playback position - stored and signalled via playback-position events during capture streaming
 #[derive(Clone, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
