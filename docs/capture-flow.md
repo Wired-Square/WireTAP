@@ -240,7 +240,8 @@ and swapped in via `replace_session_source(..., ReturnedToLive, ...)`, which sen
 `returned_to_live` and then starts it, so joined apps clear before the first live
 frame; a failed start follows as the error state. The orphaned
 historical capture remains in the registry and can be re-selected later from
-the source picker.
+the source picker. A reopen on new sources (`reopen_session`) makes the same swap after
+orphaning the old run's captures itself.
 
 ### Destroy
 

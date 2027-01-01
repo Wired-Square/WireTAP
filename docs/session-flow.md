@@ -674,10 +674,11 @@ creates, starts and registers. The store:
 2. Calls `open_session`. Rust waits out any operation in flight on the id (a
    same-id teardown included), then:
    - joins a live session, registering the subscriber; or
-   - creates it from `opts.sources` (devices merged, replacing any session under
-     the id), else from `opts.source_id` or the session id itself, as a capture
-     when that names one and a saved profile otherwise. A session it creates is
-     started unless it replays a capture or `connect_only` is set, and the
+   - reopens a live session on `opts.sources`, every subscriber staying on it
+     (see [§ Reopen](#reopen--a-new-source-under-the-same-id)); or
+   - creates it from `opts.sources` (devices merged), else from `opts.source_id` or
+     the session id itself, as a capture when that names one and a saved profile
+     otherwise. A session it creates is started unless it replays a capture or `connect_only` is set, and the
      start's refusal comes back as `start_error`, the session left in its error
      state.
 3. Records what Rust reported — state, capabilities, capture (a capture session's
@@ -1025,9 +1026,9 @@ Left alone, the old session's teardown reset the one just joined: a Modbus sweep
 used to land the app on "No source" with its results tab gone.
 
 So `destroyed` carries `subscriber_id`, the subscriber whose own call caused the
-teardown: a move to another session, a leave, a same-id replace or a reinitialise.
+teardown: a move to another session, a leave or a reinitialise.
 `useIOSession` ignores a `destroyed` it caused (`isDestroyedUnderneath`), store
-cleanup included, since the same-id paths bring the session straight back. A
+cleanup included, since a reinitialise brings the session straight back. A
 teardown nobody on the session asked for (the Session Manager, the watchdog's
 grace period) names no subscriber, and only that one can make an app adopt the
 orphaned capture. Adopting opens a capture session, which owns no captures, so
@@ -1076,6 +1077,31 @@ plain `suspend` if no capture exists); a **recorded** source `suspend`s (preserv
 position) then switches to capture replay. It emits a scoped `session-lifecycle` so
 every subscribed app transitions together (`onSwitchedToCapture`); the frontend just
 calls the one command.
+
+### Reopen — a new source under the same id
+
+`open_session` with `sources` on a live session's id (**Reopen Session**, a Modbus
+catalogue swap) changes what the session reads, not who is on it. `reopen_session`
+([io/session.rs](../crates/wiretap-app/src/io/session.rs)) does it in one hold of the
+session's lock, and no `destroyed` is sent:
+
+1. The sources are resolved, admitted and built into a broker first. A refusal here
+   leaves the old run streaming.
+2. The caller is attached and the new devices are claimed, then the old source is
+   stopped: a device that takes one connection must be let go before it is opened again.
+3. The old run's captures are orphaned, and its framing follower, UDS requests, held
+   reports, playback position and stored error are dropped. The subscribers (MCP agents and
+   parked ones too), the attached catalogue, the Dashboard's ad-hoc signals and the WS
+   channel stay; the frame offset restarts with the new capture.
+4. `replace_session_source` sends `returned_to_live`, on which every app in every window
+   clears as it does for a resume, then starts the source and sends the state it reached.
+
+A start that fails leaves the session under its id in its error state, as a first open's
+does. Every subscriber is sent that state and its message; the caller also gets
+`start_error`. `created` is false.
+
+An app that opened the session keeps the buses it was given, but the roster's
+`broker_configs` win over them, so `outputBusToSource` follows a reopen made elsewhere.
 
 ### Destroy session (recovery)
 
@@ -1144,7 +1170,7 @@ evicts and tears down all over again.
 stop the source, remove the session's entry and orphan its captures (a reinitialise keeps the first and last,
 since the session comes straight back under the same id), then release the session's profiles and closing
 flag, and only then emit `destroyed`. The session stays registered and locked until it is
-stopped, so a same-id create waits for the teardown and then creates afresh, and the
+stopped, so a same-id open waits for the teardown and then creates afresh, and the
 creators register their profiles through `claim_session_profile`, which waits the same way,
 so a teardown can no longer release a profile its successor has just claimed. The
 profiles live in one registry (`sessions::tracking`), which the single-handle
@@ -1154,10 +1180,9 @@ both read, so a destroyed session can no longer hold a serial or slcan device.
 **`reset` distinguishes a deliberate move from an external death.** It rides the
 `destroyed` event: `reset: false` tells apps to fall back to the session's orphaned
 capture, `reset: true` tells them to return to "No source". Teardown paths pass it
-according to intent — the attach-elsewhere eviction and the same-id recreate of
-an `open_session` with `sources` pass `true` (the subscriber chose a different session,
-or the session is about to come straight back), while a plain leave, a panel unmount
-and a window close pass `false`. Getting this wrong is what turned one teardown into
+according to intent — the attach-elsewhere eviction and a reinitialise pass `true`
+(the subscriber chose a different session, or the session is about to come straight
+back), while a plain leave, a panel unmount and a window close pass `false`. Getting this wrong is what turned one teardown into
 a loop: adopting the orphaned capture makes that capture id the app's *next session
 id* (`effectiveSessionId = multiSessionId ?? ioProfile`), which re-enters the same
 teardown and mints a fresh capture every hop.
@@ -1643,8 +1668,8 @@ resolved catalogue by `catalogParser.ts`; the single source of truth shared with
 the MCP/headless open flow) — *before* the watch, via an awaited `onBeforeStart` in
 the IO picker that pre-loads the catalogue so the session is created **with** polls in
 a single connection (rather than starting pollless and reconnecting, which broke
-single-connection devices). Swapping the catalogue mid-stream reinitialises the same
-session id with the new polls; an edit to the same one does not (see
+single-connection devices). Swapping the catalogue mid-stream reopens the same
+session id on the new polls; an edit to the same one does not (see
 [§ A saved file reaches every app using it](#a-saved-file-reaches-every-app-using-it)).
 
 **One-step decoder from the Data Source picker.** The picker
@@ -1752,9 +1777,11 @@ missed. Nothing on this path refreshes the list or writes a file: that would loo
 **A Modbus session keeps the reads it was opened with.** A poll group built from a
 catalogue says so (`from_catalogue`), and the roster's `reads_outdated` compares a running
 session's groups with the ones its catalogue's last good contents give. The roster is read
-again on `CatalogChanged`. `OldReadsNotice` then offers to reopen the session under its own
-id; `useModbusPolling` reconnects by itself only for a swap to another catalogue. A session
-on a register range never qualifies.
+again on `CatalogChanged`. `OldReadsNotice` then offers to
+[reopen](#reopen--a-new-source-under-the-same-id) the session under its own id,
+on every device in its `originProfileIds`, so an app that only joined drops none;
+`useModbusPolling` reconnects by itself only for a swap to another catalogue. A session on
+a register range never qualifies.
 
 ### Dispatch path
 

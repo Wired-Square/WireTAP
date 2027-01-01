@@ -18,6 +18,7 @@ import type { BusSourceInfo } from "../utils/busFormat";
 import { getIOKindLabel } from "../utils/ioKindLabel";
 import { sessionStatus } from "../utils/sessionStatus";
 import { isCaptureSession, useSessionStore } from "../stores/sessionStore";
+import { useSessionDeviceIds } from "../hooks/useSessionDeviceIds";
 import { openPanel } from "../utils/windowCommunication";
 import { useDeviceEditorStore } from "../stores/deviceEditorStore";
 import { useAllIOProfiles } from "../hooks/useAllIOProfiles";
@@ -128,12 +129,6 @@ export interface SessionButtonProps {
   title?: string;
   /** Whether the session is in capture replay mode */
   isCaptureMode?: boolean;
-}
-
-/** The devices a session was opened from: the picked ones until it reports its own. */
-function useSessionDeviceIds(sessionId: string | null, picked: string[]): string[] {
-  const reported = useSessionStore((s) => (sessionId ? s.sessions[sessionId]?.originProfileIds : undefined));
-  return reported?.length ? reported : picked;
 }
 
 export function SessionButton({

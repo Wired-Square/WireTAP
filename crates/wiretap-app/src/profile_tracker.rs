@@ -16,7 +16,7 @@ use crate::settings::IOProfile;
 /// For multi-handle devices (gvret_tcp, wiretap, etc.), multiple sessions are OK.
 ///
 /// Returns Ok(()) if the profile can be used, or an error message if it's in use.
-/// The session being `replacing`, about to be torn down for the same id, does not count.
+/// The session being `replacing`, about to let go of its source for a new one, does not count.
 pub fn can_use_profile(profile_id: &str, profile_kind: &str, replacing: Option<&str>) -> Result<(), String> {
     // Multi-handle profiles can always be used by multiple sessions
     if !crate::io::device_kinds::traits(profile_kind).is_some_and(|s| s.single_handle) {

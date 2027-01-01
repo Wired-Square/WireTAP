@@ -11,7 +11,7 @@ export type OpenSessionOptions = {
  */
 source_id?: string, 
 /**
- * Devices merged into one session, replacing whatever is under the id.
+ * Devices merged into one session, replacing the source of whatever is under the id.
  */
 sources?: Array<MultiSourceInput>, start_time?: string, end_time?: string, speed?: number, limit?: number, bus_override?: number, modbus_polls?: string, serial?: SerialOverrides, 
 /**

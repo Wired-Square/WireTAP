@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::io::device_kinds;
 use crate::io::{
-    create_session, current_session_of_app, destroy_session_by, get_session_state, register_subscriber_from,
+    attach_app, create_session, current_session_of_app, lock_session, register_subscriber_from, reopen_session,
     session_exists, settle_session, start_session, BackendApiConfig, BackendApiSource, BackendApiSourceOptions, BusMapping,
     CaptureSource, IOBroker, IOSource, IoErrorKind, IoFailure, MqttConfig, MqttSource, RegisterSubscriberResult,
     SerialOverrides,
@@ -28,7 +28,7 @@ pub struct OpenSessionOptions {
     /// The saved profile or capture to create the session from when nothing is under its id.
     #[cfg_attr(test, ts(optional))]
     pub source_id: Option<String>,
-    /// Devices merged into one session, replacing whatever is under the id.
+    /// Devices merged into one session, replacing the source of whatever is under the id.
     #[cfg_attr(test, ts(optional))]
     pub sources: Option<Vec<MultiSourceInput>>,
     #[cfg_attr(test, ts(optional))]
@@ -111,7 +111,9 @@ pub async fn open_from(
     let named = (subscriber_id.to_string(), app_name.map(str::to_string));
     let create = |session_id: String| async move {
         match opts.sources.take() {
-            Some(sources) => create_from_sources(source, &session_id, sources, opts.modbus_polls.take(), named).await,
+            Some(sources) => {
+                create_from_sources(source, &session_id, sources, opts.modbus_polls.take(), !connect_only, named).await
+            }
             None => {
                 let settings = source.load()?;
                 match source_of(&settings, &session_id, opts.source_id.take())? {
@@ -139,7 +141,7 @@ fn source_open_lock(source_id: &str) -> Arc<tokio::sync::Mutex<()>> {
 }
 
 /// Open `source_id` under the session open on it alone, else under a new one.
-async fn open_source<F: Future<Output = Result<Created, IoFailure>>>(
+async fn open_source<F: Future<Output = Result<Made, IoFailure>>>(
     source_id: &str,
     emit_raw_bytes: Option<bool>,
     settings: &AppSettings,
@@ -154,10 +156,23 @@ async fn open_source<F: Future<Output = Result<Created, IoFailure>>>(
     open_or_join(&session_id, subscriber_id, app_name, connect_only, false, create(session_id.clone())).await
 }
 
-/// A session `open_or_join` made, before its start.
-pub(super) struct Created {
-    starts: bool,
+/// What an open that joined nothing made of the session under its id.
+pub(super) struct Made {
+    how: Making,
     bus_mappings: Option<HashMap<String, Vec<BusMapping>>>,
+}
+
+impl Made {
+    fn created(starts: bool) -> Self {
+        Self { how: Making::Created { starts }, bus_mappings: None }
+    }
+}
+
+enum Making {
+    /// A new session, still to be started when `starts`.
+    Created { starts: bool },
+    /// The live session, on its new source. The swap started it, so no one could come between.
+    Reopened { start_error: Option<String> },
 }
 
 pub(super) async fn open_or_join(
@@ -166,29 +181,31 @@ pub(super) async fn open_or_join(
     app_name: Option<&str>,
     connect_only: bool,
     replaces: bool,
-    create: impl Future<Output = Result<Created, IoFailure>>,
+    create: impl Future<Output = Result<Made, IoFailure>>,
 ) -> Result<OpenedSession, IoFailure> {
     let leaving = current_session_of_app(subscriber_id);
     settle_session(session_id).await;
-    let created = if replaces || !session_exists(session_id).await {
+    let made = if replaces || !session_exists(session_id).await {
         Some(create.await?)
     } else {
         None
     };
-    let start_error = match &created {
-        Some(c) if c.starts && !connect_only => start_session(session_id).await.err(),
+    let (how, bus_mappings) = match made {
+        Some(made) => (Some(made.how), made.bus_mappings),
+        None => (None, crate::io::get_session_bus_mappings(session_id).await),
+    };
+    let created = matches!(how, Some(Making::Created { .. }));
+    let start_error = match how {
+        Some(Making::Created { starts: true }) if !connect_only => start_session(session_id).await.err(),
+        Some(Making::Reopened { start_error }) => start_error,
         _ => None,
     };
     let registered = register_subscriber_from(leaving, session_id, subscriber_id, app_name).await;
     let registration = refused_on(session_id, registered).await?;
-    let bus_mappings = match &created {
-        Some(c) => c.bus_mappings.clone(),
-        None => crate::io::get_session_bus_mappings(session_id).await,
-    };
     Ok(OpenedSession {
         session_id: session_id.to_string(),
         registration,
-        created: created.is_some(),
+        created,
         start_error,
         bus_mappings,
     })
@@ -219,12 +236,12 @@ async fn create_from_capture(
     capture_id: String,
     speed: Option<f64>,
     (subscriber_id, app_name): (String, Option<String>),
-) -> Result<Created, IoFailure> {
+) -> Result<Made, IoFailure> {
     claim_session_profile(session_id, &capture_id).await;
     let reader = CaptureSource::new(session_id.to_string(), capture_id, speed.unwrap_or(1.0));
     crate::telemetry::emit_feature_usage("io_source_start", "capture");
     create_session(session_id.to_string(), Box::new(reader), Some(subscriber_id), app_name, None, vec![]).await;
-    Ok(Created { starts: false, bus_mappings: None })
+    Ok(Made::created(false))
 }
 
 async fn create_from_profile(
@@ -234,7 +251,7 @@ async fn create_from_profile(
     profile: IOProfile,
     opts: OpenSessionOptions,
     (subscriber_id, app_name): (String, Option<String>),
-) -> Result<Created, IoFailure> {
+) -> Result<Made, IoFailure> {
     // A same-id open racing this one is about to join, not contend.
     profile_tracker::can_use_profile(&profile.id, &profile.kind, Some(session_id))?;
     profile_tracker::can_use_adapter(&profile.id, &settings.io_profiles, &[], Some(session_id))?;
@@ -244,7 +261,7 @@ async fn create_from_profile(
     claim_session_profile(session_id, &profile.id).await;
     let source_configs = reader.broker_configs().unwrap_or_default();
     let result = create_session(session_id.to_string(), reader, Some(subscriber_id), app_name, None, source_configs).await;
-    Ok(Created { starts: result.is_new, bus_mappings: None })
+    Ok(Made::created(result.is_new))
 }
 
 /// A fresh source for `profile_id` under `session_id`, as its saved profile now reads.
@@ -323,15 +340,16 @@ fn profile_reader(
     }
 }
 
-/// Merge `sources` into one session under `session_id`, replacing any session
+/// Merge `sources` into one session under `session_id`, reopening any session
 /// already there so the buses are the ones asked for now.
 async fn create_from_sources(
     source: &dyn settings::SettingsSource,
     session_id: &str,
     sources: Vec<MultiSourceInput>,
     modbus_polls: Option<String>,
+    starts: bool,
     (subscriber_id, app_name): (String, Option<String>),
-) -> Result<Created, IoFailure> {
+) -> Result<Made, IoFailure> {
     if sources.is_empty() {
         return Err("At least one source is required".to_string().into());
     }
@@ -362,20 +380,10 @@ async fn create_from_sources(
         profile_tracker::can_use_adapter(&config.profile_id, &settings.io_profiles, &joining, Some(session_id))?;
     }
 
-    // `reset: true` — the session is recreated under this same id, so apps must not
-    // treat the teardown as an external death and adopt the orphaned capture: doing
-    // so made the capture the app's next session id and churned this path in a loop.
-    if get_session_state(session_id).await.is_some() {
-        let _ = destroy_session_by(session_id, true, Some(&subscriber_id)).await;
-    }
-
-    let profile_ids: Vec<String> = source_configs.iter().map(|c| c.profile_id.clone()).collect();
-    let display_names = source_configs.iter().map(|c| c.display_name.clone()).collect();
-    let bus_mappings = source_configs.iter().map(|c| (c.profile_id.clone(), c.bus_mappings.clone())).collect();
+    let bus_mappings = Some(source_configs.iter().map(|c| (c.profile_id.clone(), c.bus_mappings.clone())).collect());
     let stored_configs = source_configs.clone();
-    let reader = IOBroker::new(source.saved_profiles(), session_id.to_string(), source_configs)?;
+    let reader = Box::new(IOBroker::new(source.saved_profiles(), session_id.to_string(), source_configs)?);
 
-    register_session_profiles(session_id, &profile_ids);
     let mut seen = std::collections::HashSet::new();
     for config in &stored_configs {
         if seen.insert(config.profile_kind.as_str()) {
@@ -383,16 +391,18 @@ async fn create_from_sources(
         }
     }
 
-    create_session(
-        session_id.to_string(),
-        Box::new(reader),
-        Some(subscriber_id),
-        app_name,
-        Some(display_names),
-        stored_configs,
-    )
-    .await;
-    Ok(Created { starts: true, bus_mappings: Some(bus_mappings) })
+    if let Ok(session) = lock_session(session_id).await {
+        // Before the swap, so the others leaving meanwhile do not empty the session.
+        attach_app(&subscriber_id, app_name.as_deref().unwrap_or(&subscriber_id), session_id);
+        let start_error = reopen_session(session, reader, stored_configs, starts).await;
+        return Ok(Made { how: Making::Reopened { start_error }, bus_mappings });
+    }
+
+    let profile_ids: Vec<String> = stored_configs.iter().map(|c| c.profile_id.clone()).collect();
+    let display_names = stored_configs.iter().map(|c| c.display_name.clone()).collect();
+    register_session_profiles(session_id, &profile_ids);
+    create_session(session_id.to_string(), reader, Some(subscriber_id), app_name, Some(display_names), stored_configs).await;
+    Ok(Made { how: Making::Created { starts: true }, bus_mappings })
 }
 
 #[cfg(test)]
@@ -402,15 +412,15 @@ mod tests {
     use crate::io::{destroy_session, IOState, SessionMode, SessionSourceKind, SourceConfig};
     use std::time::Duration;
 
-    fn create_test_source(session_id: &str) -> impl Future<Output = Result<Created, IoFailure>> + '_ {
+    fn create_test_source(session_id: &str) -> impl Future<Output = Result<Made, IoFailure>> + '_ {
         async move {
             let result =
                 create_session(session_id.into(), Box::new(TestSource::new(session_id)), None, None, None, vec![]).await;
-            Ok(Created { starts: result.is_new, bus_mappings: None })
+            Ok(Made::created(result.is_new))
         }
     }
 
-    async fn not_created() -> Result<Created, IoFailure> {
+    async fn not_created() -> Result<Made, IoFailure> {
         panic!("a join created a session")
     }
 
@@ -608,7 +618,7 @@ mod tests {
         let profile = slcan_at(33_333);
         let create = async {
             create_session(id.into(), Box::new(slcan_broker(id, &profile)?), None, None, None, vec![]).await;
-            Ok(Created { starts: true, bus_mappings: None })
+            Ok(Made::created(true))
         };
         let opened = open_or_join(id, "open-refused-app", None, false, false, create).await.unwrap();
 
@@ -674,6 +684,150 @@ mod tests {
         assert!(opened.created);
         assert_eq!(opened.registration.state, IOState::Running);
         destroy_session(id, false).await.unwrap();
+    }
+
+    fn virtual_device(id: &str) -> Saved {
+        Saved(IOProfile {
+            id: id.into(),
+            name: id.into(),
+            kind: "virtual".into(),
+            connection: serde_json::from_value(serde_json::json!({ "traffic_type": "can", "signal_generator": false })).unwrap(),
+            ..Default::default()
+        })
+    }
+
+    async fn reopen(saved: &Saved, session_id: &str, subscriber: &str, profiles: &[&str]) -> Result<OpenedSession, IoFailure> {
+        let source = |id: &&str| serde_json::from_value(serde_json::json!({ "profile_id": id })).unwrap();
+        let opts = OpenSessionOptions { sources: Some(profiles.iter().map(source).collect()), ..Default::default() };
+        open_from(saved, Some(session_id), subscriber, None, opts).await
+    }
+
+    fn destroys_emitted(session_id: &str) -> usize {
+        let emitted = crate::io::EMITTED_LIFECYCLE.lock().unwrap();
+        emitted.iter().filter(|e| e.session_id == session_id && e.event_type == crate::io::LifecycleEvent::Destroyed).count()
+    }
+
+    #[tokio::test]
+    async fn a_reopen_keeps_every_subscriber_on_the_session() {
+        use crate::ws::{protocol::MsgType, server::outbox};
+        const CHANNEL: u8 = 224;
+        crate::capture_db::use_in_memory_database();
+        let id = "f_reopen_shared";
+        outbox::subscribe(id, CHANNEL);
+        let agent = crate::mcp::session::subscriber_for(id);
+        for subscriber in ["reopen-decoder", "reopen-dashboard", &agent] {
+            open(id, subscriber).await.unwrap();
+        }
+
+        let reopened = reopen(&virtual_device("p-reopen-shared"), id, "reopen-decoder", &["p-reopen-shared"]).await.unwrap();
+        let attached = ["reopen-decoder", "reopen-dashboard", &agent].map(current_session_of_app);
+        let destroys = destroys_emitted(id);
+        let transitions: Vec<u8> = outbox::sent(CHANNEL, MsgType::SessionLifecycle).iter().map(|(_, m)| m[1]).collect();
+        let capture = capture_store::get_session_frame_capture_id(id);
+        destroy_session(id, false).await.unwrap();
+
+        assert_eq!(attached, [Some(id.to_string()), Some(id.to_string()), Some(id.to_string())]);
+        assert_eq!(destroys, 0, "a reopened session was announced as destroyed");
+        assert_eq!(transitions, [crate::io::SessionTransition::ReturnedToLive.code()]);
+        assert_eq!(reopened.registration.state, IOState::Running);
+        assert_eq!(reopened.registration.subscriber_count, 3);
+        assert!(!reopened.created);
+        assert_eq!(reopened.bus_mappings.unwrap().into_keys().collect::<Vec<_>>(), ["p-reopen-shared"]);
+        assert!(capture.is_some() && reopened.registration.capture_id == capture);
+    }
+
+    #[tokio::test]
+    async fn a_reopen_leaves_nothing_of_the_old_run_but_its_catalogue() {
+        crate::capture_db::use_in_memory_database();
+        let id = "f_reopen_clean";
+        open(id, "reopen-clean-app").await.unwrap();
+        super::super::register_session_profile(id, "p-reopen-old");
+        super::super::swap_session_profiles_for_capture(id, "cap-reopen-old");
+        let old = capture_store::create_session_capture(id, capture_store::CaptureKind::Frames, id.into());
+        crate::io::store_startup_error(id, "the old run's".into());
+        crate::io::store_playback_position(id, crate::io::PlaybackPosition { timestamp_us: 1, frame_index: 1, frame_count: None });
+        let catalogue = wslib_wiretap_catalogue::Catalogue::parse("[meta]\nname = \"kept\"\n").unwrap();
+        crate::ws::dispatch::attach_catalog(id, Some("kept.toml".into()), catalogue);
+
+        let reopened = reopen(&virtual_device("p-reopen-new"), id, "reopen-clean-app", &["p-reopen-new"]).await.unwrap();
+        let held = super::super::get_session_profile_ids(id);
+        let configs: Vec<String> = crate::io::get_session_source_configs(id).await.into_iter().map(|c| c.profile_id).collect();
+        let position = crate::io::get_playback_position(id).map(|p| p.frame_index);
+        let catalogue = crate::ws::dispatch::attached_catalog_path(id);
+        let owner = capture_store::get_capture_metadata(&old).unwrap().owning_session_id;
+        destroy_session(id, false).await.unwrap();
+
+        assert_eq!(held, ["p-reopen-new"]);
+        assert_eq!(reopened.registration.origin_profile_ids, ["p-reopen-new"]);
+        assert_eq!(configs, ["p-reopen-new"]);
+        assert_eq!(reopened.registration.startup_error, None);
+        assert_eq!(position, None);
+        assert_eq!(owner, None);
+        assert_eq!(catalogue.as_deref(), Some("kept.toml"));
+    }
+
+    #[tokio::test]
+    async fn a_reopen_starts_its_source_only_once_the_old_one_has_stopped() {
+        crate::capture_db::use_in_memory_database();
+        let id = "f_reopen_order";
+        let gate = Arc::new(Gate::default());
+        create_session(id.into(), Box::new(TestSource::new(id).slow_stop(&gate)), Some("reopen-order-app".into()), None, None, vec![]).await;
+        start_session(id).await.unwrap();
+
+        let saved = virtual_device("p-reopen-order");
+        let reopening = tokio::spawn(async move { reopen(&saved, id, "reopen-order-app", &["p-reopen-order"]).await });
+        gate.entered().await;
+        assert_eq!(capture_store::get_session_frame_capture_id(id), None, "the new source started over the old one");
+
+        gate.release();
+        assert_eq!(reopening.await.unwrap().unwrap().registration.state, IOState::Running);
+        destroy_session(id, false).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_reopen_refused_before_the_swap_leaves_the_session_running() {
+        let id = "f_reopen_refused";
+        open(id, "reopen-refused-app").await.unwrap();
+        open(id, "reopen-refused-other").await.unwrap();
+        super::super::register_session_profile(id, "p-reopen-held");
+        let no_bus = serde_json::json!([{ "device_bus": 0, "output_bus": 0, "enabled": false }]);
+        let no_bus = serde_json::from_value(serde_json::json!({ "profile_id": "p-reopen-busless", "overrides": no_bus })).unwrap();
+        let busless = OpenSessionOptions { sources: Some(vec![no_bus]), ..Default::default() };
+
+        let missing = reopen(&virtual_device("p-reopen-here"), id, "reopen-refused-app", &["p-reopen-gone"]).await;
+        let busless = open_from(&virtual_device("p-reopen-busless"), Some(id), "reopen-refused-app", None, busless).await;
+        let state = crate::io::get_session_state(id).await;
+        let subscribers = crate::io::subscriber_count_for_session(id);
+        let held = super::super::get_session_profile_ids(id);
+        destroy_session(id, false).await.unwrap();
+
+        assert!(missing.is_err() && busless.is_err(), "{missing:?} {busless:?}");
+        assert_eq!(state, Some(IOState::Running));
+        assert_eq!(subscribers, 2);
+        assert_eq!(held, ["p-reopen-held"]);
+    }
+
+    #[tokio::test]
+    async fn a_reopen_that_cannot_start_tells_every_subscriber() {
+        use crate::ws::{protocol::MsgType, server::outbox};
+        const CHANNEL: u8 = 225;
+        crate::capture_db::use_in_memory_database();
+        let id = "f_reopen_unstarted";
+        outbox::subscribe(id, CHANNEL);
+        open(id, "reopen-unstarted-app").await.unwrap();
+        open(id, "reopen-unstarted-other").await.unwrap();
+        outbox::sent(CHANNEL, MsgType::SessionState);
+
+        let reopened = reopen(&Saved(slcan_at(500_000)), id, "reopen-unstarted-app", &["p-open-slcan"]).await.unwrap();
+        let states = outbox::sent(CHANNEL, MsgType::SessionState);
+        let other = current_session_of_app("reopen-unstarted-other");
+        destroy_session(id, false).await.unwrap();
+
+        let error = reopened.start_error.expect("the caller hears why");
+        assert_eq!(other.as_deref(), Some(id));
+        assert_eq!(reopened.registration.state, IOState::Error(error.clone()));
+        let (_, last) = states.last().expect("a state push");
+        assert!(String::from_utf8_lossy(last).contains(&error), "{last:?}");
     }
 
     #[test]

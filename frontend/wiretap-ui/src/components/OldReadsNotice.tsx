@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { catalogPolls, openCatalog } from "../api/catalog";
+import { useSessionDeviceIds } from "../hooks/useSessionDeviceIds";
 import { useSessionStore } from "../stores/sessionStore";
 import { withAppError } from "../utils/appError";
 import { Alert } from "./Alert";
@@ -11,7 +12,6 @@ import { Button } from "./Button";
 interface OldReadsNoticeProps {
   sessionId: string | null;
   catalogPath: string | null;
-  profileIds: string[];
   watchSource: (
     profileIds: string[],
     options: { modbusPollsJson: string; sessionIdOverride: string; catalogPath: string },
@@ -19,17 +19,18 @@ interface OldReadsNoticeProps {
 }
 
 /** Under an app's top bar while its Modbus session runs on reads the catalogue has since changed. */
-export default function OldReadsNotice({ sessionId, catalogPath, profileIds, watchSource }: OldReadsNoticeProps) {
+export default function OldReadsNotice({ sessionId, catalogPath, watchSource }: OldReadsNoticeProps) {
   const { t } = useTranslation("common");
   const outdated = useSessionStore((s) => (sessionId ? s.sessions[sessionId]?.readsOutdated : false));
+  const deviceIds = useSessionDeviceIds(sessionId);
   const [reopening, setReopening] = useState(false);
-  if (!outdated || !sessionId || !catalogPath || profileIds.length === 0) return null;
+  if (!outdated || !sessionId || !catalogPath) return null;
 
   const reopen = async () => {
     setReopening(true);
     await withAppError(t("errors.connectTitle"), t("errors.startSessionFailed"), async () => {
       const polls = await catalogPolls(await openCatalog(catalogPath));
-      await watchSource(profileIds, {
+      await watchSource(deviceIds, {
         modbusPollsJson: JSON.stringify(polls),
         sessionIdOverride: sessionId,
         catalogPath,
