@@ -29,6 +29,7 @@ import { withAppError } from "../utils/appError";
 import { eventOwnerForSession } from "../utils/captureEvents";
 import type { IOProfile } from "./useSettings";
 import type { FrameMessage } from "../types/frame";
+import type { SourceConfig } from "../generated/SourceConfig";
 import { setSessionSubscriberActive, reconfigureReaderSession, switchSessionToCaptureReplay, leaveSessionToCapture, sessionStopToCapture, resumeSessionToLive, generateSessionId, type StreamEndedInfo, type IOCapabilities } from "../api/io";
 import { useProfileBusStore, isRealtimeProfile, isMultiSourceCapable } from "../stores/profileBusStore";
 import { useAdHocProfileStore } from "../stores/adHocProfileStore";
@@ -42,6 +43,7 @@ function attachSessionCatalog(sessionId: string, catalogPath?: string | null): v
   if (catalogPath) useSessionStore.getState().setSessionCatalogPath(sessionId, catalogPath);
 }
 
+type SourceBuses = Pick<SourceConfig, "profile_id" | "bus_mappings">;
 const NO_BUSES = new Map<number, BusSourceInfo>();
 
 const sourcesSessionId = (profileIds: string[], emitRawBytes?: boolean) =>
@@ -318,7 +320,7 @@ export function useIOSessionManager(
 
   // ---- Multi-Bus State (per-instance, not global) ----
   const [multiBusProfiles, setMultiBusProfiles] = useState<string[]>([]);
-  const [sessionBusMap, setSessionBusMap] = useState<{ sessionId: string; buses: Map<number, BusSourceInfo> } | null>(null);
+  const [openedBuses, setOpenedBuses] = useState<{ sessionId: string; sources: SourceBuses[] } | null>(null);
 
   const [isWatching, setIsWatching] = useState(false);
 
@@ -341,8 +343,6 @@ export function useIOSessionManager(
   // ioProfile holds the session id for every source kind, so a path that switches
   // source by setting it alone cannot leave the app on the session it left.
   const effectiveSessionId = ioProfile ?? undefined;
-  const outputBusToSource =
-    sessionBusMap?.sessionId === ioProfile ? sessionBusMap.buses : NO_BUSES;
 
   // Frame counts are Rust-authoritative — pushed live (FrameCounts 0x16) onto the
   // session in the store. Read them here so the UI renders them directly; no TS
@@ -382,6 +382,20 @@ export function useIOSessionManager(
       useAdHocProfileStore.getState().profiles.find((p) => p.id === id),
     [ioProfiles],
   );
+
+  // The roster's buses win: another app may have reopened the session since.
+  const rosterBuses = useSessionStore((s) => s.roster.find((r) => r.session_id === ioProfile)?.broker_configs);
+  const outputBusToSource = useMemo(() => {
+    if (!openedBuses || openedBuses.sessionId !== ioProfile) return NO_BUSES;
+    const buses = new Map<number, BusSourceInfo>();
+    for (const { profile_id: profileId, bus_mappings } of rosterBuses ?? openedBuses.sources) {
+      const profileName = findProfile(profileId)?.name ?? profileId;
+      for (const { enabled, output_bus, device_bus: deviceBus } of bus_mappings) {
+        if (enabled) buses.set(output_bus, { profileName, deviceBus, profileId });
+      }
+    }
+    return buses;
+  }, [openedBuses, ioProfile, rosterBuses, findProfile]);
 
   // Profile name for display
   const ioProfileName = useMemo(() => {
@@ -675,8 +689,8 @@ export function useIOSessionManager(
       appName,
       profileIds,
       busOverrides,
-      // Resolved at call time for the same reason busToSource is below: a
-      // device registered moments ago is not in the prop array's closure yet.
+      // Resolved at call time: a device registered moments ago is not in the
+      // prop array's closure yet.
       profileNames: new Map(profileIds.map((id) => [id, findProfile(id)?.name ?? id])),
       // Pass framing config for serial sources
       framingEncoding,
@@ -699,28 +713,11 @@ export function useIOSessionManager(
 
     const { sessionId, busMappings } = await createAndStartMultiSourceSession(createOptions);
 
-    // Build output bus → source mapping. Names come from `findProfile`, not the
-    // prop array: a device registered moments ago in the picker is not in that
-    // closure yet, and the bus would be labelled with its raw id.
-    const busToSource = new Map<number, BusSourceInfo>();
-    for (const [profileId, mappings] of busMappings) {
-      const profileName = findProfile(profileId)?.name ?? profileId;
-      for (const mapping of mappings) {
-        if (mapping.enabled) {
-          busToSource.set(mapping.output_bus, {
-            profileName,
-            deviceBus: mapping.device_bus,
-            profileId,
-          });
-        }
-      }
-    }
-
     // Update state - React 18 batches these together
     // useIOSession's effect will run with the new sessionId and register callbacks
     // It will see the backend already exists and join it properly
     setMultiBusProfiles(profileIds);
-    setSessionBusMap({ sessionId, buses: busToSource });
+    setOpenedBuses({ sessionId, sources: [...busMappings].map(([profile_id, bus_mappings]) => ({ profile_id, bus_mappings })) });
     setIoProfile(sessionId);
 
     attachSessionCatalog(sessionId, opts.catalogPath);

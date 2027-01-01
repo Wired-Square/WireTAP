@@ -71,7 +71,7 @@ afterEach(async () => {
 
 function Session() {
   useSessionRosterSync();
-  return <OldReadsNotice sessionId="m_plc" catalogPath={PATH} profileIds={["plc"]} watchSource={watchSource} />;
+  return <OldReadsNotice sessionId="m_plc" catalogPath={PATH} watchSource={watchSource} />;
 }
 
 describe("a Modbus session whose catalogue now reads other registers", () => {
@@ -109,12 +109,19 @@ describe("a Modbus session whose catalogue now reads other registers", () => {
 });
 
 describe("the Decoder's poll set changing while it streams", () => {
+  const DEVICES = ["plc", "meter"];
+  beforeEach(() => {
+    const { ioProfiles } = useSettingsStore.getState();
+    const profiles = DEVICES.map((id) => ({ id, name: id, kind: "modbus_tcp", connection: {} }));
+    useSettingsStore.setState({ ioProfiles: { ...ioProfiles, profiles } } as never);
+    useSessionStore.setState({ sessions: { m_plc: { id: "m_plc", originProfileIds: DEVICES } } } as never);
+  });
+
   function Polling({ pollsJson, pollsPath }: { pollsJson: string; pollsPath: string }) {
     useModbusPolling({
       sessionId: "m_plc",
       isStreaming: true,
-      ioProfiles: ["plc"],
-      sourceProfileId: "plc",
+      ioProfiles: [],
       pollsJson,
       pollsPath,
       playbackSpeed: 1,
@@ -126,15 +133,19 @@ describe("the Decoder's poll set changing while it streams", () => {
     act(async () => root.render(<Polling pollsJson={pollsJson} pollsPath={pollsPath} />));
 
   it("reconnects for another catalogue, and not for an edit to the same one", async () => {
-    const { ioProfiles } = useSettingsStore.getState();
-    useSettingsStore.setState({
-      ioProfiles: { ...ioProfiles, profiles: [{ id: "plc", name: "PLC", kind: "modbus_tcp", connection: {} }] },
-    } as never);
     await poll("[1]", PATH);
     await poll("[2]", PATH);
     expect(watchSource).not.toHaveBeenCalled();
 
     await poll("[3]", "/decoders/other.toml");
     expect(watchSource).toHaveBeenCalledOnce();
+  });
+
+  it("reconnects every device of a session it only joined", async () => {
+    await poll("[1]", PATH);
+    await poll("[2]", "/decoders/other.toml");
+    expect(watchSource).toHaveBeenCalledExactlyOnceWith(DEVICES, {
+      modbusPollsJson: "[2]", speed: 1, sessionIdOverride: "m_plc",
+    });
   });
 });

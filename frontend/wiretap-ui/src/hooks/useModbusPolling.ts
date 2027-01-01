@@ -21,6 +21,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { tlog } from "../api/settings";
 import { useModbusPollControl } from "./useModbusPollControl";
+import { useSessionDeviceIds } from "./useSessionDeviceIds";
 import { anyModbusProfile } from "../utils/modbusProfiles";
 import type { ModbusPollGroup } from "../api/catalog";
 import type { PlaybackSpeed } from "../components/TimeController";
@@ -28,10 +29,8 @@ import type { PlaybackSpeed } from "../components/TimeController";
 export interface UseModbusPollingOptions {
   sessionId: string | null;
   isStreaming: boolean;
-  /** Source profile ids of the live session (empty when not multi-source). */
+  /** The profiles picked here, until the session reports the ones it was opened from. */
   ioProfiles: string[];
-  /** Single-source fallback when `ioProfiles` is empty. */
-  sourceProfileId: string | null;
   /** Serialised poll groups, or null when there are none to apply. */
   pollsJson: string | null;
   /** The catalogue the poll groups came from. */
@@ -67,19 +66,19 @@ export function useModbusPolling({
   sessionId,
   isStreaming,
   ioProfiles,
-  sourceProfileId,
   pollsJson,
   pollsPath,
   playbackSpeed,
   watchSource,
 }: UseModbusPollingOptions): UseModbusPollingApi {
+  const deviceIds = useSessionDeviceIds(sessionId, ioProfiles);
   // Track the last-used source profile ids so polling can restart after a stop,
   // when the manager has already cleared the live ones.
   const lastProfileIdsRef = useRef<string[]>([]);
   useEffect(() => {
-    if (ioProfiles.length > 0) lastProfileIdsRef.current = ioProfiles;
-    else if (sourceProfileId) lastProfileIdsRef.current = [sourceProfileId];
-  }, [ioProfiles, sourceProfileId]);
+    if (deviceIds.length > 0) lastProfileIdsRef.current = deviceIds;
+  }, [deviceIds]);
+  const pollProfileIds = deviceIds.length > 0 ? deviceIds : lastProfileIdsRef.current;
 
   // Read inside callbacks via refs: these change often, and capturing them in
   // the callback's closure would either stale them or churn its identity.
@@ -88,22 +87,11 @@ export function useModbusPolling({
   const speedRef = useRef(playbackSpeed);
   speedRef.current = playbackSpeed;
 
-  const resolveProfileIds = useCallback((): string[] => {
-    if (ioProfiles.length > 0) return ioProfiles;
-    if (sourceProfileId) return [sourceProfileId];
-    return lastProfileIdsRef.current;
-  }, [ioProfiles, sourceProfileId]);
-
-  // The single source profile that per-source pause/resume addresses.
-  const sourceProfileForPolling =
-    ioProfiles.length > 0 ? ioProfiles[0] : sourceProfileId ?? lastProfileIdsRef.current[0] ?? null;
-
   const { isPolling, pausePolling, resumePolling } = useModbusPollControl({
     sessionId,
-    profileId: sourceProfileForPolling,
+    // Per-source pause/resume addresses one source.
+    profileId: pollProfileIds[0] ?? null,
   });
-
-  const pollProfileIds = resolveProfileIds();
 
   // The Modbus toolbar is driven by the loaded *catalogue*'s protocol, which lags a
   // catalogue swap: switching a Modbus decoder to a CAN source leaves `protocol` on
@@ -117,21 +105,18 @@ export function useModbusPolling({
   const canStartPolling = pollsJson !== null && targetsModbus;
 
   const reconnectWithPolls = useCallback(async () => {
-    const profileIds = resolveProfileIds();
-    if (profileIds.length === 0) return;
-    // Re-watching destroys and recreates the session, so a non-Modbus source
-    // must never be re-watched just because Modbus polls happen to be loaded.
+    // Re-watching restarts the session, so a non-Modbus source must never be
+    // re-watched just because Modbus polls happen to be loaded.
     // The caller applies this gate too; keep it here so the hook is safe alone.
     const json = pollsJsonRef.current;
-    if (!json || !anyModbusProfile(profileIds)) return;
+    if (!json || !anyModbusProfile(pollProfileIds)) return;
     try {
-      // Reuse the current session id so the backend reinitialises THIS modbus
-      // session with the poll groups (its "catalog reinitialise" path —
-      // open_session with sources destroys+recreates the same id) instead of
-      // opening a second, competing connection to the device. Without this, a
-      // catalogue loaded after the (pollless) session starts spawns a rival
-      // session and the device's single connection slot breaks both.
-      await watchSource(profileIds, {
+      // Reuse the current session id so the backend reopens THIS Modbus session
+      // on the poll groups, every app on it included, instead of opening a
+      // second, competing connection to the device. Without this, a catalogue
+      // loaded after the (pollless) session starts spawns a rival session and
+      // the device's single connection slot breaks both.
+      await watchSource(pollProfileIds, {
         modbusPollsJson: json,
         speed: speedRef.current,
         sessionIdOverride: sessionId ?? undefined,
@@ -139,7 +124,7 @@ export function useModbusPolling({
     } catch (e) {
       tlog.info(`[useModbusPolling] Modbus reconnect failed: ${e}`);
     }
-  }, [resolveProfileIds, watchSource, sessionId]);
+  }, [pollProfileIds, watchSource, sessionId]);
 
   // Reconnect when a catalogue swap changes the poll set mid-stream. Only while
   // streaming — otherwise the next start picks the new polls up anyway. An edit to

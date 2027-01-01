@@ -273,11 +273,20 @@ function DecoderInner() {
   // State to trigger buffer transition after stream ends
   const [pendingCaptureTransition, setPendingCaptureTransition] = useState(false);
 
+  const streamRunRef = useRef(0);
+  const clearForNewRun = () => {
+    streamRunRef.current += 1;
+    clearFrames();
+    setCaptureMetadata(null);
+  };
+
   // Handle stream ended - update buffer metadata and trigger transition if needed
   const handleStreamEnded = useCallback(async (payload: StreamEndedInfo) => {
     // Update buffer metadata
     if (payload.capture_available && payload.capture_id) {
+      const run = streamRunRef.current;
       const meta = await getCaptureMetadata(payload.capture_id);
+      if (run !== streamRunRef.current) return;
       setCaptureMetadata(meta);
 
       // Notify other windows about the buffer change
@@ -383,8 +392,8 @@ function DecoderInner() {
     onSpeedChange: handleSessionSpeedChange,
     // Session switching callbacks
     setPlaybackSpeed: setPlaybackSpeed as (speed: number) => void,
-    onBeforeWatch: () => { clearFrames(); setCaptureMetadata(null); },
-    onBeforeMultiWatch: () => { clearFrames(); setCaptureMetadata(null); },
+    onBeforeWatch: clearForNewRun,
+    onBeforeMultiWatch: clearForNewRun,
     streamCompletedRef,
     onSessionReconfigured: handleSessionReconfigured,
     onSessionDestroyed: handleSessionDestroyed,
@@ -827,7 +836,6 @@ function DecoderInner() {
     sessionId,
     isStreaming,
     ioProfiles,
-    sourceProfileId,
     pollsJson: modbusPollsJson ?? null,
     pollsPath: modbusPollsPath,
     playbackSpeed,
@@ -947,7 +955,6 @@ function DecoderInner() {
           <OldReadsNotice
             sessionId={sessionId}
             catalogPath={catalogPath}
-            profileIds={ioProfiles.length > 0 ? ioProfiles : sourceProfileId ? [sourceProfileId] : []}
             watchSource={watchSource}
           />
         </>

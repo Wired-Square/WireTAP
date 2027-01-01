@@ -43,6 +43,7 @@ vi.mock("../stores/sessionStore", async () => {
     useSessionStore: create(() => ({
       pendingJoins: {},
       sessions: {},
+      roster: [],
       showAppError: vi.fn(),
       clearPendingJoin: () => {},
       setSessionCatalogPath: () => {},

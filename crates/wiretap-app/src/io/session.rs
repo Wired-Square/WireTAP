@@ -79,7 +79,7 @@ fn not_found(session_id: &str) -> String {
 
 /// One operation's hold on a session. Letting go records the session's roster row
 /// and sends any roster push the operation owed, so no path can leave either behind.
-pub(super) struct SessionGuard {
+pub struct SessionGuard {
     id: String,
     io: Option<OwnedMutexGuard<IOSession>>,
     records: bool,
@@ -136,7 +136,7 @@ impl Drop for SessionGuard {
 
 /// The session, held for one operation. Operations on one session run one at a
 /// time; different sessions' run in parallel.
-pub(super) async fn lock_session(session_id: &str) -> Result<SessionGuard, String> {
+pub async fn lock_session(session_id: &str) -> Result<SessionGuard, String> {
     let cell = session_states()
         .get(session_id)
         .map(|s| s.io.clone())
@@ -602,8 +602,8 @@ pub async fn suspend_session(session_id: &str) -> Result<IOState, String> {
 /// logic (capture orchestration, profile tracking) before/after calling this.
 ///
 /// Stops the old source, swaps in the new one and emits the transition, then
-/// starts it when returning to live and emits the state it reached, a failed
-/// start included.
+/// starts it when `starts` and emits the state it reached, a failed start
+/// included.
 ///
 /// Takes the session already locked, so a caller's checks and the swap are one
 /// operation on it.
@@ -613,6 +613,7 @@ async fn replace_session_source(
     new_device: Box<dyn IOSource>,
     transition: SessionTransition,
     capture_id: Option<String>,
+    starts: bool,
 ) -> Result<IOCapabilities, String> {
     let previous_state = session.source.state();
     if !matches!(previous_state, IOState::Stopped) {
@@ -626,10 +627,7 @@ async fn replace_session_source(
     // Before the start, so a joined app clears its view ahead of the new source's frames.
     let swapped_state = session.source.state();
     emit_transition(session_id, session, transition, capture_id);
-    let started = match transition {
-        SessionTransition::ReturnedToLive => session.source.start().await,
-        _ => Ok(()),
-    };
+    let started = if starts { session.source.start().await } else { Ok(()) };
 
     let current_state = session.source.state();
     if previous_state != current_state || swapped_state != current_state {
@@ -693,6 +691,7 @@ pub async fn stop_and_switch_to_capture(session_id: &str, speed: f64) -> Result<
             Box::new(new_reader),
             SessionTransition::SwitchedToCapture,
             Some(bid.clone()),
+            false,
         ).await?;
 
         tlog!(
@@ -928,6 +927,7 @@ pub async fn switch_to_capture_replay(session_id: &str, speed: f64) -> Result<IO
         Box::new(new_reader),
         SessionTransition::SwitchedToCapture,
         Some(capture_id),
+        false,
     ).await
 }
 
@@ -954,7 +954,39 @@ pub async fn resume_to_live_session(
         new_reader,
         SessionTransition::ReturnedToLive,
         None,
+        true,
     ).await
+}
+
+/// Swap a live session onto another source under its own id. Its subscribers and its
+/// catalogue stay; nothing else of the old run does. Returns why the start failed.
+pub async fn reopen_session(
+    mut session: SessionGuard,
+    source: Box<dyn IOSource>,
+    source_configs: Vec<SourceConfig>,
+    starts: bool,
+) -> Option<String> {
+    let session_id = session.id.clone();
+    let profile_ids: Vec<String> = source_configs.iter().map(|c| c.profile_id.clone()).collect();
+    // Held through the stop, so no other session takes a device this one is about to open.
+    for profile_id in &profile_ids {
+        sessions::register_session_profile(&session_id, profile_id);
+    }
+
+    let _ = session.source.stop().await;
+    release_run(&session_id);
+    crate::uds::forget_session(&session_id);
+    sessions::restore_session_profiles(&session_id, &profile_ids);
+    with_state(&session_id, |s| {
+        s.playback_position = None;
+        s.startup_error = None;
+    });
+    session.source_names = source_configs.iter().map(|c| c.display_name.clone()).collect();
+    session.source_configs = source_configs;
+
+    replace_session_source(&mut session, &session_id, source, SessionTransition::ReturnedToLive, None, starts)
+        .await
+        .err()
 }
 
 /// Destroy a reader session. `reset` marks a deliberate user destroy so the
@@ -997,22 +1029,12 @@ async fn tear_down(session_id: &str, mut session: SessionGuard, how: Teardown<'_
         crate::ws::dispatch::detach_catalog(session_id);
     }
     let _ = session.source.stop().await;
-    // After the stop: the stream end spawns the framing finish, which must find its follower.
     if destroying {
-        crate::framing::drop_follower(session_id);
+        release_run(session_id);
+        crate::ws::dispatch::clear_frame_offset(session_id);
     }
     session_states().remove(session_id);
     session.retired = true;
-    if destroying {
-        if let Some(capture_id) = crate::capture_store::get_session_frame_capture_id(session_id) {
-            crate::report::held::forget_capture(&capture_id);
-        }
-        // The frontend fetches the orphaned ids from the post-session cache when it
-        // handles `destroyed`, so they are stored before it and outlive the session.
-        let orphaned = crate::capture_store::orphan_captures_for_session(session_id);
-        crate::ws::dispatch::clear_frame_offset(session_id);
-        emit_capture_orphaned_as_changed(session_id, orphaned);
-    }
     let (reset, by) = match how {
         Teardown::Destroy { reset, by } => (reset, by),
         Teardown::Reinitialise { by } => (true, Some(by)),
@@ -1029,6 +1051,19 @@ async fn tear_down(session_id: &str, mut session: SessionGuard, how: Teardown<'_
         reset,
     });
     tlog!("[reader] Session '{}' destroyed", session_id);
+}
+
+/// Let go of what a session's stopped run leaves behind.
+fn release_run(session_id: &str) {
+    // After the stop: the stream end spawns the framing finish, which must find its follower.
+    crate::framing::drop_follower(session_id);
+    if let Some(capture_id) = crate::capture_store::get_session_frame_capture_id(session_id) {
+        crate::report::held::forget_capture(&capture_id);
+    }
+    // The frontend fetches the orphaned ids from the post-session cache when it
+    // handles `destroyed`, so they are stored before it and outlive the session.
+    let orphaned = crate::capture_store::orphan_captures_for_session(session_id);
+    emit_capture_orphaned_as_changed(session_id, orphaned);
 }
 
 /// Clear what a session holds outside its entry, returning the profiles it held.

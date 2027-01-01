@@ -452,7 +452,6 @@ function DashboardInner() {
           <OldReadsNotice
             sessionId={sessionId}
             catalogPath={catalogPath}
-            profileIds={multiBusProfiles.length > 0 ? multiBusProfiles : sourceProfileId ? [sourceProfileId] : []}
             watchSource={watchSource}
           />
         </>

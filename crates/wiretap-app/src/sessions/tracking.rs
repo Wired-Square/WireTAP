@@ -109,8 +109,8 @@ pub fn swap_session_profiles_for_capture(session_id: &str, capture_id: &str) {
     registry.set(session_id, &[capture_id.to_string()]);
 }
 
-/// Put a resumed source's profiles back in place of its capture.
-pub(super) fn restore_session_profiles(session_id: &str, profile_ids: &[String]) {
+/// Put a live source's profiles in place of whatever the session held, its capture included.
+pub fn restore_session_profiles(session_id: &str, profile_ids: &[String]) {
     let mut registry = registry();
     registry.set(session_id, profile_ids);
     registry.origins.remove(session_id);
