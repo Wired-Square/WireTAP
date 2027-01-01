@@ -18,7 +18,13 @@ offset?: number | null, unit?: string | null,
 /**
  * Not written when false.
  */
-signed?: boolean | null, byteOrder?: Endianness | "" | null, min?: number | null, max?: number | null, 
+signed?: boolean | null, byteOrder?: Endianness | "" | null, 
+/**
+ * [`Signal::word_order`](crate::model::Signal::word_order), in every
+ * protocol. A signal over 16 bits that loses its own decodes to another
+ * value.
+ */
+wordOrder?: Endianness | "" | null, min?: number | null, max?: number | null, 
 /**
  * Whether a command may write it. Not written when false, which means the
  * same as absent.
